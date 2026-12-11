@@ -21,6 +21,7 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Thiết bị / Module / Linh kiện | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
@@ -76,6 +77,7 @@ $$
 ---
 
 ### 3.3. Bảng phân bổ chân kết nối
+
 | Chân STM32F407 | Ngoại vi / Linh kiện | Chức năng phần cứng | Cấu hình CubeMX |
 | :---: | :---: | :--- | :--- |
 | `PD12` | Kênh R (LED RGB) | TIM4_CH1 (PWM) | Alternate Function TIM4_CH1 |
@@ -140,6 +142,7 @@ uint32_t LDR_ReadRaw(void)
 ```
 
 ### 5.2. Vòng điều khiển hồi tiếp âm tự động ổn định ánh sáng (Ex 8.4, 8.5)
+
 ```c
 /* USER CODE BEGIN 2 */
 /* Khởi động tạo xung PWM trên cả 3 kênh phần cứng của TIM4 */

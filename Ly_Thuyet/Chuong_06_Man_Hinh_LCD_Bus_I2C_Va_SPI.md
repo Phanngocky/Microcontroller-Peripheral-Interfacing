@@ -81,13 +81,13 @@ Chuẩn truyền thông **1-Wire** do Dallas Semiconductor phát minh là giải
 - **Độ phân giải cấu hình:** 9, 10, 11 hoặc 12 bit (12-bit tương ứng bước nhảy lượng tử siêu mịn 0.0625°C).
 - **Mã định danh ROM 64-bit duy nhất (Unique 64-bit Lasered ROM):** Mỗi con chip xuất xưởng đều có một số định danh nhị phân riêng biệt, cho phép ghép song song hàng chục cảm biến DS18B20 trên cùng 1 đường dây 1-Wire duy nhất kéo dài hàng chục mét trong nhà xưởng!
 
-### 2. Giản đồ định thời micro-giây (\mus) khắt khe của chuẩn 1-Wire:
+### 2. Giản đồ định thời micro-giây (µs) khắt khe của chuẩn 1-Wire:
 Vì không có dây xung nhịp riêng, việc đồng bộ hoàn toàn dựa trên các khoảng thời gian trễ chính xác:
-- **Xung khởi tạo (Reset Pulse):** Master kéo đường dây xuống 0V trong tối thiểu 480\mus, sau đó thả nổi đường dây.
-- **Xung hiện diện (Presence Pulse):** Điện trở R<sub>pullup</sub> kéo đường dây lên 3.3V. Sau khoảng 15 – 60\mus, nếu có cảm biến DS18B20 trên bus, cảm biến sẽ chủ động kéo đường dây xuống 0V trong 60 – 240\mus để báo cáo: *"Tôi đang có mặt và sẵn sàng!"*.
-- **Khe thời gian Ghi bit '0' (Write 0 Slot):** Master kéo đường dây xuống thấp trong 60 – 120\mus rồi thả nổi.
-- **Khe thời gian Ghi bit '1' (Write 1 Slot):** Master kéo đường dây xuống thấp chỉ trong 1 – 15\mus rồi lập tức thả nổi trong phần còn lại của chu kỳ 60\mus.
-- **Khe thời gian Đọc bit (Read Slot):** Master kéo đường dây xuống thấp trong 1 – 3\mus rồi thả nổi. Master đọc trạng thái logic của đường dây tại thời điểm micro-giây thứ 12 – 15\mus.
+- **Xung khởi tạo (Reset Pulse):** Master kéo đường dây xuống 0V trong tối thiểu 480µs, sau đó thả nổi đường dây.
+- **Xung hiện diện (Presence Pulse):** Điện trở R<sub>pullup</sub> kéo đường dây lên 3.3V. Sau khoảng 15 – 60µs, nếu có cảm biến DS18B20 trên bus, cảm biến sẽ chủ động kéo đường dây xuống 0V trong 60 – 240µs để báo cáo: *"Tôi đang có mặt và sẵn sàng!"*.
+- **Khe thời gian Ghi bit '0' (Write 0 Slot):** Master kéo đường dây xuống thấp trong 60 – 120µs rồi thả nổi.
+- **Khe thời gian Ghi bit '1' (Write 1 Slot):** Master kéo đường dây xuống thấp chỉ trong 1 – 15µs rồi lập tức thả nổi trong phần còn lại của chu kỳ 60µs.
+- **Khe thời gian Đọc bit (Read Slot):** Master kéo đường dây xuống thấp trong 1 – 3µs rồi thả nổi. Master đọc trạng thái logic của đường dây tại thời điểm micro-giây thứ 12 – 15µs.
 
 ### 3. Hiện thực hóa mã nguồn giao tiếp 1-Wire DS18B20 trên STM32F407:
 Sử dụng bộ đếm chu kỳ máy DWT (Data Watchpoint and Trace) tích hợp sẵn trong lõi ARM Cortex-M4 để tạo hàm trễ micro-giây chính xác tuyệt đối:
@@ -226,7 +226,7 @@ float DS18B20_ReadTemperature(void)
 | **Số dây tín hiệu** | **6 dây** (RS, EN, D<sub>4</sub>..D<sub>7</sub>) | **DUY NHẤT 1 DÂY (DQ)** | 2 dây (SCL, SDA) | 4 dây (SCK, MOSI, MISO, CS) |
 | **Cấu trúc tầng ra** | Push-Pull | **Open-Drain + Trở 4.7 kΩ** | **Open-Drain + Trở 2.2 – 4.7 kΩ** | Push-Pull |
 | **Đồng bộ xung Clock**| Đồng bộ qua chân EN | Dị bộ theo khe thời gian µ s | Đồng bộ qua chân SCL | Đồng bộ qua chân SCK |
-| **Tốc độ truyền** | Trung bình (\sim 500 kbps) | Chậm (16.3 kbps) | Trung bình (100 – 400 kbps) | **Cực nhanh (Lên tới 42 Mbps)** |
+| **Tốc độ truyền** | Trung bình (≈ 500 kbps) | Chậm (16.3 kbps) | Trung bình (100 – 400 kbps) | **Cực nhanh (Lên tới 42 Mbps)** |
 | **Khoảng cách truyền**| Cực ngắn (< 15 cm) | **Khá xa (> 50 mét)** | Ngắn (< 30 cm) | Ngắn (< 20 cm) |
 | **Khả năng ghép nối** | 1 màn hình duy nhất | **Hàng chục cảm biến (ROM 64-bit)** | **Tới 127 vi mạch (Địa chỉ 7-bit)** | Nhiều Slave (Tốn chân CS riêng) |
 | **Ứng dụng tiêu biểu**| Màn hình LCD cổ điển | **Cảm biến nhiệt độ công nghiệp DS18B20, iButton** | **RTC DS3231, LCD I2C, Cảm biến IMU** | **Màn hình OLED, Thẻ nhớ SD, Flash W25Q** |

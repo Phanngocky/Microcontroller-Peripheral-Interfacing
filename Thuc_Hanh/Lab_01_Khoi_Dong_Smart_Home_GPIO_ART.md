@@ -21,6 +21,7 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Tên thiết bị / Module / Linh kiện | Thông số kỹ thuật / Mã hiệu | Số lượng | Mục đích sử dụng |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Kit phát triển STM32F407 | STM32F407VGT6 (Discovery / Black Board) | 1 | Bo mạch điều khiển trung tâm |
@@ -53,6 +54,7 @@ $$
    - Khi nút đóng: Chân GPIO nối thẳng lên $V_{DD} = 3.3\text{V}$ (Logic 1), dòng rò qua trở kéo là $I = 3.3\text{V}/10\text{k}\Omega = 0.33\text{mA}$ (tiết kiệm điện năng).
 
 ### 3.2. Bảng đấu nối dây chi tiết
+
 | Chân STM32F407 | Ngoại vi kết nối | Chi tiết đấu nối trên Breadboard | Mức logic tác động |
 | :---: | :---: | :--- | :---: |
 | `PD12` | LED Báo động trung tâm | Anode qua trở 330 Ω → `PD12`; Cathode → `GND` | Active-HIGH (Mức 1 = Sáng) |
@@ -200,6 +202,7 @@ while (1)
    __HAL_FLASH_DATA_CACHE_DISABLE();
    __HAL_FLASH_PREFETCH_BUFFER_DISABLE();
    ```
+
 2. Thực hiện vòng lặp tính toán kiểm tra 100,000 lần và đo tần số chân `PD12` lật trạng thái:
    - Khi **Tắt ART**: Tần số lật trạng thái bị tụt giảm nghiêm trọng do Flash STM32F4 chỉ chạy tối đa 30MHz (cần tới 5 Wait States ở 168MHz).
    - Khi **Bật ART**: Tần số tăng vọt gần gấp đôi nhờ bộ đệm nạp trước (Instruction Cache 64-line x 128-bit) cho phép thực thi 0-wait state.

@@ -91,6 +91,7 @@ $$
 $$
 
 #### Bảng tra cứu giá trị nạp vào `USART_BRR` trên STM32F407:
+
 | Tốc độ Baud | Bus APB1 (f<sub>PCLK1</sub> = 42 MHz) - `USART2` | Bus APB2 (f<sub>PCLK2</sub> = 84 MHz) - `USART1, USART6` |
 | :---: | :---: | :---: |
 | **9600 bps** | $\text{USARTDIV} = \frac{42\times 10^6}{16 \times 9600} \approx 273.4375 \implies \text{BRR} = 273 \times 16 + 7 = \mathbf{0x1117}$ | $\text{USARTDIV} = \frac{84\times 10^6}{16 \times 9600} \approx 546.875 \implies \text{BRR} = 546 \times 16 + 14 = \mathbf{0x222E}$ |
@@ -151,6 +152,7 @@ int _write(int file, char *ptr, int len)
 ### 2.4.2. Mã Nguồn Hoàn Chỉnh Vận Hành Cổng Console PC
 
 #### 1. Hàm Phục Vụ Truyền Thông UART Không Chặn (Example 2.1 & 2.2)
+
 ```c
 /* Gửi chuỗi văn bản thuần túy */
 void UART_SendString(const char *str)
@@ -237,6 +239,7 @@ void UART_CommandTask(uint8_t *pAlarmState, char *pSystemPIN)
 ---
 
 #### 2. Vòng Lặp Chính Điều Khiển
+
 ```c
 int main(void)
 {

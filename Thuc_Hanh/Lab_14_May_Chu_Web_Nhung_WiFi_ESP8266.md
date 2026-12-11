@@ -29,12 +29,13 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Thiết bị / Module / Linh kiện | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Bộ xử lý trung tâm |
 | 2 | Module Wi-Fi ESP8266 | ESP-01 hoặc ESP-12E/F kèm đế cắm | 1 | Nạp sẵn firmware AT chuẩn (115200) |
 | 3 | Mạch nguồn hạ áp độc lập | Nguồn 3.3V / 1A (ASM1117-3.3) | 1 | Cấp nguồn riêng cho ESP8266 |
-| 4 | Tụ hóa & Tụ gốm | Tụ 100\muF và 100nF mắc song song nguồn ESP | 1 cặp | Chống sụt áp khi phát sóng RF |
+| 4 | Tụ hóa & Tụ gốm | Tụ 100µF và 100nF mắc song song nguồn ESP | 1 cặp | Chống sụt áp khi phát sóng RF |
 | 5 | Máy tính cá nhân / Điện thoại | Trình duyệt Google Chrome / Safari | 1 | Truy cập Dashboard |
 
 ---
@@ -43,9 +44,10 @@
 
 ### 3.1. Lưu ý sống còn về nguồn cấp cho ESP8266
 Khi phát sóng Wi-Fi công suất cao ở dải 2.4 GHz, vi mạch ESP8266 có thể tiêu thụ dòng đỉnh (Peak Current) lên tới **200 – 300mA** trong vài micro-giây. Chân cấp nguồn 3.3V trên các mạch nạp ST-Link thông thường chỉ cung cấp tối đa 100mA, dẫn đến hiện tượng ESP8266 liên tục bị Reset do sụt nguồn (Brown-out reset).  
-→ **Bắt buộc sử dụng IC nguồn hạ áp riêng biệt AMS1117-3.3V cấp riêng cho ESP8266 kèm tụ lọc 100\muF!**
+→ **Bắt buộc sử dụng IC nguồn hạ áp riêng biệt AMS1117-3.3V cấp riêng cho ESP8266 kèm tụ lọc 100µF!**
 
 ### 3.2. Bảng phân bổ chân kết nối Module ESP8266 vào STM32F407:
+
 | Chân Module ESP8266 | Chân STM32F407 | Chức năng phần cứng | Lưu ý kỹ thuật |
 | :---: | :---: | :--- | :--- |
 | `VCC` | Nguồn 3.3V<sub>EXT</sub> | Nguồn nuôi dương 3.3V | Từ mạch nguồn riêng AMS1117 |
@@ -136,6 +138,7 @@ bool ESP_SendCommand(const char *cmd, const char *expectedResponse, uint32_t tim
 ```
 
 ### 5.2. Khởi tạo TCP Web Server trên Cổng 80
+
 ```c
 bool ESP_StartWebServer(const char *wifiSSID, const char *wifiPassword)
 {
@@ -172,6 +175,7 @@ bool ESP_StartWebServer(const char *wifiSSID, const char *wifiPassword)
 ```
 
 ### 5.3. Xử lý yêu cầu HTTP GET và Phục vụ Trang Dashboard HTML
+
 ```c
 /* Gửi chuỗi phản hồi HTTP Response về cho trình duyệt Web */
 void ESP_SendHttpResponse(uint8_t linkId, const char *htmlContent)

@@ -23,6 +23,7 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Thiết bị / Linh kiện | Thông số kỹ thuật | Số lượng | Mục đích |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Xử lý trung tâm |
@@ -52,9 +53,10 @@ $$
    - Chân GPIO của STM32F4 chỉ cấp dòng tối đa 25mA. Còi Buzzer khi kêu cần dòng 30 – 50mA, do đó bắt buộc phải dùng Transistor NPN đệm dòng:
    - Cực Base của NPN nối vào chân `PD11` qua điện trở hạn dòng $R_B = 1\text{ k}\Omega$.
    - Dòng kích Base: $I_B = \frac{3.3\text{V} - 0.7\text{V}}{1\text{ k}\Omega} = 2.6\text{mA}$.
-   - Với độ lợi dòng β ≈ 100, dòng bão hòa cực góp $I_C = \beta I_B \ge 260\text{mA}$, đảm bảo transistor mở bão hòa đóng ngắt còi an toàn.
+   - Với độ lợi dòng β ≈ 100, dòng bão hòa cực góp I<sub>C</sub> = β · I<sub>B</sub> ≥ 260 mA, đảm bảo transistor mở bão hòa đóng ngắt còi an toàn.
 
 ### 3.2. Bảng đấu nối chân hệ thống
+
 | Chân STM32F407 | Ngoại vi / Linh kiện | Chi tiết kết nối mạch | Chức năng |
 | :---: | :---: | :--- | :--- |
 | `PA1` (ADC1_IN1) | Biến trở 10 kΩ | Chân giữa biến trở nối vào `PA1`; Hai chân bìa nối `3.3V` và `GND` | Điện áp ngưỡng 0 – 3.3V |

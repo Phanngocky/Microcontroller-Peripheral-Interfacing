@@ -23,6 +23,7 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Thiết bị / Module / Linh kiện | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
@@ -36,6 +37,7 @@
 ## 3. THIẾT KẾ MẠCH NGUYÊN LÝ VÀ ĐẤU NỐI CHÂN (PINOUT)
 
 ### Bảng phân bổ chân kết nối Module MicroSD SPI vào STM32F407:
+
 | Chân Module MicroSD | Chân STM32F407 | Chức năng phần cứng | Lưu ý cấu hình |
 | :---: | :---: | :--- | :--- |
 | `CS` | `PB12` | Chọn chip thẻ nhớ (Active-LOW) | GPIO_Output Push-Pull |
@@ -149,6 +151,7 @@ void SD_DumpLogToConsole(void)
 ```
 
 ### 5.2. Tích hợp ghi thẻ nhớ khi xảy ra sự cố trong Smart Home
+
 ```c
 /* USER CODE BEGIN WHILE */
 while (1)
@@ -180,6 +183,7 @@ while (1)
 
 ### 6.1. Khởi tạo kho Git và cấu hình `.gitignore`
 Sinh viên mở cửa sổ **Git Bash** tại thư mục gốc dự án:
+
 ```bash
 # 1. Khởi tạo kho Git cục bộ
 git init
@@ -207,6 +211,7 @@ EOF
 ```
 
 ### 6.2. Các lệnh thao tác phiên bản chuẩn mực
+
 ```bash
 # 3. Kiểm tra trạng thái kho lưu trữ
 git status

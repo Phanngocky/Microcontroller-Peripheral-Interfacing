@@ -9,7 +9,7 @@
 ## 1. MỤC TIÊU BÀI THÍ NGHIỆM
 1. **Lý thuyết Máy trạng thái (FSM) & Giao tiếp Phím ma trận:**
    - Nắm vững phương pháp luận thiết kế phần mềm nhúng theo mô hình **Máy trạng thái hữu hạn (Finite State Machine - FSM)** kiểu Moore và Mealy; loại bỏ hoàn toàn cấu trúc mã nguồn rườm rà (Spaghetti code).
-   - Phân tích nguyên lý ghép nối và thuật toán quét ma trận phím 4× 4: 4 chân Hàng (Outputs) và 4 chân Cột (Inputs kèm trở kéo lên Pull-up).
+   - Phân tích nguyên lý ghép nối và thuật toán quét ma trận phím 4×4: 4 chân Hàng (Outputs) và 4 chân Cột (Inputs kèm trở kéo lên Pull-up).
    - Nắm vững cơ chế chống rung phím số (Software Debounce) và bắt sự kiện nhấn đúp (Double-press detection).
    - Tìm hiểu khối ngoại vi RTC (Real-Time Clock) tích hợp của STM32F407 chạy với thạch anh ngoài 32.768 kHz (LSE).
 2. **Kỹ thuật Lập trình:**
@@ -22,10 +22,11 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Thiết bị / Module | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
-| 2 | Bàn phím ma trận 4× 4 | Loại màng mỏng (Membrane) hoặc nút cơ | 1 | 16 phím: 0 – 9, A, B, C, D, *, \# |
+| 2 | Bàn phím ma trận 4×4 | Loại màng mỏng (Membrane) hoặc nút cơ | 1 | 16 phím: `0`–`9`, `A`–`D`, `*`, `#` |
 | 3 | Mạch USB-to-UART | CP2102 / CH340G | 1 | Kết nối PC xem nhật ký sự kiện |
 | 4 | Còi Buzzer & LED | Buzzer 5V + Transistor NPN + LED đỏ/xanh | 1 bộ | Báo trạng thái FSM |
 | 5 | Thiết bị đo | Logic Analyzer 8CH 24MHz | 1 | Bắt dạng sóng quét ma trận |
@@ -34,25 +35,26 @@
 
 ## 3. NGUYÊN LÝ HOẠT ĐỘNG VÀ SƠ ĐỒ ĐẤU NỐI MẠCH
 
-### 3.1. Thuật toán quét bàn phím ma trận 4× 4
+### 3.1. Thuật toán quét bàn phím ma trận 4×4
 - **Cấu hình phần cứng:**
   - 4 chân Hàng (`ROW0..ROW3`): Cấu hình là **Output Open-Drain** (hoặc Output Push-Pull).
   - 4 chân Cột (`COL0..COL3`): Cấu hình là **Input Pull-Up** (bên trong STM32 kéo lên 3.3V).
 - **Trình tự quét tuần tự:**
   - Ở trạng thái bình thường, kéo cả 4 Hàng xuống mức 0. Nếu không có phím nào được bấm, cả 4 Cột đều đọc được mức 1 nhờ trở kéo lên.
   - Khi có một phím tại vị trí (Hàng<sub>i</sub>, Cột<sub>j</sub>) được nhấn, chân Cột<sub>j</sub> sẽ bị kéo tụt xuống mức 0.
-  - Để xác định chính xác phím nào được bấm, vi điều khiển kích hoạt lần lượt từng hàng: Đặt $Hàng_i = 0$ và 3 hàng còn lại $= 1$. Sau đó đọc trạng thái 4 cột. Cột nào có mức 0 chính là phím đang được tác động.
+  - Để xác định chính xác phím nào được bấm, vi điều khiển kích hoạt lần lượt từng hàng: Đặt Hàng<sub>i</sub> = `0` và 3 hàng còn lại = `1`. Sau đó đọc trạng thái 4 cột. Cột nào có mức 0 chính là phím đang được tác động.
 
 <p align="center"><img src="../Ly_Thuyet/assets/ch04/fig04_02_nguyen_ly_quet_keypad_4x4_va_rtc.png" alt="Nguyên lý quét bàn phím ma trận 4x4 và khối RTC VBAT" width="780"/></p>
 <p align="center"><em>Hình Lab 4.1: Sơ đồ quét bàn phím ma trận 4×4 (PE7–PE14) và kiến trúc khối đồng hồ thời gian thực RTC.</em></p>
 
 ### 3.2. Bảng phân bổ chân kết nối STM32F407
+
 | Chân STM32 | Chân Bàn phím | Chức năng | Cấu hình CubeMX |
 | :---: | :---: | :--- | :--- |
 | `PE7` | Row 0 | Quét Hàng 0 (Phím 1, 2, 3, A) | GPIO_Output, Push-Pull, High-Speed |
 | `PE8` | Row 1 | Quét Hàng 1 (Phím 4, 5, 6, B) | GPIO_Output, Push-Pull, High-Speed |
 | `PE9` | Row 2 | Quét Hàng 2 (Phím 7, 8, 9, C) | GPIO_Output, Push-Pull, High-Speed |
-| `PE10` | Row 3 | Quét Hàng 3 (Phím *, 0, #, D) | GPIO_Output, Push-Pull, High-Speed |
+| `PE10` | Row 3 | Quét Hàng 3 (Phím `*`, `0`, `#`, `D`) | GPIO_Output, Push-Pull, High-Speed |
 | `PE11` | Col 0 | Đọc Cột 0 | GPIO_Input, Pull-Up |
 | `PE12` | Col 1 | Đọc Cột 1 | GPIO_Input, Pull-Up |
 | `PE13` | Col 2 | Đọc Cột 2 | GPIO_Input, Pull-Up |

@@ -53,13 +53,8 @@ Từ f<sub>SYSCLK</sub>, hệ thống phân phối xung nhịp xuống các bus 
 
 Mỗi chân I/O đa dụng (*General-Purpose Input/Output — GPIO*) của STM32F407VET6 được cấu thành từ hai nhánh mạch bán dẫn độc lập (nhánh ngõ vào và nhánh ngõ ra) cùng mạch bảo vệ tĩnh điện ESD, như minh họa trên **Hình 1.1**.
 
-<div align="center">
-
-![Cấu trúc phần cứng bên trong một chân GPIO của STM32F407VET6](assets/ch01/fig_01_01_gpio_internal.png)
-
-*Hình 1.1: Sơ đồ khối cấu trúc phần cứng bên trong một chân GPIO của STM32F407VET6.*
-
-</div>
+<p align="center"><img src="assets/ch01/fig_01_01_gpio_internal.png" alt="Cấu trúc phần cứng bên trong một chân GPIO của STM32F407VET6" width="780"/></p>
+<p align="center"><em>Hình 1.1: Sơ đồ khối cấu trúc phần cứng bên trong một chân GPIO của STM32F407VET6.</em></p>
 
 Từ cấu trúc trên **Hình 1.1**, cần nắm vững bản chất điện tử của 4 chế độ làm việc cơ bản:
 1. **Ngõ ra đẩy – kéo (*Output Push-Pull*):** Cả transistor PMOS (kéo lên V<sub>DD</sub>) và NMOS (kéo xuống V<sub>SS</sub>) đều hoạt động luân phiên. Khi xuất mức `1`, PMOS dẫn đưa chân lên 3.3 V (cấp dòng — *Source*); khi xuất mức `0`, NMOS dẫn kéo chân xuống 0 V (hút dòng — *Sink*). Dùng cho LED, điều khiển Relay, bus SPI, chân `TX` của UART.
@@ -88,7 +83,7 @@ Mỗi cổng GPIO (`GPIOA` – `GPIOE`, mỗi cổng 16 chân) được điều 
 
 ### 1.2.4. Tương thích mức điện áp logic (CMOS 3.3V – TTL 5V) và chống rung phím
 
-Trong thực tế ghép nối ngoại vi, STM32F407 hoạt động ở nguồn logic chuẩn **$V_{DD} = 3.3\text{ V}$ (CMOS)**, trong khi nhiều module cảm biến, màn hình LCD 16×2 hoặc IC công nghiệp sử dụng nguồn **5.0 V (TTL/CMOS)**. **Bảng 1.2** đối chiếu ngưỡng điện áp logic giúp kỹ sư đánh giá khả năng ghép nối trực tiếp hay bắt buộc qua mạch dịch mức (*Level Shifter*).
+Trong thực tế ghép nối ngoại vi, STM32F407 hoạt động ở nguồn logic chuẩn **V<sub>DD</sub> = 3.3 V (CMOS)**, trong khi nhiều module cảm biến, màn hình LCD 16×2 hoặc IC công nghiệp sử dụng nguồn **5.0 V (TTL/CMOS)**. **Bảng 1.2** đối chiếu ngưỡng điện áp logic giúp kỹ sư đánh giá khả năng ghép nối trực tiếp hay bắt buộc qua mạch dịch mức (*Level Shifter*).
 
 *Bảng 1.2: Ngưỡng điện áp logic chuẩn giữa STM32F407 (3.3V CMOS) và ngoại vi 5V.*
 
@@ -111,13 +106,8 @@ Trong quy trình thiết kế hệ thống nhúng chuyên nghiệp (*Top-Down Em
 
 Xuyên suốt 12 chương của học phần **Kỹ thuật điều khiển thiết bị ngoại vi**, sinh viên sẽ từng bước xây dựng hoàn chỉnh một sản phẩm mẫu duy nhất: **Hệ thống Giám sát, Điều khiển và Báo động Nhà Thông minh (*Smart Home System*)**. Thay vì làm các bài thí nghiệm rời rạc, mỗi chương sẽ bổ sung thêm một phân hệ ngoại vi mới vào chung một bo mạch trung tâm **STM32F407VET6**, tạo thành kiến trúc tổng thể như trên **Hình 1.2**.
 
-<div align="center">
-
-![Kiến trúc tổng thể Dự án trục Smart Home xuyên suốt 12 chương trên kit STM32 F4VE](assets/ch01/fig_01_02_smarthome_12ch_arch.png)
-
-*Hình 1.2: Sơ đồ khối kiến trúc tổng thể Dự án trục Smart Home xuyên suốt 12 chương trên kit STM32 F4VE.*
-
-</div>
+<p align="center"><img src="assets/ch01/fig_01_02_smarthome_12ch_arch.png" alt="Kiến trúc tổng thể Dự án trục Smart Home xuyên suốt 12 chương trên kit STM32 F4VE" width="780"/></p>
+<p align="center"><em>Hình 1.2: Sơ đồ khối kiến trúc tổng thể Dự án trục Smart Home xuyên suốt 12 chương trên kit STM32 F4VE.</em></p>
 
 Từ kiến trúc trên **Hình 1.2**, ta lập bảng quy hoạch tổng thể các chuẩn ngoại vi sẽ sử dụng qua từng chương (**Bảng 1.3**). Bảng quy hoạch này là cơ sở quan trọng để ngay từ Chương 1, ta không gán nhầm các nút bấm hay LED đơn giản vào những cụm chân đặc biệt có chức năng phần cứng cố định cho các chương sau (như cụm `ADC1`, khe thẻ `SDIO`, cổng `USART1/3/6`, bus `I2C1` hay `SPI2`).
 
@@ -148,13 +138,8 @@ Trong phạm vi Chương 1, ta xây dựng **Phiên bản 1 của Hệ thống B
 
 Luồng xử lý dữ liệu từ khối đầu vào qua lõi thuật toán đến các khối chỉ thị/chấp hành được mô tả trực quan trên **Hình 1.3**.
 
-<div align="center">
-
-![Sơ đồ khối chức năng và luồng xử lý logic hệ thống báo động Smart Home Phiên bản 1](assets/ch01/fig_01_03_smarthome_v1_flow.png)
-
-*Hình 1.3: Sơ đồ khối chức năng và luồng xử lý logic hệ thống báo động Smart Home — Phiên bản 1.*
-
-</div>
+<p align="center"><img src="assets/ch01/fig_01_03_smarthome_v1_flow.png" alt="Sơ đồ khối chức năng và luồng xử lý logic hệ thống báo động Smart Home Phiên bản 1" width="780"/></p>
+<p align="center"><em>Hình 1.3: Sơ đồ khối chức năng và luồng xử lý logic hệ thống báo động Smart Home — Phiên bản 1.</em></p>
 
 Từ sơ đồ khối chức năng trên, ta tiến hành kiểm kê toàn bộ **8 đường tín hiệu Vào/Ra (4 Input + 4 Output)** cùng đặc tính điện học và quy tắc vận hành của chúng trong **Bảng 1.4**.
 
@@ -236,17 +221,12 @@ Khác với bo *STM32F4-Discovery* (sử dụng chip VGT6 1 MB Flash và hàn 4 
 Sau khi đã chốt vị trí chân ở **Bảng 1.6**, ta tiến hành phân tích sơ đồ điện tử chi tiết cho từng loại tín hiệu. Trên kit STM32 F4VE, tầng ngõ vào số đồng thời sử dụng hai cấu hình kinh điển (**Hình 1.4**):
 
 1. **Mạch nút nhấn tích cực mức thấp (*Active-LOW*) cho `K0` (`PE4`) và `K1` (`PE3`) có sẵn trên bo:**
-   Hai nút `K0` và `K1` trên bo F4VE có một cực nối trực tiếp xuống mass (`GND`), cực còn lại nối vào chân vi điều khiển. Do đó, phần mềm bắt buộc kích hoạt **điện trở kéo lên nội (`GPIO_PULLUP`, R<sub>PU</sub> ≈ 40 kΩ)** trong thanh ghi `GPIOE->PUPDR`. Khi nút hở, điện áp trên chân giữ ổn định ở 3.3 V (logic `1`); khi người dùng nhấn nút, chân bị kéo xuống 0 V (logic `0`) với dòng tiêu thụ cực nhỏ I = 3.3 V / 40 kΩ ≈ 82.5 \muA.
+   Hai nút `K0` và `K1` trên bo F4VE có một cực nối trực tiếp xuống mass (`GND`), cực còn lại nối vào chân vi điều khiển. Do đó, phần mềm bắt buộc kích hoạt **điện trở kéo lên nội (`GPIO_PULLUP`, R<sub>PU</sub> ≈ 40 kΩ)** trong thanh ghi `GPIOE->PUPDR`. Khi nút hở, điện áp trên chân giữ ổn định ở 3.3 V (logic `1`); khi người dùng nhấn nút, chân bị kéo xuống 0 V (logic `0`) với dòng tiêu thụ cực nhỏ I = 3.3 V / 40 kΩ ≈ 82.5 µA.
 2. **Mạch cảm biến số tích cực mức cao (*Active-HIGH*) cho `PE2` (Gas) và `PE5` (Quá nhiệt):**
    Sử dụng điện trở kéo xuống ngoài R<sub>PD</sub> = 10 kΩ (hoặc bật `GPIO_PULLDOWN` nội) mắc giữa chân tín hiệu và `GND`. Khi cảm biến/công tắc hở, điện trở R<sub>PD</sub> giữ mức 0 V chống nhiễu trôi nổi; khi cảm biến tác động, tín hiệu 3.3 V đưa thẳng vào chân `PE2`/`PE5` tạo mức logic `1` với dòng rò qua trở kéo xuống chỉ I<sub>PD</sub> = 3.3 V / 10 kΩ = 0.33 mA.
 
-<div align="center">
-
-![Sơ đồ nguyên lý hai cấu hình ngõ vào số Active-LOW và Active-HIGH trên kit STM32 F4VE](assets/ch01/fig_01_04_input_active_low_high.png)
-
-*Hình 1.4: Sơ đồ nguyên lý hai cấu hình ngõ vào số Active-LOW (a) và Active-HIGH (b) trên kit STM32 F4VE.*
-
-</div>
+<p align="center"><img src="assets/ch01/fig_01_04_input_active_low_high.png" alt="Sơ đồ nguyên lý hai cấu hình ngõ vào số Active-LOW và Active-HIGH trên kit STM32 F4VE" width="780"/></p>
+<p align="center"><em>Hình 1.4: Sơ đồ nguyên lý hai cấu hình ngõ vào số Active-LOW (a) và Active-HIGH (b) trên kit STM32 F4VE.</em></p>
 
 ---
 
@@ -260,13 +240,8 @@ Trên bo mạch hệ thống, hai đèn LED hàn sẵn và đèn LED mở rộng
 - **Chế độ hút dòng (*Current Sink — Active-LOW*)** áp dụng cho hai đèn LED `D1` (`PA6`) và `D3` (`PA7`) hàn sẵn trên bo STM32 F4VE: cực Anode nối lên nguồn +3.3 V qua điện trở hạn dòng, cực Cathode nối về chân MCU. Khi chân xuất mức `0` (`GPIO_PIN_RESET`), transistor NMOS bên trong dẫn kéo chân về 0 V, dòng điện chảy từ nguồn 3.3 V qua LED đi vào chân MCU làm đèn sáng. Chế độ *Sink* thường được ưa chuộng trên PCB công nghiệp vì transistor NMOS có nội trở dẫn R<sub>DS(on)</sub> nhỏ hơn PMOS, chịu dòng tốt hơn và giảm sụt áp.
 - **Chế độ cấp dòng (*Current Source — Active-HIGH*)** áp dụng cho LED báo khóa hệ thống ngoài trên chân `PD12` (Header `J3` chân 43): chân MCU nối qua điện trở hạn dòng R<sub>LED</sub> vào cực Anode LED, cực Cathode nối `GND`. Khi xuất mức `1`, đèn sáng.
 
-<div align="center">
-
-![So sánh nguyên lý lái LED chế độ Sink Active-LOW và Source Active-HIGH](assets/ch01/fig_01_05_led_sink_source.png)
-
-*Hình 1.5: So sánh nguyên lý lái LED chế độ Sink Active-LOW (a) và Source Active-HIGH (b).*
-
-</div>
+<p align="center"><img src="assets/ch01/fig_01_05_led_sink_source.png" alt="So sánh nguyên lý lái LED chế độ Sink Active-LOW và Source Active-HIGH" width="780"/></p>
+<p align="center"><em>Hình 1.5: So sánh nguyên lý lái LED chế độ Sink Active-LOW (a) và Source Active-HIGH (b).</em></p>
 
 **Công thức tính điện trở hạn dòng cho LED:**
 
@@ -276,26 +251,22 @@ $$
 
 Trong đó: V<sub>DD</sub> = 3.3 V là điện áp nguồn logic; V<sub>F</sub> là điện áp rơi thuận của LED (đỏ ≈ 1.8 – 2.0 V, xanh lá ≈ 2.1 – 2.2 V, xanh dương/trắng ≈ 3.0 V); V<sub>drop</sub> ≈ 0.1 V là điện áp rơi trên transistor nội của chân GPIO; I<sub>F</sub> là dòng điện làm việc mong muốn (nên chọn 3 – 6 mA để vừa sáng rõ vừa bảo vệ chân MCU).
 
-> **Ví dụ tính toán 1.1:** *Tính giá trị điện trở hạn dòng cho đèn LED màu xanh lá (V<sub>F</sub> = 2.1 V) gắn ngoài vào chân `PD12` của kit STM32 F4VE, yêu cầu dòng điện làm việc I<sub>F</sub> = 4 mA.*  
-> **Lời giải:** Áp dụng công thức `(1.2)` (bỏ qua V<sub>drop</sub> nhỏ):
+**Ví dụ tính toán 1.1:** *Tính giá trị điện trở hạn dòng cho đèn LED màu xanh lá (V<sub>F</sub> = 2.1 V) gắn ngoài vào chân `PD12` của kit STM32 F4VE, yêu cầu dòng điện làm việc I<sub>F</sub> = 4 mA.*
+
+**Lời giải:** Áp dụng công thức `(1.2)` (bỏ qua V<sub>drop</sub> nhỏ):
 
 $$
 R_{LED} = \frac{3.3\text{ V} - 2.1\text{ V}}{0.004\text{ A}} = 300\ \Omega
 $$
 
-> Chọn giá trị điện trở chuẩn theo dãy E12 là **R<sub>LED</sub> = 330 Ω** (công suất 0.25 W). Khi đó dòng điện thực tế qua LED là $I_{\text{thực}} = \frac{1.2}{330} \approx 3.64\text{ mA} \ll 25\text{ mA}$ (đảm bảo an toàn tuyệt đối cho chân `PD12`).
+Chọn giá trị điện trở chuẩn theo dãy E12 là **R<sub>LED</sub> = 330 Ω** (công suất 0.25 W). Khi đó dòng điện thực tế qua LED là $I_{\text{thực}} = \frac{1.2}{330} \approx 3.64\text{ mA} \ll 25\text{ mA}$ (đảm bảo an toàn tuyệt đối cho chân `PD12`).
 
 #### b) Mạch đệm công suất Transistor NPN và Diode dập xung lái còi Buzzer
 
 Như đã chỉ ra trong bảng đặc tả **Bảng 1.4**, còi báo động Piezo Buzzer tích cực (5 V) tiêu thụ dòng khoảng 30 – 50 mA, vượt quá giới hạn dòng liên tục an toàn của chân GPIO STM32 (25 mA), đồng thời có thành phần cuộn cảm gây gai áp ngược khi ngắt. Do đó, bắt buộc bố trí **mạch đệm công tắc Transistor NPN (`2N2222` hoặc `C1815`)** kèm **Diode dập xung ngược (`1N4007` / `1N4148`)** mắc song song ngược cực tính với còi trên chân `PE6` (**Hình 1.6**).
 
-<div align="center">
-
-![Mạch đệm công suất Transistor NPN chế độ khóa bão hòa điều khiển còi Buzzer trên chân PE6](assets/ch01/fig_01_06_buzzer_npn_driver.png)
-
-*Hình 1.6: Mạch đệm công suất Transistor NPN chế độ khóa bão hòa điều khiển còi Buzzer trên chân `PE6`.*
-
-</div>
+<p align="center"><img src="assets/ch01/fig_01_06_buzzer_npn_driver.png" alt="Mạch đệm công suất Transistor NPN chế độ khóa bão hòa điều khiển còi Buzzer trên chân PE6" width="780"/></p>
+<p align="center"><em>Hình 1.6: Mạch đệm công suất Transistor NPN chế độ khóa bão hòa điều khiển còi Buzzer trên chân <code>PE6</code>.</em></p>
 
 Để Transistor mở hoàn toàn ở **chế độ bão hòa (*Saturation*)** (V<sub>CE(sat)</sub> ≈ 0.2 V, tổn hao nhiệt tối thiểu), dòng kích cực nền I<sub>B</sub> phải thỏa mãn điều kiện quá kích (hệ số an toàn k = 5 – 10):
 
@@ -303,14 +274,15 @@ $$
 I_B \ge k \cdot \frac{I_{C,\max}}{\beta_{min}} \implies R_B = \frac{V_{OH} - V_{BE(sat)}}{I_B} \tag{1.3}
 $$
 
-> **Ví dụ tính toán 1.2:** *Tính điện trở cực Base R<sub>B</sub> cho Transistor `2N2222` (β<sub>min</sub> = 100, V<sub>BE(sat)</sub> = 0.7 V) lái còi Buzzer có dòng I<sub>C</sub> = 40 mA từ chân `PE6` (V<sub>OH</sub> = 3.3 V).*  
-> **Lời giải:** Chọn hệ số quá kích bão hòa $k = 6$:
+**Ví dụ tính toán 1.2:** *Tính điện trở cực Base R<sub>B</sub> cho Transistor `2N2222` (β<sub>min</sub> = 100, V<sub>BE(sat)</sub> = 0.7 V) lái còi Buzzer có dòng I<sub>C</sub> = 40 mA từ chân `PE6` (V<sub>OH</sub> = 3.3 V).*
+
+**Lời giải:** Chọn hệ số quá kích bão hòa $k = 6$:
 
 $$
 I_B \ge 6 \times \frac{40\text{ mA}}{100} = 2.4\text{ mA} \implies R_B \le \frac{3.3\text{ V} - 0.7\text{ V}}{2.4\text{ mA}} \approx 1.08\text{ k}\Omega
 $$
 
-> Chọn điện trở chuẩn **R<sub>B</sub> = 1 kΩ**. Khi đó $I_B = 2.6\text{ mA}$ (rất nhẹ đối với chân `PE6`) và Transistor mở bão hòa hoàn toàn.
+Chọn điện trở chuẩn **R<sub>B</sub> = 1 kΩ**. Khi đó $I_B = 2.6\text{ mA}$ (rất nhẹ đối với chân `PE6`) và Transistor mở bão hòa hoàn toàn.
 
 ---
 

@@ -4,10 +4,10 @@
 ---
 
 ## 4.1. MỤC TIÊU CỦA CHƯƠNG
-- **Bối cảnh kiến thức:** Sinh viên đã thành thạo kỹ thuật quản lý thời gian không chặn ở Chương 3; chương này nâng tầm tư duy kiến trúc phần mềm bằng phương pháp luận **Máy trạng thái hữu hạn (Finite State Machine - FSM)** để loại bỏ triệt để mã nguồn rối rắm (Spaghetti Code), làm chủ thuật toán **Quét bàn phím ma trận 4× 4**, cơ chế chống rung phím và khai thác khối **Đồng hồ thời gian thực RTC (Real-Time Clock)** tích hợp trên STM32F407.
+- **Bối cảnh kiến thức:** Sinh viên đã thành thạo kỹ thuật quản lý thời gian không chặn ở Chương 3; chương này nâng tầm tư duy kiến trúc phần mềm bằng phương pháp luận **Máy trạng thái hữu hạn (Finite State Machine - FSM)** để loại bỏ triệt để mã nguồn rối rắm (Spaghetti Code), làm chủ thuật toán **Quét bàn phím ma trận 4×4**, cơ chế chống rung phím và khai thác khối **Đồng hồ thời gian thực RTC (Real-Time Clock)** tích hợp trên STM32F407.
 - **Mục tiêu chi tiết:**
   1. **Lý thuyết Máy Trạng Thái Hữu Hạn:** Phân biệt mô hình Moore và Mealy, biểu diễn luồng vận hành bằng Sơ đồ chuyển đổi trạng thái (State Transition Diagram), hiện thực hóa bằng cấu trúc C chuẩn (`enum` và `switch-case`).
-  2. **Thiết Kế & Quét Bàn Phím Ma Trận 4× 4:** Nắm vững nguyên lý tiết kiệm chân (16 phím chỉ tốn 8 chân GPIO), thuật toán quét tuần tự từng hàng, cơ chế chống rung phím số (Software Debounce) không chặn, và kỹ thuật triệt tiêu hiện tượng bóng ma phím (Key Ghosting).
+  2. **Thiết Kế & Quét Bàn Phím Ma Trận 4×4:** Nắm vững nguyên lý tiết kiệm chân (16 phím chỉ tốn 8 chân GPIO), thuật toán quét tuần tự từng hàng, cơ chế chống rung phím số (Software Debounce) không chặn, và kỹ thuật triệt tiêu hiện tượng bóng ma phím (Key Ghosting).
   3. **Khối Đồng Hồ Thời Gian Thực RTC Nội & Ngoại:** Hiểu rõ bản chất thạch anh LSE 32.768 kHz (2<sup>15</sup> Hz), định dạng dữ liệu nhị phân - thập phân BCD (Binary-Coded Decimal), chân cấp nguồn pin dự phòng `VBAT`, và ghép nối IC RTC công nghiệp DS3231 qua I<sup>2</sup>C.
   4. **Lập Trình Hệ Thống An Ninh (Examples 4.1 – 4.4):**
      - Hiện thực hóa máy trạng thái bảo mật Smart Home (`DISARMED`, `ARMING`, `ARMED`, `ENTRY_DELAY`, `ALARM`).
@@ -24,7 +24,7 @@
 <p align="center"><em>Hình 4.1: Máy trạng thái hữu hạn (FSM) 4 trạng thái của hệ thống an ninh Smart Home trên STM32F407.</em></p>
 
 Trong các hệ thống nhúng điều khiển thiết bị, nếu lập trình theo lối mòn dùng biến cờ hiệu (`flag1`, `flag2`) kết hợp các câu lệnh `if-else` lồng nhau, mã nguồn sẽ nhanh chóng trở thành "mạng nhện" (Spaghetti Code) không thể kiểm thử và bảo trì được.  
-**Máy trạng thái hữu hạn (FSM)** là mô hình toán học trừu tượng bao gồm một tập hữu hạn các trạng thái (S), các sự kiện kích hoạt ngõ vào (Σ) và các hàm chuyển đổi trạng thái (\delta):
+**Máy trạng thái hữu hạn (FSM)** là mô hình toán học trừu tượng bao gồm một tập hữu hạn các trạng thái (S), các sự kiện kích hoạt ngõ vào (Σ) và các hàm chuyển đổi trạng thái (δ):
 
 #### So sánh hai mô hình FSM chuẩn:
 1. **Máy Moore (Moore Machine):** Ngõ ra của hệ thống chỉ phụ thuộc duy nhất vào trạng thái hiện thời của máy:
@@ -44,7 +44,7 @@ $$
 
 ---
 
-### 4.2.2. Cơ Sở Lý Thuyết Quét Bàn Phím Ma Trận 4× 4
+### 4.2.2. Cơ Sở Lý Thuyết Quét Bàn Phím Ma Trận 4×4
 
 <p align="center"><img src="assets/ch04/fig04_02_nguyen_ly_quet_keypad_4x4_va_rtc.png" alt="Nguyên lý quét bàn phím ma trận 4x4 và kiến trúc khối đồng hồ thời gian thực RTC VBAT" width="780"/></p>
 <p align="center"><em>Hình 4.2: Nguyên lý quét bàn phím ma trận 4×4 trên 8 chân GPIOE và kiến trúc khối đồng hồ thời gian thực RTC dùng thạch anh LSE 32.768 kHz cùng pin dự phòng CR1220.</em></p>
@@ -104,7 +104,7 @@ $$
 #### 3. Chân cấp nguồn pin dự phòng `VBAT`:
 STM32F407 có một chân nguồn chuyên dụng `VBAT` (nối với pin cúc áo Lithium CR2032 3V):
 - Khi nguồn cấp chính V<sub>DD</sub> bị ngắt: Mạch chuyển mạch nguồn tự động (Power Switch) bên trong chip tự động ngắt khối CPU và nối khối RTC + thanh ghi Backup SRAM sang sử dụng năng lượng từ chân `VBAT`.
-- Dòng tiêu thụ ở chế độ `VBAT` chỉ khoảng **1\muA**, cho phép một viên pin đồng xu duy trì đồng hồ chạy liên tục trong hơn **10 năm**!
+- Dòng tiêu thụ ở chế độ `VBAT` chỉ khoảng **1µA**, cho phép một viên pin đồng xu duy trì đồng hồ chạy liên tục trong hơn **10 năm**!
 
 ---
 
@@ -124,8 +124,8 @@ STM32F407 có một chân nguồn chuyên dụng `VBAT` (nối với pin cúc á
 | `PE7` | `KEY_ROW0` | GPIO_Output Push-Pull, High Speed | Chân Row 0 bàn phím ma trận (Phím 1, 2, 3, A) | Mức logic 3.3V |
 | `PE8` | `KEY_ROW1` | GPIO_Output Push-Pull, High Speed | Chân Row 1 bàn phím ma trận (Phím 4, 5, 6, B) | Mức logic 3.3V |
 | `PE9` | `KEY_ROW2` | GPIO_Output Push-Pull, High Speed | Chân Row 2 bàn phím ma trận (Phím 7, 8, 9, C) | Mức logic 3.3V |
-| `PE10`| `KEY_ROW3` | GPIO_Output Push-Pull, High Speed | Chân Row 3 bàn phím ma trận (Phím *, 0, #, D) | Mức logic 3.3V |
-| `PE11`| `KEY_COL0` | GPIO_Input, Bật **Pull-up** nội | Chân Col 0 bàn phím ma trận (Cột 1, 4, 7, *) | Mức logic 3.3V |
+| `PE10`| `KEY_ROW3` | GPIO_Output Push-Pull, High Speed | Chân Row 3 bàn phím ma trận (Phím `*`, `0`, `#`, `D`) | Mức logic 3.3V |
+| `PE11`| `KEY_COL0` | GPIO_Input, Bật **Pull-up** nội | Chân Col 0 bàn phím ma trận (Cột `1`, `4`, `7`, `*`) | Mức logic 3.3V |
 | `PE12`| `KEY_COL1` | GPIO_Input, Bật **Pull-up** nội | Chân Col 1 bàn phím ma trận (Cột 2, 5, 8, 0) | Mức logic 3.3V |
 | `PE13`| `KEY_COL2` | GPIO_Input, Bật **Pull-up** nội | Chân Col 2 bàn phím ma trận (Cột 3, 6, 9, #) | Mức logic 3.3V |
 | `PE14`| `KEY_COL3` | GPIO_Input, Bật **Pull-up** nội | Chân Col 3 bàn phím ma trận (Cột A, B, C, D) | Mức logic 3.3V |
@@ -140,6 +140,7 @@ STM32F407 có một chân nguồn chuyên dụng `VBAT` (nối với pin cúc á
 ## 4.4. HIỆN THỰC HÓA CHI TIẾT CÁC VÍ DỤ TỪ EXAMPLE 4.1 ĐẾN 4.4 TRÊN STM32F407
 
 ### 4.4.1. Mã Nguồn Quét Bàn Phím Ma Trận & Chống Rung Không Chặn
+
 ```c
 #include "main.h"
 #include <stdio.h>
@@ -197,6 +198,7 @@ char Keypad_ScanNonBlocking(void)
 ---
 
 ### 4.4.2. Hiện Thực Hóa Máy Trạng Thái FSM An Ninh Smart Home (Examples 4.1 – 4.4)
+
 ```c
 typedef enum {
     STATE_DISARMED,     /* Hệ thống an toàn */
@@ -342,6 +344,6 @@ $$
 ## 4.6. CÂU HỎI ÔN TẬP VÀ BÀI TẬP THIẾT KẾ CHƯƠNG 4
 
 1. **Câu hỏi 1 (Mô hình FSM):** *Vẽ sơ đồ chuyển đổi trạng thái (State Diagram) của máy trạng thái kiểm soát cửa quay tự động (Turnstile) gồm 2 trạng thái: `Locked` (Khóa) và `Unlocked` (Mở khóa) với 2 ngõ vào: Nhét tiền xu (`Coin`) và Đẩy cửa (`Push`). Phân tích xem máy này thuộc dạng Moore hay Mealy.*
-2. **Câu hỏi 2 (Hiện tượng Ghosting):** *Hãy giải thích cơ chế hình thành hiện tượng "Phím ma" (Ghosting) khi nhấn đồng thời 3 phím trên bàn phím ma trận 4× 4. Vẽ sơ đồ minh họa đường đi của dòng điện gây ra hiện tượng này.*
+2. **Câu hỏi 2 (Hiện tượng Ghosting):** *Hãy giải thích cơ chế hình thành hiện tượng "Phím ma" (Ghosting) khi nhấn đồng thời 3 phím trên bàn phím ma trận 4×4. Vẽ sơ đồ minh họa đường đi của dòng điện gây ra hiện tượng này.*
 3. **Câu hỏi 3 (Khối RTC):** *Tại sao khối RTC lại sử dụng bộ đếm theo định dạng BCD thay vì lưu số nguyên nhị phân thông thường? Trình bày công thức chuyển đổi một byte BCD sang số thập phân trong ngôn ngữ C.*
-4. **Bài tập thiết kế hệ thống:** *Thiết kế một két sắt điện tử thông minh: Sử dụng STM32F407, bàn phím ma trận 4× 4, màn hình LCD 16x2 I<sup>2</sup>C, khối RTC nội, điều khiển cuộn hút nam châm điện Solenoid mở chốt két qua Relay. Khóa két sẽ tự động khóa cứng trong 15 phút nếu người dùng nhập sai mật mã quá 3 lần liên tiếp.*
+4. **Bài tập thiết kế hệ thống:** *Thiết kế một két sắt điện tử thông minh: Sử dụng STM32F407, bàn phím ma trận 4×4, màn hình LCD 16x2 I<sup>2</sup>C, khối RTC nội, điều khiển cuộn hút nam châm điện Solenoid mở chốt két qua Relay. Khóa két sẽ tự động khóa cứng trong 15 phút nếu người dùng nhập sai mật mã quá 3 lần liên tiếp.*

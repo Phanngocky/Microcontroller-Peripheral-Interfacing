@@ -8,7 +8,7 @@
 
 ## 1. MỤC TIÊU BÀI THÍ NGHIỆM
 1. **Lý thuyết Chuẩn Giao tiếp Đồng bộ Tốc độ Cao SPI:**
-   - Phân tích kiến trúc bus SPI 4 dây: SCK (Serial Clock), MOSI (Master Out Slave In), MISO (Master In Slave Out), và \overlineCS / NSS (Chip Select tích cực mức thấp).
+   - Phân tích kiến trúc bus SPI 4 dây: SCK (Serial Clock), MOSI (Master Out Slave In), MISO (Master In Slave Out), và `/CS` / NSS (Chip Select tích cực mức thấp).
    - Nắm vững 4 chế độ hoạt động của SPI dựa trên cực tính xung nhịp (`CPOL`) và pha lấy mẫu (`CPHA`):
      - Mode 0: `CPOL = 0, CPHA = 0` (Xung nhịp nghỉ mức 0, lấy mẫu ở sườn lên đầu tiên).
      - Mode 1: `CPOL = 0, CPHA = 1` (Xung nhịp nghỉ mức 0, lấy mẫu ở sườn xuống thứ hai).
@@ -17,13 +17,14 @@
 2. **Kỹ thuật Lập trình Màn hình Đồ họa:**
    - Cấu hình khối phần cứng `SPI1` trên STM32F407 (Bus APB2 84MHz, tốc độ truyền lên tới 10.5 Mbps).
    - Xây dựng kiến trúc **Bộ đệm khung hình (Frame Buffer)** 1024 bytes (128 × 64 / 8) trong bộ nhớ SRAM của STM32F407.
-   - Hiện thực hóa các hàm đồ họa cơ bản: Chấm điểm ảnh (`DrawPixel`), vẽ đoạn thẳng (Thuật toán Bresenham), hiển thị ký tự chữ và số font 5× 7, và vẽ **Đồ thị diễn biến nhiệt độ thời gian thực** (Real-time Temperature Graph) (Ex 6.4, 6.5).
+   - Hiện thực hóa các hàm đồ họa cơ bản: Chấm điểm ảnh (`DrawPixel`), vẽ đoạn thẳng (Thuật toán Bresenham), hiển thị ký tự chữ và số font 5×7, và vẽ **Đồ thị diễn biến nhiệt độ thời gian thực** (Real-time Temperature Graph) (Ex 6.4, 6.5).
 3. **Đo kiểm & Đánh giá Hiệu năng:**
    - Dùng Logic Analyzer bắt sóng chùm xung SPI tốc độ cao và đo thời gian làm tươi toàn bộ khung hình (Frame Refresh Latency).
 
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Thiết bị / Linh kiện | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
@@ -36,6 +37,7 @@
 ## 3. SƠ ĐỒ ĐẤU NỐI MẠCH VÀ PHÂN BỔ CHÂN (PINOUT)
 
 ### Bảng kết nối Module OLED SSD1306 SPI vào STM32F407:
+
 | Chân Module OLED | Chân STM32F407 | Chức năng phần cứng | Chế độ cấu hình CubeMX |
 | :---: | :---: | :--- | :--- |
 | `GND` | `GND` | Mass chung | Nguồn âm |
@@ -174,6 +176,7 @@ void SSD1306_UpdateScreen(void)
 ```
 
 ### 5.3. Ứng dụng: Vẽ biểu đồ nhiệt độ thời gian thực (Ex 6.4, 6.5)
+
 ```c
 /* USER CODE BEGIN WHILE */
 #define GRAPH_Y_MIN 15.0f

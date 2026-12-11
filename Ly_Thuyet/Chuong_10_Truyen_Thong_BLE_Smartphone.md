@@ -7,7 +7,7 @@
 - **Bối cảnh kiến thức:** Sinh viên đã thành thạo giao tiếp nối tiếp có dây (UART) ở Chương 2; chương này mở rộng sang **Truyền thông vô tuyến tầm ngắn tiết kiệm năng lượng Bluetooth Low Energy (BLE)** để kết nối trực tiếp hệ thống nhúng STM32F407 với ứng dụng di động trên Smartphone.
 - **Mục tiêu chi tiết:**
   1. **Lý thuyết Truyền thông Vô tuyến BLE:** Nắm vững dải tần số 2.4 GHz ISM, 40 kênh tần số vô tuyến (3 kênh quảng bá Advertising và 37 kênh truyền dữ liệu Data), kiến trúc phân tầng Controller - Host, vai trò kết nối **GAP** (Central vs Peripheral, Broadcasting vs Scanning) và kiến trúc dữ liệu thuộc tính **GATT** (GATT Server/Client, Services, Characteristics, Descriptors, UUID 128-bit).
-  2. **Tối ưu hóa Năng lượng Thiết bị Chạy Pin:** Hiểu rõ cơ chế chu kỳ hoạt động ngắt quãng (Duty Cycling) cho phép thiết bị ngủ sâu với dòng tiêu thụ < 1\muA và đánh thức phát sóng trong vài mili-giây.
+  2. **Tối ưu hóa Năng lượng Thiết bị Chạy Pin:** Hiểu rõ cơ chế chu kỳ hoạt động ngắt quãng (Duty Cycling) cho phép thiết bị ngủ sâu với dòng tiêu thụ < 1µA và đánh thức phát sóng trong vài mili-giây.
   3. **Thiết kế Mạch Ngoại vi & Cấu hình AT:** Ghép nối module BLE (HC-08 / HM-10) với STM32F407 qua khối `USART3` (`PB10` TX, `PB11` RX), theo dõi trạng thái kết nối phần cứng qua chân `STATE` (`PE6`), cấu hình module bằng tập lệnh AT Commands.
   4. **Lập trình Điều khiển Không dây (Examples 10.1 – 10.4):**
      - Nhận và giải mã gói lệnh điều khiển đóng/mở/dừng cổng trượt tự động từ Smartphone.
@@ -51,7 +51,7 @@ So sánh dòng tiêu thụ giữa Bluetooth cổ điển và BLE:
 - **Bluetooth cổ điển (Classic Bluetooth 2.1 EDR):** Thiết bị phải duy trì kết nối liên tục, dòng tiêu thụ luôn ở mức 20 – 40mA, một viên pin nhỏ chỉ duy trì được vài giờ.
 - **Bluetooth Low Energy (BLE):**
   - Thời gian phát sóng một gói tin chỉ mất từ 0.5 ms – 3 ms với dòng đỉnh khoảng 10 – 15mA.
-  - Giữa các lần phát sóng, phần cứng vi mạch tự động rơi vào chế độ ngủ sâu (Deep Sleep / Standby) với dòng tiêu thụ chỉ từ **0.4 – 1.5\muA**!
+  - Giữa các lần phát sóng, phần cứng vi mạch tự động rơi vào chế độ ngủ sâu (Deep Sleep / Standby) với dòng tiêu thụ chỉ từ **0.4 – 1.5µA**!
   - Hệ số công tác (Duty Cycle):
 
 $$
@@ -117,6 +117,7 @@ Module BLE HC-08/HM-10 tích hợp sẵn vi điều khiển độc lập chạy 
 ### 10.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
 
 #### 1. Khởi Tạo Ngắt Nhận Ký Tự Không Chặn (Non-blocking UART RX)
+
 ```c
 #include "main.h"
 #include <string.h>
@@ -173,6 +174,7 @@ void BLE_SendString(const char *msg)
 ---
 
 #### 2. Máy Phân Phối Lệnh Điều Khiển Đóng Mở Cổng (Example 10.1)
+
 ```c
 void BLE_CommandDispatcher_Task(void)
 {
@@ -223,6 +225,7 @@ void BLE_CommandDispatcher_Task(void)
 ---
 
 #### 3. Báo Cáo Định Kỳ Trạng Thái Môi Trường Lên Smartphone (Example 10.2)
+
 ```c
 void BLE_PeriodicTelemetry_Task(void)
 {

@@ -21,6 +21,7 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Thiết bị / Linh kiện | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
@@ -51,6 +52,7 @@ $$
 
 ### 3.2. Bảng đấu nối chân hệ thống
 #### Chế độ I<sup>2</sup>C (Tiết kiệm chân - Sử dụng Module PCF8574):
+
 | Chân STM32F407 | Chân Module I2C PCF8574 | Chức năng tín hiệu | Lưu ý điện áp |
 | :---: | :---: | :--- | :--- |
 | `PB6` (I2C1_SCL) | `SCL` | Xung nhịp đồng bộ I2C (100kHz) | Chân STM32 chịu áp 5V (FT) |
@@ -81,6 +83,7 @@ $$
 
 ### 5.1. Thư viện Driver LCD I2C (`i2c_lcd.h` & `i2c_lcd.c`)
 Tệp `i2c_lcd.h`:
+
 ```c
 #ifndef I2C_LCD_H_
 #define I2C_LCD_H_
@@ -100,6 +103,7 @@ void LCD_Clear(void);
 ```
 
 Tệp `i2c_lcd.c`:
+
 ```c
 #include "i2c_lcd.h"
 

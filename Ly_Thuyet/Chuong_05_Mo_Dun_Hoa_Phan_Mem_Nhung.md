@@ -25,6 +25,7 @@
 #### Vai trò sống còn của Header Guards:
 Nếu một tệp tiêu đề `inputs.h` được cả `alarm_system.c` và `main.c` cùng `#include`, trình tiền xử lý sẽ sao chép nội dung tệp đó hai lần. Nếu trong tệp `.h` có định nghĩa cấu trúc dữ liệu (`struct`), trình biên dịch sẽ báo lỗi nghiêm trọng: **`redefinition of struct`**.  
 → **Kỹ thuật Header Guard bắt buộc:**
+
 ```c
 #ifndef INPUTS_H_
 #define INPUTS_H_
@@ -33,6 +34,7 @@ Nếu một tệp tiêu đề `inputs.h` được cả `alarm_system.c` và `mai
 
 #endif /* INPUTS_H_ */
 ```
+
 *(Trong các trình biên dịch hiện đại, chỉ thị `#pragma once` đặt ở đầu tệp có tác dụng tương đương nhưng ngắn gọn hơn).*
 
 ---
@@ -72,7 +74,7 @@ Hệ thống mã nguồn sau khi mô-đun hóa quản lý toàn diện các châ
 | :--- | :--- | :---: | :--- |
 | **Inputs Module** | `inputs.h` / `inputs.c` | `PE2`, `PE3` | Cảm biến rò rỉ Gas (MQ-2) & Cảm biến quá nhiệt |
 | **Outputs Module** | `outputs.h` / `outputs.c` | `PD11`, `PD12`, `PD14`, `PD15` | Còi hú Buzzer, Đèn LED báo động, LED báo lỗi mã |
-| **Keypad Module** | `matrix_keypad.h` / `.c` | `PE7..PE10` (Hàng)<br>`PE11..PE14` (Cột) | Quét bàn phím ma trận 4× 4 và chống rung |
+| **Keypad Module** | `matrix_keypad.h` / `.c` | `PE7..PE10` (Hàng)<br>`PE11..PE14` (Cột) | Quét bàn phím ma trận 4×4 và chống rung |
 | **Serial Module** | `pc_serial_com.h` / `.c` | `PA2` (TX), `PA3` (RX) | Giao tiếp nối tiếp máy tính PC qua `USART2` |
 | **RTC Service** | `real_time_clock.h` / `.c` | `PC14, PC15`, `VBAT` | Đồng hồ thời gian thực LSE 32.768kHz |
 | **Core Logic** | `alarm_system.h` / `.c` | Toàn hệ thống | Điều phối máy trạng thái FSM lõi |
@@ -83,6 +85,7 @@ Hệ thống mã nguồn sau khi mô-đun hóa quản lý toàn diện các châ
 
 ### 5.4.1. Mô-đun Ngõ Vào Cảm Biến (`inputs.h` & `inputs.c`)
 Tệp `Core/Inc/inputs.h`:
+
 ```c
 #ifndef INC_INPUTS_H_
 #define INC_INPUTS_H_
@@ -98,6 +101,7 @@ bool Inputs_IsOverTemp(void);
 ```
 
 Tệp `Core/Src/inputs.c`:
+
 ```c
 #include "inputs.h"
 
@@ -131,6 +135,7 @@ bool Inputs_IsOverTemp(void)
 
 ### 5.4.2. Mô-đun Ngõ Ra Chấp Hành (`outputs.h` & `outputs.c`)
 Tệp `Core/Inc/outputs.h`:
+
 ```c
 #ifndef INC_OUTPUTS_H_
 #define INC_OUTPUTS_H_
@@ -155,6 +160,7 @@ void Outputs_BuzzerBeepNonBlocking(uint32_t intervalMs);
 ```
 
 Tệp `Core/Src/outputs.c`:
+
 ```c
 #include "outputs.h"
 
@@ -216,6 +222,7 @@ void Outputs_BuzzerBeepNonBlocking(uint32_t intervalMs)
 
 ### 5.4.3. Mô-đun Hệ Thống Báo Động Lõi (`alarm_system.h` & `alarm_system.c`)
 Tệp `Core/Inc/alarm_system.h`:
+
 ```c
 #ifndef INC_ALARM_SYSTEM_H_
 #define INC_ALARM_SYSTEM_H_
@@ -239,6 +246,7 @@ void AlarmSystem_UpdatePIN(const char *newPin);
 ```
 
 Tệp `Core/Src/alarm_system.c`:
+
 ```c
 #include "alarm_system.h"
 #include "inputs.h"

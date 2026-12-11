@@ -40,7 +40,7 @@ Sinh viên phải trình diễn trước Hội đồng 5 kịch bản tích hợ
 
 ### Kịch bản 2: Bảo vệ Nhà & Xác thực Mã PIN (Security & Access Control)
 - Hệ thống ở trạng thái `ARMED` (Bật phòng vệ). Khi có người bước vào vùng quét của cảm biến PIR (`PC4`), ngắt `EXTI4` kích hoạt đếm ngược 10 giây.
-- Người dùng tiếp cận bàn phím ma trận 4× 4, nhấn mã PIN `1234` kèm mốc thời gian RTC. Màn hình LCD hiển thị `PIN ACCEPTED`, hệ thống giải trừ về trạng thái an toàn `DISARMED`.
+- Người dùng tiếp cận bàn phím ma trận 4×4, nhấn mã PIN `1234` kèm mốc thời gian RTC. Màn hình LCD hiển thị `PIN ACCEPTED`, hệ thống giải trừ về trạng thái an toàn `DISARMED`.
 - Nếu nhập sai mã PIN quá 3 lần: Kích hoạt còi hú báo động dồn dập và ghi ngay dòng sự cố vào tệp `alarm_log.csv` trên thẻ nhớ MicroSD.
 
 ### Kịch bản 3: Tự động hóa Cổng trượt & Ngắt bảo vệ An toàn (Safety Interlock)

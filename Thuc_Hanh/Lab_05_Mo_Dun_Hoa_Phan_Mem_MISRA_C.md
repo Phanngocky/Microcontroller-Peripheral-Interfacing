@@ -62,6 +62,7 @@ Core/
 
 ### 3.1. Mô-đun Ngõ vào (`inputs.h` & `inputs.c`)
 Tệp `Core/App/Inc/inputs.h`:
+
 ```c
 #ifndef APP_INC_INPUTS_H_
 #define APP_INC_INPUTS_H_
@@ -79,6 +80,7 @@ bool Inputs_IsButtonBPressed(void);
 ```
 
 Tệp `Core/App/Src/inputs.c`:
+
 ```c
 #include "inputs.h"
 
@@ -113,6 +115,7 @@ bool Inputs_IsButtonBPressed(void) {
 
 ### 3.2. Mô-đun Ngõ ra (`outputs.h` & `outputs.c`)
 Tệp `Core/App/Inc/outputs.h`:
+
 ```c
 #ifndef APP_INC_OUTPUTS_H_
 #define APP_INC_OUTPUTS_H_
@@ -137,6 +140,7 @@ void Outputs_BuzzerBeepNonBlocking(uint32_t intervalMs);
 ```
 
 Tệp `Core/App/Src/outputs.c`:
+
 ```c
 #include "outputs.h"
 
@@ -183,6 +187,7 @@ void Outputs_BuzzerBeepNonBlocking(uint32_t intervalMs) {
 
 ### 3.3. Mô-đun Hệ thống Báo động Lõi (`alarm_system.h` & `alarm_system.c`)
 Tệp `Core/App/Inc/alarm_system.h`:
+
 ```c
 #ifndef APP_INC_ALARM_SYSTEM_H_
 #define APP_INC_ALARM_SYSTEM_H_
@@ -207,6 +212,7 @@ void AlarmSystem_UpdatePIN(const char* newPIN);
 ```
 
 Tệp `Core/App/Src/alarm_system.c`:
+
 ```c
 #include "alarm_system.h"
 #include "inputs.h"
@@ -318,6 +324,7 @@ int main(void)
 ## 4. ĐÁNH GIÁ CHẤT LƯỢNG MÃ NGUỒN VÀ BẢO TRÌ
 
 ### 4.1. Lợi ích vượt trội so với mã nguồn không mô-đun
+
 | Tiêu chí | Mã nguồn cũ (Tất cả trong main.c) | Mã nguồn Mô-đun hóa chuẩn |
 | :--- | :--- | :--- |
 | **Số dòng trong `main.c`** | > 400 dòng, đan xen lẫn lộn | < 50 dòng, trong sáng tuyệt đối |

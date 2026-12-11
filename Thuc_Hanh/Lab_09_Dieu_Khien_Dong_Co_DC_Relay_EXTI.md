@@ -23,6 +23,7 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Thiết bị / Module / Linh kiện | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
@@ -45,6 +46,7 @@ Mỗi Relay có 3 tiếp điểm: Thường hở (NO - Normally Open), Thường
 - Tiếp điểm **COM** của Relay 2 nối vào Cực 2 của động cơ DC.
 
 **Bảng trạng thái điều khiển động cơ:**
+
 | Relay 1 (PC8) | Relay 2 (PC9) | Điện áp Cực 1 | Điện áp Cực 2 | Trạng thái Động cơ |
 | :---: | :---: | :---: | :---: | :--- |
 | TẮT (0) | TẮT (0) | GND | GND | **DỪNG (Phanh điện từ)** |
@@ -53,6 +55,7 @@ Mỗi Relay có 3 tiếp điểm: Thường hở (NO - Normally Open), Thường
 | BẬT (1) | BẬT (1) | +5V | +5V | **DỪNG (Phanh an toàn - Tuyệt đối không chập mạch)** |
 
 ### 3.2. Bảng đấu nối chân hệ thống
+
 | Chân STM32F407 | Ngoại vi / Module | Chức năng | Chế độ cấu hình CubeMX |
 | :---: | :---: | :--- | :--- |
 | `PC8` | In 1 Module Relay | Lệnh mở cổng (Quay thuận) | GPIO_Output Push-Pull |
@@ -129,6 +132,7 @@ void Motor_CloseGate(void) {
 ```
 
 ### 5.2. Trình phục vụ ngắt ngoài (Callback ISR)
+
 ```c
 /* USER CODE BEGIN 4 */
 /* Hàm callback do thư viện HAL gọi khi có sự kiện ngắt trên chân EXTI */
@@ -155,6 +159,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 ```
 
 ### 5.3. Vòng lặp điều phối chính (Non-blocking State Machine)
+
 ```c
 /* USER CODE BEGIN WHILE */
 uint32_t stateTimer = 0;

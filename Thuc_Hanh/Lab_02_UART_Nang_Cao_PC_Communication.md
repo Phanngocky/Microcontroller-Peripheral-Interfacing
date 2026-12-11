@@ -22,6 +22,7 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Tên thiết bị / Module | Thông số kỹ thuật / Mã hiệu | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
@@ -76,6 +77,7 @@ $$
 ---
 
 ### 3.2. Bảng đấu nối dây chi tiết
+
 | Chân STM32F407 | Chân Module USB-UART | Chức năng tín hiệu | Lưu ý an toàn |
 | :---: | :---: | :--- | :--- |
 | `PA2` (USART2_TX) | `RXD` | Vi điều khiển truyền dữ liệu lên PC | Đấu chéo TX → RX |

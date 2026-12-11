@@ -38,6 +38,7 @@ Trước khi bất kỳ dữ liệu HTTP nào được trao đổi, tầng giao 
 
 #### 2. Cấu trúc Bản tin Yêu cầu HTTP GET Request:
 Khi người dùng truy cập một địa chỉ IP trên trình duyệt web, trình duyệt tự động gửi một gói tin văn bản ASCII có định dạng:
+
 ```http
 GET /led_on HTTP/1.1\r\n
 Host: 192.168.1.105\r\n
@@ -46,11 +47,13 @@ Accept: text/html,application/xhtml+xml\r\n
 Connection: keep-alive\r\n
 \r\n
 ```
+
 - Dòng đầu tiên gọi là **Request Line**: Chứa phương thức (`GET`), đường dẫn tài nguyên (`/` hoặc `/led_on`) và phiên bản giao thức (`HTTP/1.1`).
 - Kết thúc phần tiêu đề (Header) luôn là một **dòng trống bắt buộc: `\r\n\r\n`**.
 
 #### 3. Cấu trúc Bản tin Phản hồi HTTP 200 OK Response:
 Để trình duyệt web hiểu và hiển thị trang giao diện, vi điều khiển STM32F407 bắt buộc phải định dạng bản tin phản hồi gồm 3 phần:
+
 ```http
 HTTP/1.1 200 OK\r\n
 Content-Type: text/html\r\n
@@ -59,6 +62,7 @@ Connection: close\r\n
 \r\n
 <!DOCTYPE html><html><body><h1>STM32F407 DASHBOARD</h1>...</body></html>
 ```
+
 - **Status Line:** `HTTP/1.1 200 OK` (Mã trạng thái 200 báo hiệu yêu cầu đã được xử lý thành công).
 - **Header:** 
   - `Content-Type: text/html`: Báo cho trình duyệt biết dữ liệu đi kèm là mã nguồn siêu văn bản HTML.
@@ -79,7 +83,7 @@ SoC Wi-Fi ESP8266 tích hợp một bộ khuếch đại công suất cao tần 
 - **Khi phát sóng RF công suất cao (TX Burst):** Dòng tiêu thụ tăng vọt thành các gai nhọn (Peak Current) lên tới **200 – 300mA** trong khoảng thời gian vài micro-giây.
 - Các mạch nạp ST-Link thông thường hoặc chân cấp nguồn 3.3V trên kit phát triển STM32 chỉ được thiết kế cho vi điều khiển, cấp dòng tối đa < 100mA.
 - Nếu cấp nguồn ESP8266 chung với chân 3.3V của STM32, điện áp nguồn sẽ bị sụt áp đột ngột xuống dưới 2.7V, kích hoạt mạch giám sát điện áp thấp bên trong vi điều khiển và ESP8266 gây ra hiện tượng: **ESP8266 liên tục khởi động lại (Brown-out Reset Loop) và làm vi điều khiển bị treo!**
-- → **Giải pháp bắt buộc:** Sử dụng một IC nguồn tuyến tính riêng biệt **AMS1117-3.3V** (dòng tải định mức 1A) cấp riêng cho ESP8266, mắc song song một tụ hóa 100\muF (tích trữ năng lượng cho dòng đỉnh) và một tụ gốm 100nF (triệt tiêu gai nhiễu cao tần).
+- → **Giải pháp bắt buộc:** Sử dụng một IC nguồn tuyến tính riêng biệt **AMS1117-3.3V** (dòng tải định mức 1A) cấp riêng cho ESP8266, mắc song song một tụ hóa 100µF (tích trữ năng lượng cho dòng đỉnh) và một tụ gốm 100nF (triệt tiêu gai nhiễu cao tần).
 
 ---
 
@@ -138,6 +142,7 @@ SoC Wi-Fi ESP8266 tích hợp một bộ khuếch đại công suất cao tần 
 ### 11.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
 
 #### 1. Bộ Đệm Vòng Ngắt USART6 và Hàm Giao Tiếp Tập Lệnh AT
+
 ```c
 #include "main.h"
 #include <stdio.h>
@@ -199,6 +204,7 @@ bool ESP_SendCommand(const char *cmd, const char *expectedResponse, uint32_t tim
 ---
 
 #### 2. Khởi Tạo Kết Nối Wi-Fi và Kích Hoạt Web Server Cổng 80 (Examples 11.1 & 11.2)
+
 ```c
 bool ESP_StartWebServer(const char *ssid, const char *password)
 {
@@ -253,6 +259,7 @@ bool ESP_StartWebServer(const char *ssid, const char *password)
 ---
 
 #### 3. Xử Lý Yêu Cầu HTTP GET và Phục Vụ Trang Web Dashboard (Examples 11.3 & 11.4)
+
 ```c
 /* Gửi bản tin HTTP Response hoàn chỉnh về cho trình duyệt */
 void ESP_SendHttpResponse(uint8_t linkId, const char *htmlPayload)

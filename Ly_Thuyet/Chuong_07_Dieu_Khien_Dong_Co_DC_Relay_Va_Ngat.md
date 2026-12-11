@@ -47,7 +47,7 @@ $$
 #### Vai trò của Mạch Cách Ly Quang (Optocoupler PC817):
 - Để ngăn chặn hoàn toàn xung nhiễu công nghiệp và sự chênh lệch thế đất giữa mạch số 3.3V và mạch công suất động cơ 12V / 24V, ta sử dụng bộ cách ly quang PC817:
   - Tầng phát: Diode hồng ngoại (V<sub>F</sub> ≈ 1.2V, I<sub>F</sub> ≈ 5 – 10mA).
-  - Tầng thu: Phototransistor có điện áp cách ly lên tới $V_{iso} = 5000\text{V}_{rms}$.
+  - Tầng thu: Phototransistor có điện áp cách ly lên tới V<sub>iso</sub> = 5000 V<sub>rms</sub>.
   - Không có bất kỳ kết nối dây dẫn điện trực tiếp nào giữa vi điều khiển và mạch động lực!
 
 ---
@@ -63,6 +63,7 @@ Mỗi rơ-le SPDT gồm 3 tiếp điểm: Thường đóng (NC - Normally Closed
 - Nối 2 cực của động cơ DC vào 2 tiếp điểm **COM** của Relay 1 và Relay 2.
 
 #### Bảng chân trị trạng thái điều khiển động cơ:
+
 | Relay 1 (PC8) | Relay 2 (PC9) | Điện áp Cực 1 (COM<sub>1</sub>) | Điện áp Cực 2 (COM<sub>2</sub>) | Chênh lệch thế (V<sub>1</sub> - V<sub>2</sub>) | Trạng thái Động cơ |
 | :---: | :---: | :---: | :---: | :---: | :--- |
 | **0 (OFF)** | **0 (OFF)** | GND | GND | 0V | **DỪNG (Phanh điện từ ngắn mạch)** |
@@ -106,9 +107,11 @@ NVIC lập tức CẮT NGANG ngắt PIR để dừng khẩn cấp động cơ tr
 
 #### 4. Bản chất từ khóa `volatile` trong C:
 Khi một biến được chia sẻ giữa chương trình phục vụ ngắt (ISR) và vòng lặp `while(1)` chính:
+
 ```c
 volatile uint8_t motionDetectedFlag = 0;
 ```
+
 - Nếu **KHÔNG CÓ** `volatile`: Trình biên dịch GCC khi bật cờ tối ưu hóa (`-O2` / `-O3`) sẽ thấy trong vòng lặp `while(1)` không có lệnh nào ghi vào biến này, nên nó tải biến vào thanh ghi CPU R4 một lần duy nhất và đọc mãi giá trị cũ từ thanh ghi R4. Dù ngắt có xảy ra và ghi vào biến trong RAM, vòng lặp chính cũng không bao giờ nhận biết được → **Chương trình bị treo vĩnh viễn!**
 - Khi **CÓ** `volatile`: Ép trình biên dịch bắt buộc phải sinh lệnh truy xuất trực tiếp vào ô nhớ RAM mỗi khi đọc/ghi biến này.
 
@@ -156,6 +159,7 @@ volatile uint8_t motionDetectedFlag = 0;
 ### 7.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
 
 #### 1. Khai báo Biến Chia Sẻ Ngắt và Định Nghĩa Máy Trạng Thái FSM
+
 ```c
 #include "main.h"
 #include <stdbool.h>
@@ -200,6 +204,7 @@ void Motor_CloseGate(void)
 ---
 
 #### 2. Trình Phục Vụ Ngắt Ngoài Callback ISR (Examples 7.1 & 7.3)
+
 ```c
 /* Hàm callback do thư viện HAL gọi tự động khi xảy ra ngắt EXTI */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
@@ -227,6 +232,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 ---
 
 #### 3. Máy Trạng Thái FSM Điều Khiển Cổng Không Chặn Thời Gian (Examples 7.2 & 7.4)
+
 ```c
 void Gate_StateMachine_Process(void)
 {

@@ -28,7 +28,7 @@ Hệ thống nhúng công nghiệp đòi hỏi độ tin cậy và an toàn cự
 2. **Bước 2 (Ex 12.2 - Requirement Specification):** Xác định các ca sử dụng (Use Cases), chuẩn đầu ra, điều kiện môi trường hoạt động và ngân sách chi phí linh kiện (BOM Cost).
 3. **Bước 3 (Ex 12.3 - Hardware Architecture):** Phân tích sơ đồ khối, lựa chọn chip vi điều khiển (STM32F407VGT6 Cortex-M4 168MHz), lập bảng phân bổ chân không xung đột, vẽ sơ đồ nguyên lý Schematic và tính toán linh kiện.
 4. **Bước 4 (Ex 12.4 - Software Architecture):** Phân rã phần mềm thành 4 tầng kiến trúc (Application, Services, Device Drivers, BSP).
-5. **Bước 5 (Ex 12.5 - User Interface):** Hiện thực hóa giao tiếp bàn phím ma trận 4× 4 và màn hình LCD 16x2 I<sup>2</sup>C.
+5. **Bước 5 (Ex 12.5 - User Interface):** Hiện thực hóa giao tiếp bàn phím ma trận 4×4 và màn hình LCD 16x2 I<sup>2</sup>C.
 6. **Bước 6 (Ex 12.6 - Sensor Acquisition):** Hiện thực hóa đo đạc cảm biến Gas, cảm biến quá nhiệt, cảm biến ánh sáng LDR và cảm biến số 1-Wire DS18B20 kèm thuật toán lọc số.
 7. **Bước 7 (Ex 12.7 - Actuation & Communication):** Hiện thực hóa mạch cầu Relay đảo chiều động cơ, ngắt NVIC, băm xung PWM đổi màu LED, phát âm thanh cảnh báo PCM, lưu trữ tệp thẻ nhớ SD FatFS, kết nối BLE Smartphone và Web Server Wi-Fi.
 8. **Bước 8 (Ex 12.8 - System Integration):** Tích hợp toàn diện các mô-đun vào máy trạng thái hữu hạn FSM lõi trong siêu vòng lặp không chặn.
@@ -86,8 +86,8 @@ Bảng phân bổ này đã được tính toán tối ưu, bảo đảm **100% 
 | 3 | `PA4` | `ADC_LDR` | `ADC1_IN4` | Analog Mode | Điểm giữa cầu phân áp quang trở LDR (10kΩ) | 0 – 3.0V |
 | 4 | `PA5` | `OLED_SCK` | `SPI1_SCK` (AF5) | Alternate Function Push-Pull | Chân CLK màn hình đồ họa OLED SSD1306 | 3.3V, tốc độ 10.5 Mbps |
 | 5 | `PA7` | `OLED_MOSI`| `SPI1_MOSI` (AF5)| Alternate Function Push-Pull | Chân DIN / MOSI màn hình OLED SSD1306 | 3.3V, tốc độ 10.5 Mbps |
-| 6 | `PB0` | `OLED_CS` | GPIO_Output | Output Push-Pull, High Speed | Chân chọn chip \overlineCS màn hình OLED | 3.3V, tích cực mức thấp (0) |
-| 7 | `PB1` | `OLED_DC` | GPIO_Output | Output Push-Pull, High Speed | Chân chọn Lệnh/Dữ liệu (D/\overlineC) của OLED | 3.3V (0 = Lệnh, 1 = Data) |
+| 6 | `PB0` | `OLED_CS` | GPIO_Output | Output Push-Pull, High Speed | Chân chọn chip `/CS` màn hình OLED | 3.3V, tích cực mức thấp (0) |
+| 7 | `PB1` | `OLED_DC` | GPIO_Output | Output Push-Pull, High Speed | Chân chọn Lệnh/Dữ liệu (`D/C#`) của OLED | 3.3V (0 = Lệnh, 1 = Data) |
 | 8 | `PB6` | `I2C1_SCL` | `I2C1_SCL` (AF4) | Alternate Function Open-Drain | Xung nhịp SCL bus I2C (LCD 16x2 PCF8574) | Kéo trở 4.7kΩ lên 5V (Chân FT) |
 | 9 | `PB7` | `I2C1_SDA` | `I2C1_SDA` (AF4) | Alternate Function Open-Drain | Dữ liệu SDA bus I2C (LCD 16x2 PCF8574) | Kéo trở 4.7kΩ lên 5V (Chân FT) |
 | 10 | `PB10`| `BLE_TX` | `USART3_TX` (AF7)| Alternate Function Push-Pull | Chân RXD của module Bluetooth BLE HC-08 | Mức logic 3.3V (9600 bps) |
@@ -108,8 +108,8 @@ Bảng phân bổ này đã được tính toán tối ưu, bảo đảm **100% 
 | 25 | `PD15`| `PWM_BLUE` | `TIM4_CH4` (AF2) | Alternate Function Push-Pull | Kênh Lam đèn LED RGB (qua trở hạn dòng 120Ω)| Tần số 1 kHz, Duty 0 – 100% |
 | 26 | `PE2` | `GAS_DIGITAL`| GPIO_Input | Input Mode, Pull-down | Tín hiệu số cảm biến khí gas MQ-2 | Mức logic 3.3V (1 = Có rò rỉ Gas) |
 | 27 | `PE3` | `TEMP_SWITCH`| GPIO_Input | Input Mode, Pull-down | Tín hiệu công tắc nhiệt độ lưỡng kim bảo vệ | Mức logic 3.3V (1 = Quá nhiệt) |
-| 28 | `PE7..10`| `KEY_ROW0..3`| GPIO_Output | Output Push-Pull, High Speed | 4 chân Hàng quét bàn phím ma trận 4× 4 | Mức logic 3.3V |
-| 29 | `PE11..14`|`KEY_COL0..3`| GPIO_Input | Input Mode, Bật **Pull-up** nội | 4 chân Cột đọc bàn phím ma trận 4× 4 | Mức logic 3.3V |
+| 28 | `PE7..10`| `KEY_ROW0..3`| GPIO_Output | Output Push-Pull, High Speed | 4 chân Hàng quét bàn phím ma trận 4×4 | Mức logic 3.3V |
+| 29 | `PE11..14`|`KEY_COL0..3`| GPIO_Input | Input Mode, Bật **Pull-up** nội | 4 chân Cột đọc bàn phím ma trận 4×4 | Mức logic 3.3V |
 | 30 | `PE9` | `AUDIO_PWM`| `TIM1_CH1` (AF1) | Alternate Function Push-Pull | Ngõ ra xung PWM mang âm thanh thoại 100 kHz | Nối mạch lọc RC (1kΩ+100nF) ra Loa |
 
 ---

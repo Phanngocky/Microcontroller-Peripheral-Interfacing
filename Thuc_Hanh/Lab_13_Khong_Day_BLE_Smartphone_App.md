@@ -23,6 +23,7 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Thiết bị / Module / Linh kiện | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
@@ -36,6 +37,7 @@
 ## 3. THIẾT KẾ MẠCH NGUYÊN LÝ VÀ ĐẤU NỐI CHÂN (PINOUT)
 
 ### Bảng phân bổ chân kết nối Module BLE vào STM32F407:
+
 | Chân Module BLE | Chân STM32F407 | Chức năng tín hiệu | Lưu ý an toàn |
 | :---: | :---: | :--- | :--- |
 | `VCC` | `3V3` (hoặc `5V`) | Nguồn nuôi module BLE | Hầu hết module có sẵn IC hạ áp 3.3V |
@@ -126,6 +128,7 @@ void BLE_SendString(const char *str)
 ```
 
 ### 5.2. Máy phân tích lệnh điều khiển không dây (Ex 10.1 – 10.4)
+
 ```c
 /* USER CODE BEGIN 2 */
 BLE_Init();

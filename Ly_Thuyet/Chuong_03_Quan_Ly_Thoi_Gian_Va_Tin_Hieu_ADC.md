@@ -34,8 +34,8 @@ Khối ADC trên STM32F407 hoạt động theo nguyên lý **Xấp xỉ liên ti
 #### Quá trình chuyển đổi từng bit (Binary Search):
 1. **Lấy mẫu (Sampling Phase):** Công tắc ngõ vào đóng lại trong một khoảng thời gian T<sub>sampling</sub> để nạp đầy tụ điện lấy mẫu nội (C<sub>sample</sub> ≈ 4 pF) đạt tới điện áp V<sub>in</sub>.
 2. **Chuyển đổi (Conversion Phase):** Cần đúng **12 chu kỳ xung nhịp ADC** để xác định 12 bit từ MSB (Bit 11) đến LSB (Bit 0):
-   - Bước 1: Đặt thử bit MSB = 1 (tương ứng $V_{DAC} = \frac{V_{REF}}{2} = 1.65\text{V}$). So sánh với V<sub>in</sub>. Nếu V<sub>in</sub> ≥ 1.65V, giữ MSB = 1; nếu V<sub>in</sub> < 1.65V, xóa MSB = 0.
-   - Bước 2 – 12: Lặp lại quá trình so sánh cho các bit kế tiếp với trọng số $\frac{V_{REF}}{4}, \frac{V_{REF}}{8}, \dots, \frac{V_{REF}}{4096}$.
+   - Bước 1: Đặt thử bit MSB = 1 (tương ứng V<sub>DAC</sub> = V<sub>REF</sub> / 2 = 1.65 V). So sánh với V<sub>in</sub>. Nếu V<sub>in</sub> ≥ 1.65V, giữ MSB = 1; nếu V<sub>in</sub> < 1.65V, xóa MSB = 0.
+   - Bước 2 – 12: Lặp lại quá trình so sánh cho các bit kế tiếp với trọng số V<sub>REF</sub>/4, V<sub>REF</sub>/8, …, V<sub>REF</sub>/4096.
 3. **Tổng thời gian chuyển đổi:**
 
 $$
@@ -77,7 +77,7 @@ $$
 
 ### 3.2.3. Mạch Lọc Thông Thấp RC Chống Răng Cưa (Anti-Aliasing Filter)
 Trong môi trường công nghiệp, dây dẫn nối từ cảm biến LM35 về chân vi điều khiển đóng vai trò như một ăng-ten bắt các sóng nhiễu cao tần (tần số 50Hz điện lưới, xung clock vi điều khiển, sóng cao tần Wi-Fi/GSM).  
-Nếu tần số nhiễu này lớn hơn một nửa tần số lấy mẫu ($f_{noise} > \frac{f_s}{2}$), hiện tượng **méo chồng phổ (Aliasing)** sẽ biến nhiễu cao tần thành sóng gợn tần số thấp không thể lọc bỏ được bằng phần mềm.
+Nếu tần số nhiễu này lớn hơn một nửa tần số lấy mẫu (f<sub>noise</sub> > f<sub>s</sub>/2), hiện tượng **méo chồng phổ (Aliasing)** sẽ biến nhiễu cao tần thành sóng gợn tần số thấp không thể lọc bỏ được bằng phần mềm.
 
 - Tần số cắt của mạch lọc thông thấp RC:
 
@@ -168,6 +168,7 @@ So sánh giữa hai phương pháp lập trình điều phối thời gian:
 ### 3.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
 
 #### 1. Hàm Đọc Kênh ADC Độc Lập & Bộ Lọc Số Trung Bình Trượt
+
 ```c
 #include "main.h"
 #include <stdio.h>
@@ -213,6 +214,7 @@ float Filter_Temperature(float newSample)
 ---
 
 #### 2. Vòng Điều Khiển Non-Blocking & Báo Động Biến Thiên Chu Kỳ (Examples 3.3 – 3.5)
+
 ```c
 int main(void)
 {

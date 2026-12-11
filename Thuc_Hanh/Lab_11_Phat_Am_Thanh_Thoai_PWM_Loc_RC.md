@@ -21,11 +21,12 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Thiết bị / Module / Linh kiện | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 (Flash 1MB) | 1 | Kèm cáp nạp ST-Link |
 | 2 | Loa mini hoặc Jack tai nghe 3.5mm | Trở kháng 8Ω hoặc 32Ω | 1 | Phát âm thanh nghe được |
-| 3 | Tụ điện & Điện trở | Trở 1 kΩ; Tụ hóa 10\muF; Tụ gốm 100 nF (104) | Mỗi loại 2 | Mạch lọc RC và ngăn dòng DC |
+| 3 | Tụ điện & Điện trở | Trở 1 kΩ; Tụ hóa 10µF; Tụ gốm 100 nF (104) | Mỗi loại 2 | Mạch lọc RC và ngăn dòng DC |
 | 4 | Mạch khuếch đại âm thanh mini | Module PAM8403 hoặc LM386 (tùy chọn) | 1 | Khuếch đại nếu dùng loa lớn |
 | 5 | Thiết bị đo | Oscilloscope số 2 kênh | 1 | Đo dạng sóng trước và sau lọc |
 
@@ -91,7 +92,7 @@ $$
 
   - Tại tần số âm thanh 1 kHz: Mạch cho qua gần như toàn bộ (Độ suy hao nhỏ hơn 3dB).
   - Tại tần số sóng mang 100 kHz: Mạch suy hao hơn 36dB (sóng mang bị triệt tiêu phẳng lì thành điện áp một chiều trung bình).
-- Tụ hóa C<sub>block</sub> = 10\muF mắc nối tiếp với loa để chặn thành phần một chiều V<sub>DC</sub> = 1.65V, ngăn cuộn dây loa bị nóng và méo âm.
+- Tụ hóa C<sub>block</sub> = 10µF mắc nối tiếp với loa để chặn thành phần một chiều V<sub>DC</sub> = 1.65V, ngăn cuộn dây loa bị nóng và méo âm.
 
 <p align="center"><img src="../Ly_Thuyet/assets/ch08/fig08_03_so_do_mach_led_rgb_ldr_va_loa_pwm_rc.png" alt="Sơ đồ mạch lọc thông thấp RC và tụ chặn DC 10 uF giải điều chế PWM Audio" width="780"/></p>
 <p align="center"><em>Hình Lab 11.1: Sơ đồ mạch lọc tích phân RC (1 kΩ, 100 nF) kết hợp tụ chặn một chiều 10 µF và khuếch đại âm thanh PAM8403.</em></p>
@@ -190,6 +191,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 ```
 
 ### 5.3. Vòng lặp chính kích hoạt phát âm thanh khi có cháy
+
 ```c
 /* USER CODE BEGIN 2 */
 /* Khởi động Timer 1 phát sóng mang PWM 100kHz */
@@ -228,7 +230,7 @@ while (1)
 ### 6.2. Phân tích hiện tượng vật lý
 1. **Ở thang đo 5µ s/div (Phóng to sóng mang):**
    - Kênh CH1 là chùm xung vuông sắc nét biên độ 3.3V, chu kỳ đúng 10µ s (100 kHz). Độ rộng mức cao liên tục thay đổi theo giá trị mẫu âm thanh.
-   - Kênh CH2 là một đường điện áp tương đối phẳng, bằng giá trị trung bình tích phân của xung vuông: $V_{analog} = V_{DD} \times \text{Duty}$.
+   - Kênh CH2 là một đường điện áp tương đối phẳng, bằng giá trị trung bình tích phân của xung vuông: V<sub>analog</sub> = V<sub>DD</sub> × Duty.
 2. **Ở thang đo 500µ s/div (Dạng sóng âm thanh):**
    - Kênh CH1 dày đặc xung vuông do timebase nén lại.
    - Kênh CH2 vẽ nên một đường cong hình sin / âm thanh thoại trơn tru, hoàn toàn không còn vết răng cưa của sóng mang, chứng minh mạch lọc RC đã tích phân hoàn hảo tín hiệu số thành tín hiệu tương tự!

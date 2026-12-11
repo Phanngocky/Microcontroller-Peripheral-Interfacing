@@ -121,6 +121,7 @@ Mỗi lần biên dịch (Build Project), trình biên dịch GCC sinh ra hàng 
 ### 9.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
 
 #### 1. Tạo và Ghi Nối Tệp Nhật Ký Báo Động (Examples 9.1 & 9.2)
+
 ```c
 #include "main.h"
 #include "fatfs.h"
@@ -175,6 +176,7 @@ bool SDCard_LogAlarmEvent(const char *timestamp, const char *sensorName, float m
 ---
 
 #### 2. Đọc Tệp Nhật Ký và Truyền Lên Máy Tính PC Qua UART (Examples 9.3 & 9.4)
+
 ```c
 extern UART_HandleTypeDef huart2;
 
@@ -217,6 +219,7 @@ void SDCard_DumpLogToTerminal(void)
 
 ### 9.5.1. Thiết Lập Tệp `.gitignore` Chuẩn Nhúng STM32CubeIDE
 Tạo một tệp mang tên `.gitignore` ngay tại thư mục gốc dự án:
+
 ```gitignore
 # 1. Thư mục và tệp sinh mã biên dịch trung gian
 Debug/
@@ -240,6 +243,7 @@ Thumbs.db
 ```
 
 ### 9.5.2. Các Lệnh Git CLI Thiết Yếu Cho Kỹ Sư Nhúng
+
 ```bash
 # 1. Khởi tạo kho Git mới
 git init

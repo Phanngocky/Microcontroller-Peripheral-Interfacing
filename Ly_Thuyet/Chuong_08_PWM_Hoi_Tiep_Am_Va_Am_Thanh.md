@@ -76,7 +76,7 @@ $$
   Hiệu suất rất thấp (thường < 40 – 50%), linh kiện tỏa nhiệt dữ dội, đòi hỏi tản nhiệt lớn cồng kềnh.
 - **Phương pháp điều chế xung PWM (Switching Mode):** Transistor chỉ hoạt động ở 2 trạng thái giới hạn:
   1. *Trạng thái Đóng (ON / Bão hòa):* V<sub>CE(sat)</sub> ≈ 0.1 – 0.2V → P<sub>loss</sub> ≈ 0.
-  2. *Trạng thái Ngắt (OFF / Cắt):* $I_C = 0 \implies P_{loss} = 0$.
+  2. *Trạng thái Ngắt (OFF / Cắt):* I<sub>C</sub> = 0 → P<sub>loss</sub> = 0.
   - Hiệu suất năng lượng đạt tới **95% – 98%**, gần như không tỏa nhiệt, kích thước mạch siêu nhỏ gọn.
 
 ---
@@ -135,13 +135,13 @@ $$
 3. **Khâu giới hạn bão hòa (Anti-windup Saturation Clamping):**
    Do thanh ghi `CCR` của `TIM4` chỉ nhận giá trị từ 0 – ARR (0 – 999):
 
-$$
+```math
 u_{clamped}(t) = \begin{cases}
 999, & \text{nếu } u(t) > 999 \\
 0, & \text{nếu } u(t) < 0 \\
 u(t), & \text{trong các trường hợp còn lại}
 \end{cases}
-$$
+```
 
 #### Mạch phân áp cảm biến quang trở LDR (Light Dependent Resistor):
 Quang trở chế tạo từ vật liệu chất bán dẫn Cadmium Sulfide (CdS). Khi photon ánh sáng chiếu vào, các cặp electron-lỗ trống được giải phóng làm giảm điện trở của LDR:
@@ -181,7 +181,7 @@ $$
 #### 3. Nguyên lý Mạch Lọc Thông Thấp RC Tích Phân (Low-Pass Filter):
 Theo chuỗi Fourier, một chuỗi xung vuông PWM có độ rộng t<sub>ON</sub> bao gồm:
 - Thành phần một chiều biến thiên theo âm thanh (Baseband Audio Component): $\overline{v(t)} = V_{DD} \times \frac{CCR(t)}{ARR+1}$.
-- Các sóng hài cao tần của sóng mang: f<sub>c</sub>, 2f<sub>c</sub>, 3f<sub>c</sub>, \dots (100 kHz, 200 kHz, \dots).
+- Các sóng hài cao tần của sóng mang: f<sub>c</sub>, 2f<sub>c</sub>, 3f<sub>c</sub>, … (100 kHz, 200 kHz, …).
 
 Mạch lọc thông thấp RC tích phân đóng vai trò như một bộ tính trung bình tương tự (Analog Averager):
 - Hàm truyền đạt miền Laplace:
@@ -218,7 +218,7 @@ I_{DC} = \frac{1.65\text{V}}{8\Omega} \approx 206\text{mA}
 $$
 
 Dòng điện này làm cuộn dây loa bị nung nóng cháy cuộn voice coil và gây quá tải chân vi điều khiển.  
-→ **Bắt buộc mắc nối tiếp tụ điện $C_{block} = 10\mu\text{F} \div 100\mu\text{F}$ để ngăn dòng một chiều, chỉ cho dòng điện âm thanh xoay chiều đi qua loa!**
+→ **Bắt buộc mắc nối tiếp tụ điện C<sub>block</sub> = 10 µF – 100 µF để ngăn dòng một chiều, chỉ cho dòng điện âm thanh xoay chiều đi qua loa!**
 
 ---
 
@@ -272,6 +272,7 @@ Dòng điện này làm cuộn dây loa bị nung nóng cháy cuộn voice coil 
 ### 8.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
 
 #### 1. Điều khiển Pha Trộn Màu Sắc LED RGB (Examples 8.1 – 8.4)
+
 ```c
 #include "main.h"
 
@@ -318,6 +319,7 @@ void RGB_ShowPresets(void)
 ---
 
 #### 2. Vòng Điều Khiển Kín Hồi Tiếp Âm Độ Sáng Đèn (Example 8.5)
+
 ```c
 extern ADC_HandleTypeDef hadc1;
 
@@ -365,6 +367,7 @@ void ClosedLoop_LightingControl_Task(void)
 ---
 
 #### 3. Phát Âm Thanh Thoại Cảnh Báo Bằng Sóng Mang PWM 100kHz & Ngắt TIM6 (Example 8.6)
+
 ```c
 extern TIM_HandleTypeDef htim1;
 extern TIM_HandleTypeDef htim6;
@@ -435,7 +438,7 @@ $$
 - **Giải pháp nhúng trên ARM:**
   1. *Cảm biến ánh sáng:* Tự động phát hiện khi xe đi vào hầm tối hoặc lúc hoàng hôn để bật đèn pha tự động.
   2. *Gia tốc kế 3 trục (qua I2C/SPI):* Khi người đi xe đạp bóp phanh, gia tốc âm kích hoạt ngắt phần cứng → Khối Timer lập tức tăng Duty Cycle đèn đỏ phía sau lên 100% và nhấp nháy tần số 10 Hz để cảnh báo phương tiện phía sau như đèn phanh ô tô.
-  3. *Tối ưu năng lượng:* Khi xe dừng đỗ quá 2 phút không có rung động, vi điều khiển tự động đưa Timer và CPU vào chế độ ngủ sâu (Stop Mode), giảm dòng tiêu thụ xuống dưới 10\muA.
+  3. *Tối ưu năng lượng:* Khi xe dừng đỗ quá 2 phút không có rung động, vi điều khiển tự động đưa Timer và CPU vào chế độ ngủ sâu (Stop Mode), giảm dòng tiêu thụ xuống dưới 10µA.
 
 ---
 

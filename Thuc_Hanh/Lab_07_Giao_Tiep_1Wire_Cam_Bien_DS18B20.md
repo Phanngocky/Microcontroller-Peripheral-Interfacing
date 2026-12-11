@@ -26,6 +26,7 @@
 ---
 
 ## 2. CHUẨN BỊ THIẾT BỊ VÀ LINH KIỆN
+
 | STT | Thiết bị / Module / Linh kiện | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
@@ -48,6 +49,7 @@ Cảm biến DS18B20 có 3 chân nhìn từ mặt vát phẳng (Vỏ TO-92):
 <p align="center"><em>Hình Lab 7.1: Sơ đồ đấu nối cảm biến nhiệt độ số 1-Wire DS18B20 với điện trở kéo lên 4.7 kΩ.</em></p>
 
 ### 3.2. Bảng đấu nối chân hệ thống
+
 | Chân STM32F407 | Chân Cảm biến DS18B20 | Màu dây chuẩn (Đầu dò) | Chức năng tín hiệu |
 | :---: | :---: | :---: | :--- |
 | `3V3` | Chân 3 (`VDD`) | Màu Đỏ (Red) | Nguồn cấp dương 3.3V |
@@ -67,6 +69,7 @@ Trên lõi ARM Cortex-M4, ta sử dụng thanh ghi **DWT->CYCCNT** đếm chu k�
 - 1µ s tương ứng đúng 168 chu kỳ đếm của `CYCCNT`.
 
 ### Khởi tạo DWT và hàm `DWT_Delay_us()`:
+
 ```c
 /* Khởi tạo thanh ghi DWT của Cortex-M4 */
 void DWT_Init(void)
@@ -109,6 +112,7 @@ Chân `PB12` được cấu hình là **GPIO Output Open-Drain**:
 ```
 
 ### 5.2. Các hàm giao tiếp cấp thấp 1-Wire
+
 ```c
 /* 1. Phát xung Reset và kiểm tra xung phản hồi Presence */
 uint8_t DS18B20_Reset(void)
@@ -185,6 +189,7 @@ uint8_t DS18B20_ReadByte(void)
 ```
 
 ### 5.3. Hàm khởi động đo và chuyển đổi nhiệt độ thực tế
+
 ```c
 float DS18B20_ReadTemperature(void)
 {
