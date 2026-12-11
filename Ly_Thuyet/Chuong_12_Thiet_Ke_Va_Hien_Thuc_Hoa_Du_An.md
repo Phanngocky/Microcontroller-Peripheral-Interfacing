@@ -23,18 +23,6 @@
 
 Hệ thống nhúng công nghiệp đòi hỏi độ tin cậy và an toàn cực cao, do đó quy trình phát triển sản phẩm phải tuân thủ nghiêm ngặt mô hình chữ V (V-Model):
 
-```
-Yêu cầu Khách hàng / Đề tài                        Nghiệm thu Sản phẩm (Acceptance Test)
-          \                                              /
-     Đặc tả Kỹ thuật Hệ thống                      Kiểm thử Hệ thống Toàn diện (System Test)
-            \                                            /
-       Thiết kế Mạch Phần cứng                 Kiểm thử Tích hợp Mạch & Ngoại vi (Integration)
-              \                                      /
-         Kiến trúc Phần mềm Mô-đun             Kiểm thử Đơn vị Module (Unit Testing)
-                \                                  /
-                 ---> HIỆN THỰC HÓA MÃ NGUỒN C <---
-```
-
 #### Quy trình 10 bước chuẩn mực (Examples 12.1 – 12.10):
 1. **Bước 1 (Ex 12.1 - Problem Selection):** Lựa chọn bài toán thực tế (Hệ Thống Nhà Thông Minh Đa Năng Smart Home System).
 2. **Bước 2 (Ex 12.2 - Requirement Specification):** Xác định các ca sử dụng (Use Cases), chuẩn đầu ra, điều kiện môi trường hoạt động và ngân sách chi phí linh kiện (BOM Cost).
@@ -76,70 +64,14 @@ Yêu cầu Khách hàng / Đề tài                        Nghiệm thu Sản p
 2. **Nguồn Phụ Trợ (5VDC / 2A):** Lấy từ bộ đổi nguồn Adapter xung hoặc hạ áp switching LM2596 từ 12V xuống 5V (hiệu suất > 85%). Dùng nuôi cuộn hút Relay và đèn nền màn hình LCD 1602.
 3. **Nguồn Logic Số Ổn Định (3.3VDC / 1A):** Sử dụng IC ổn áp tuyến tính chất lượng cao **AMS1117-3.3V** hạ áp từ 5V xuống 3.3V. Cung cấp cho vi điều khiển STM32F407, thẻ nhớ SD, OLED, BLE và ESP8266.
 
-```
-       Nguồn Adapter Ngoài 12V/2A
-                  |
-                  +-----------------------------------------> Nguồn Động Cơ DC (12V)
-                  |
-              +-------+  (Hiệu suất > 85%)
-              |LM2596 | (Hạ áp Switching)
-              +-------+
-                  |
-                  +--- +5VDC -------------------------------> Nguồn Cuộn Hút Relay & LCD 1602
-                  |
-              +-------+
-              |AMS1117| (Ổn áp Tuyến tính 3.3V/1A)
-              +-------+
-                  |
-                  +--- +3.3VDC (Ổn định, gợn < 20mV) ------> Nguồn STM32F407, ESP8266, SD Card
-```
-
 ---
 
 ## 12.3. SƠ ĐỒ KHỐI TỔNG THỂ & BẢNG PHÂN BỔ CHÂN HỆ THỐNG MASTER (CONFLICT-FREE)
 
 ### 12.3.1. Sơ đồ khối tích hợp toàn hệ thống Smart Home Capstone
 
-```mermaid
-graph TD
-    subgraph POWER["HỆ THỐNG NGUỒN CẤP ĐA TẦNG"]
-        PWR_12V["Nguồn Ngoài 12V/2A"] --> LM2596["Hạ áp Buck LM2596 (5V/2A)"]
-        LM2596 --> AMS1117["Ổn áp LDO AMS1117 (3.3V/1A)"]
-        PWR_12V --> MOTOR["Động Cơ DC Cổng Trượt"]
-        LM2596 --> RELAYS["2 Relay SPDT 5V & LCD 1602"]
-        AMS1117 --> MCU_SYS["STM32F407 & Các Ngoại Vi 3.3V"]
-    end
-
-    subgraph SENSING["PHÂN HỆ CẢM BIẾN & THU THẬP"]
-        S_GAS["PE2: Cảm biến Gas (MQ-2)"] --> MCU["STM32F407VGT6<br>(Lõi ARM Cortex-M4 168MHz)"]
-        S_TMP["PE3: Cảm biến Quá Nhiệt"] --> MCU
-        S_POT["PA1: Biến trở đặt ngưỡng (ADC1_IN1)"] --> MCU
-        S_LM35["PA2: Cảm biến nhiệt LM35 (ADC1_IN2)"] --> MCU
-        S_LDR["PA4: Quang trở ánh sáng LDR (ADC1_IN4)"] --> MCU
-        S_DS18["PB12: Cảm biến số 1-Wire DS18B20"] --> MCU
-        S_PIR["PC4: Cảm biến chuyển động PIR (EXTI4)"] --> MCU
-        S_EMG["PC5: Nút ngắt khẩn cấp / Kẹt cửa (EXTI5)"] --> MCU
-    end
-
-    subgraph HMI["PHÂN HỆ GIAO DIỆN NGƯỜI DÙNG"]
-        MCU --> KEYPAD["PE7..PE10 & PE11..PE14: Phím ma trận 4x4"]
-        MCU --> LCD["PB6 (SCL) & PB7 (SDA): LCD 16x2 I2C (PCF8574)"]
-        MCU --> OLED["PA5 (SCK), PA7 (MOSI), PB0(CS), PB1(DC): OLED SPI"]
-    end
-
-    subgraph ACTUATION["PHÂN HỆ CHẤP HÀNH & CẢNH BÁO"]
-        MCU --> RELAY_ACT["PC8 & PC9: Điều khiển 2 Relay Mở/Đóng Cổng"]
-        MCU --> RGB_LED["PD12, PD13, PD15: PWM LED RGB Bù Sáng (TIM4)"]
-        MCU --> AUDIO["PE9: PWM Sóng mang 100kHz (TIM1) + Lọc RC Loa Thoại"]
-    end
-
-    subgraph CONNECTIVITY["PHÂN HỆ KẾT NỐI & LƯU TRỮ"]
-        MCU --> SD["PB13..PB15: Thẻ nhớ MicroSD FatFS (SPI2)"]
-        MCU --> BLE["PB10 (TX) & PB11 (RX): Bluetooth BLE Smartphone (USART3)"]
-        MCU --> WIFI["PC6 (TX) & PC7 (RX): Wi-Fi ESP8266 Web Server (USART6)"]
-        MCU --> CONSOLE["PA2 (TX) & PA3 (RX): Cổng Serial Debug PC (USART2)"]
-    end
-```
+<p align="center"><img src="assets/ch12/fig12_03_so_do_khoi_tich_hop_capstone_toan_he_thong.png" alt="Sơ đồ khối tích hợp toàn hệ thống Smart Home Capstone STM32F407VET6" width="780"/></p>
+<p align="center"><em>Hình 12.3: Sơ đồ khối tích hợp toàn hệ thống Dự án Capstone Smart Home trên kit STM32 F4VE gồm đầy đủ 5 phân hệ phần cứng – phần mềm.</em></p>
 
 ---
 

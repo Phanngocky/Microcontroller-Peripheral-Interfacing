@@ -22,45 +22,8 @@
 
 Hệ sinh thái ngoại vi tích hợp hoàn chỉnh không có bất kỳ chân nào bị trùng lặp:
 
-```mermaid
-graph TD
-    MCU["STM32F407VGT6 (Cortex-M4 168MHz)"]
-
-    subgraph SENSORS["1. Cảm biến & Ngõ vào"]
-        PE2["PE2: Gas Sensor (MQ-2 Digital)"]
-        PE3["PE3: Over-Temperature Switch"]
-        PA1["PA1 (ADC1_IN1): Biến trở ngưỡng"]
-        PA2["PA2 (ADC1_IN2): Cảm biến nhiệt độ LM35"]
-        PA4["PA4 (ADC1_IN4): Quang trở ánh sáng LDR"]
-        PB12_OW["PB12: Cảm biến số 1-Wire DS18B20"]
-    end
-
-    subgraph USER_IO["2. Giao diện Người dùng"]
-        KEYPAD["PE7..PE10 (Row) & PE11..PE14 (Col): Phím ma trận 4x4"]
-        LCD_I2C["PB6 (SCL) & PB7 (SDA): I2C1 LCD 16x2 (PCF8574)"]
-        OLED_SPI["PA5 (SCK), PA7 (MOSI), PB0(CS), PB1(DC): SPI1 OLED SSD1306"]
-    end
-
-    subgraph ACTUATORS["3. Cơ cấu Chấp hành"]
-        RELAY["PC8 (Mở) & PC9 (Đóng): 2 Relay Động cơ cổng DC"]
-        EXTI_PIR["PC4 (EXTI4): Cảm biến chuyển động PIR"]
-        EXTI_EMG["PC5 (EXTI5): Nút dừng khẩn cấp / Quá dòng"]
-        PWM_RGB["TIM4_CH1(PD12), CH2(PD13), CH4(PD15): LED RGB"]
-        PWM_AUDIO["TIM1_CH1(PE9): PWM Audio 100kHz + Lọc RC Loa thoại"]
-    end
-
-    subgraph CONNECTIVITY["4. Lưu trữ & Không dây"]
-        SD_CARD["PB13..PB15: SPI2 Thẻ nhớ MicroSD FatFS"]
-        BLE["PB10 (TX) & PB11 (RX): USART3 Bluetooth BLE Smartphone"]
-        WIFI["PC6 (TX) & PC7 (RX): USART6 Wi-Fi ESP8266 Web Server"]
-        PC_DBG["PA2 (TX) & PA3 (RX): USART2 Console PC Debug"]
-    end
-
-    MCU --> SENSORS
-    MCU --> USER_IO
-    MCU --> ACTUATORS
-    MCU --> CONNECTIVITY
-```
+<p align="center"><img src="../Ly_Thuyet/assets/ch12/fig12_03_so_do_khoi_tich_hop_capstone_toan_he_thong.png" alt="Sơ đồ khối tích hợp toàn hệ thống Capstone Smart Home STM32F407" width="780"/></p>
+<p align="center"><em>Hình Lab 15.1: Sơ đồ khối tích hợp toàn hệ thống Dự án Capstone Smart Home trên kit STM32 F4VE.</em></p>
 
 ---
 

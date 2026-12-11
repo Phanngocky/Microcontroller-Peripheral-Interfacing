@@ -43,17 +43,8 @@
   - Khi có một phím tại vị trí (Hàng<sub>i</sub>, Cột<sub>j</sub>) được nhấn, chân Cột<sub>j</sub> sẽ bị kéo tụt xuống mức 0.
   - Để xác định chính xác phím nào được bấm, vi điều khiển kích hoạt lần lượt từng hàng: Đặt $Hàng_i = 0$ và 3 hàng còn lại $= 1$. Sau đó đọc trạng thái 4 cột. Cột nào có mức 0 chính là phím đang được tác động.
 
-```
-          COL0 (PE11)  COL1 (PE12)  COL2 (PE13)  COL3 (PE14)
-               |            |            |            |
-ROW0 (PE7)  --[1]----------[2]----------[3]----------[A]--
-               |            |            |            |
-ROW1 (PE8)  --[4]----------[5]----------[6]----------[B]--
-               |            |            |            |
-ROW2 (PE9)  --[7]----------[8]----------[9]----------[C]--
-               |            |            |            |
-ROW3 (PE10) --[*]----------[0]----------[#]----------[D]--
-```
+<p align="center"><img src="../Ly_Thuyet/assets/ch04/fig04_02_nguyen_ly_quet_keypad_4x4_va_rtc.png" alt="Nguyên lý quét bàn phím ma trận 4x4 và khối RTC VBAT" width="780"/></p>
+<p align="center"><em>Hình Lab 4.1: Sơ đồ quét bàn phím ma trận 4×4 (PE7–PE14) và kiến trúc khối đồng hồ thời gian thực RTC.</em></p>
 
 ### 3.2. Bảng phân bổ chân kết nối STM32F407
 | Chân STM32 | Chân Bàn phím | Chức năng | Cấu hình CubeMX |

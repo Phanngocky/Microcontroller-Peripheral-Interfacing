@@ -31,43 +31,6 @@ Vi điều khiển STM32F407 tích hợp tới 14 bộ Timer phần cứng độ
 - **Timer nâng cao (Advanced-control Timers - `TIM1`, `TIM8`):** Nằm trên bus APB2 (84MHz, xung nhịp Timer nhân đôi lên **168MHz**), bộ đếm 16-bit up/down/center-aligned, hỗ trợ tạo thời gian chết (Dead-time insertion), ngắt phanh khẩn cấp (Break input), chuyên dùng cho biến tần điều khiển động cơ và điều chế âm thanh tốc độ cao.
 - **Timer đa dụng (General-purpose Timers - `TIM2` – `TIM5`):** `TIM2` và `TIM5` có bộ đếm 32-bit; `TIM3` và `TIM4` có bộ đếm 16-bit. Nằm trên bus APB1 (42MHz, xung nhịp Timer nhân đôi lên **84MHz**).
 
-```
-                      +---------------------------------------+
-                      |       Xung nhịp Bus (PCLK1 / PCLK2)    |
-                      +---------------------------------------+
-                                          |
-                                          v  (x2 nếu Prescaler APB != 1)
-                      +---------------------------------------+
-                      |         Timer Clock (f_TIM)           |
-                      |    (TIM4: 84MHz  |  TIM1: 168MHz)     |
-                      +---------------------------------------+
-                                          |
-                                          v
-                      +---------------------------------------+
-                      |     Bộ chia tần trước (PSC: 16-bit)   |
-                      |       f_CK_CNT = f_TIM / (PSC + 1)    |
-                      +---------------------------------------+
-                                          |
-                                          v
-      +-----------------------------------------------------------------------+
-      |                 Thanh ghi Bộ đếm (CNT Register)                       |
-      |   Đếm tăng dần (Upcounter) từ 0 cho đến khi bằng giá trị thanh ghi ARR|
-      +-----------------------------------------------------------------------+
-            |                                                           |
-            | So sánh liên tục                                          | Khi CNT == ARR
-            v                                                           v
-+--------------------------+                                +-----------------------+
-|  Thanh ghi So sánh CCRx  |                                | Bộ nạp lại Auto-Reload|
-| (Capture/Compare Reg x)  |                                |     (ARR Register)    |
-+--------------------------+                                +-----------------------+
-            |                                                           |
-            | Kênh so sánh Output Compare                               | Xóa CNT về 0
-            v                                                           | Sinh sự kiện Update
-+-------------------------------------------------------------+         v
-| Tín hiệu PWM Ngõ ra (Chuyển trạng thái 1 -> 0 hoặc 0 -> 1) | <--------+
-+-------------------------------------------------------------+
-```
-
 #### Công thức toán học tính tần số và chu kỳ PWM:
 1. **Tần số xung nhịp bộ đếm (f<sub>CNT</sub>):**
 
@@ -116,38 +79,10 @@ $$
   2. *Trạng thái Ngắt (OFF / Cắt):* $I_C = 0 \implies P_{loss} = 0$.
   - Hiệu suất năng lượng đạt tới **95% – 98%**, gần như không tỏa nhiệt, kích thước mạch siêu nhỏ gọn.
 
-```
-       1 Chu kỳ T = 1.0 ms (f = 1 kHz)
-       |<---------------------------->|
-       +-------+                      +-------+
-3.3V   |       |                      |       |                      Duty = 25%
-       |       |                      |       |                      V_avg = 0.825V
-0V ----+       +----------------------+       +----------------------
-       | t_ON  |         t_OFF        |
-       |<----->|<-------------------->|
-        0.25ms          0.75ms
-
-       +----------------------+       +----------------------+
-3.3V   |                      |       |                      |       Duty = 75%
-       |                      |       |                      |       V_avg = 2.475V
-0V ----+                      +-------+                      +-------
-       |<------ 0.75 ms ----->|0.25ms |
-```
-
 ---
 
 ### 8.2.3. Cơ sở Lý thuyết Mạch LED RGB & Phối Màu Quang Học
 LED RGB tích hợp 3 diode phát quang độc lập: Đỏ (Red - λ ≈ 625nm), Lục (Green - λ ≈ 525nm), Lam (Blue - λ ≈ 470nm) trong cùng một vỏ bọc.
-
-```mermaid
-flowchart LR
-    subgraph Common_Cathode["LED RGB Cathode Chung (CC)"]
-        CC_GND["Cực âm chung (Cathode) -> Nối Mass GND"]
-        R_Anode["Anode Đỏ (R) <- Trở R_R <- PD12 (TIM4_CH1)"]
-        G_Anode["Anode Lục (G) <- Trở R_G <- PD13 (TIM4_CH2)"]
-        B_Anode["Anode Lam (B) <- Trở R_B <- PD15 (TIM4_CH4)"]
-    end
-```
 
 #### Tính toán điện trở hạn dòng độc lập cho từng kênh màu:
 Do độ rộng vùng cấm năng lượng (E<sub>g</sub>) của các vật liệu bán dẫn khác nhau, điện áp phân cực thuận V<sub>F</sub> của 3 màu là hoàn toàn khác nhau:
@@ -181,17 +116,6 @@ $$
 
 Trong hệ thống chiếu sáng thông minh Smart Home, ánh sáng môi trường thay đổi liên tục (mặt trời lặn, kéo rèm cửa, bóng người che). Hệ thống điều khiển vòng hở (Open-loop) chỉ đặt mức sáng cố định và hoàn toàn không biết đèn có đủ sáng hay không.  
 Hệ thống **Hồi tiếp âm (Negative Feedback)** liên tục đo lường quang thông thực tế bằng cảm biến và tự động điều chỉnh năng lượng phát ra để triệt tiêu sai lệch:
-
-```mermaid
-flowchart LR
-    SP["Tín hiệu Đặt (Set-point)<br>r(t): Độ rọi mong muốn"] -->|"(+)"| SUM(("Σ"))
-    SUM -->|"Sai lệch e(t)"| CONTROLLER["Bộ điều khiển (Controller)<br>Thuật toán Tỷ lệ (P)"]
-    CONTROLLER -->|"Tín hiệu điều khiển u(t)"| PWM_GEN["Bộ phát xung PWM<br>(TIM4_CHx)"]
-    PWM_GEN -->|Công suất trung bình| PLANT["Đối tượng chiếu sáng<br>(Đèn LED RGB + Phòng)"]
-    PLANT -->|"Quang thông thực tế y(t)"| SENSOR["Cảm biến Quang trở LDR<br>(Mạch phân áp + ADC1_IN4)"]
-    SENSOR -->|"Tín hiệu phản hồi y_fb(t)"| SUM
-    SUM -.->|"(-)"| SUM
-```
 
 #### Phương trình toán học bộ điều khiển tỷ lệ (P):
 1. **Sai lệch điều khiển (Error):**
@@ -302,48 +226,8 @@ Dòng điện này làm cuộn dây loa bị nung nóng cháy cuộn voice coil 
 
 ### 8.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)
 
-```
-=============================================================================================
-1. MẠCH ĐÈN LED RGB 3 KÊNH PWM (TIM4)
-=============================================================================================
-STM32F407                    R_R = 330 Ohm
-[ PD12 / TIM4_CH1 ] --------/\/\/\/\/--------->|---+ (Anode Đỏ)
-                             R_G = 120 Ohm         |
-[ PD13 / TIM4_CH2 ] --------/\/\/\/\/--------->|---+ (Anode Lục)     LED RGB Cathode Chung
-                             R_B = 120 Ohm         |                 (Common Cathode)
-[ PD15 / TIM4_CH4 ] --------/\/\/\/\/--------->|---+ (Anode Lam)
-                                                   |
-[ GND             ] -------------------------------+ (Cathode chung nối mass)
-
-=============================================================================================
-2. MẠCH CẦU PHÂN ÁP CẢM BIẾN QUANG TRỞ LDR (ADC1_IN4)
-=============================================================================================
-        +3.3V
-          |
-          +-------+
-          |       |
-         [ ] LDR  |
-         [ ]      |
-          |       |
-  PA4 ----+       |  (Điện áp ngõ vào ADC1_IN4: 0V khi tối -> 3.0V khi sáng)
-          |       |
-         [R] R1 = 10k
-         [R]      |
-          |     ===== C_filter = 100nF (Lọc nhiễu cao tần)
-          |       |
-         GND     GND
-
-=============================================================================================
-3. MẠCH ĐIỀU CHẾ PWM ÂM THANH 100kHz & BỘ LỌC TÍCH PHÂN RC (TIM1_CH1)
-=============================================================================================
-STM32F407                  R = 1k Ohm                       C_block = 10uF
-[ PE9 / TIM1_CH1 ] -------/\/\/\/\/----+-----------+----------||(+)-------+
-                                       |           |                      |
-                                     ===== C     [===] R_pulldown       [Loa] Loa 8-32 Ohm
-                                  100nF|           |   10k Ohm            |   (Hoặc vào Amply)
-                                       |           |                      |
-[ GND            ] --------------------+-----------+----------------------+
-```
+<p align="center"><img src="assets/ch08/fig08_03_so_do_mach_led_rgb_ldr_va_loa_pwm_rc.png" alt="Sơ đồ mạch đèn LED RGB 3 kênh TIM4, cầu phân áp quang trở LDR và mạch lọc RC loa thoại" width="780"/></p>
+<p align="center"><em>Hình 8.3: Sơ đồ mạch nguyên lý hoàn chỉnh Chương 8: LED RGB 3 kênh TIM4, cầu phân áp quang trở LDR vào ADC1 và mạch lọc thông thấp RC + tụ chặn DC lái loa thoại.</em></p>
 
 ---
 

@@ -44,16 +44,8 @@
 | `RXD` | `PB10` (USART3_TX) | Dữ liệu từ STM32 gửi ra module BLE | Mức logic 3.3V |
 | `STATE` / `LED` | `PE6` | Tín hiệu báo trạng thái kết nối Bluetooth | Logic 1 khi điện thoại đã kết nối |
 
-```
-       STM32F407                       Module BLE HC-08
-     +-----------+                     +---------------+
-     |      3.3V |---------------------| VCC           |
-     |       GND |---------------------| GND           |
-     | PB10 (TX) |---------------------| RXD           |
-     | PB11 (RX) |---------------------| TXD           |
-     |       PE6 |<--------------------| STATE         |
-     +-----------+                     +---------------+
-```
+<p align="center"><img src="../Ly_Thuyet/assets/ch10/fig10_02_ket_noi_ble_uart_va_duty_cycling.png" alt="Sơ đồ đấu nối STM32F407 USART3 với Module BLE HC-08 và Smartphone" width="780"/></p>
+<p align="center"><em>Hình Lab 13.1: Sơ đồ đấu nối STM32F407 (USART3: PB10/PB11) với module BLE HC-08/HM-10 và Smartphone App.</em></p>
 
 ---
 

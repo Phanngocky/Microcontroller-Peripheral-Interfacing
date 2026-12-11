@@ -22,36 +22,6 @@
 
 Để chuyển đổi các tệp mã nguồn C sang mã máy nhị phân chạy trên lõi ARM Cortex-M4, chuỗi công cụ GNU ARM GCC Toolchain thực hiện 4 bước kế tiếp:
 
-```
-+------------+       +------------+
-|  inputs.c  |       |  inputs.h  |
-+------------+       +------------+
-       |                   |
-       v                   v
-+---------------------------------------+
-|  1. TRÌNH TIỀN XỬ LÝ (PREPROCESSOR)   | ---> Mở rộng macro #define, chèn nội dung #include,
-+---------------------------------------+      xử lý biên dịch có điều kiện #ifdef
-                   |
-                   v (inputs.i)
-+---------------------------------------+
-|  2. TRÌNH BIÊN DỊCH (COMPILER - GCC)  | ---> Kiểm tra cú pháp, tối ưu hóa (-O2), sinh mã
-+---------------------------------------+      hợp âm ARM Thumb-2 Assembly
-                   |
-                   v (inputs.s)
-+---------------------------------------+
-|  3. TRÌNH HỢP DỊCH (ASSEMBLER - AS)   | ---> Dịch các lệnh Assembly thành mã máy nhị phân
-+---------------------------------------+      chưa định vị (Relocatable Object File)
-                   |
-                   v (inputs.o)
-+---------------------------------------+      +-------------------+
-|  4. BỘ LIÊN KẾT (LINKER - LD)         | <--- | Linker Script     | (stm32f407vg_flash.ld)
-+---------------------------------------+      | (Bản đồ bộ nhớ)   |
-                   |
-                   +---> main.elf  (Tệp thực thi đầy đủ ký hiệu debug)
-                   +---> main.bin  (Tệp nhị phân nạp thẳng vào Flash)
-                   +---> main.hex  (Định dạng Intel Hex)
-```
-
 #### Vai trò sống còn của Header Guards:
 Nếu một tệp tiêu đề `inputs.h` được cả `alarm_system.c` và `main.c` cùng `#include`, trình tiền xử lý sẽ sao chép nội dung tệp đó hai lần. Nếu trong tệp `.h` có định nghĩa cấu trúc dữ liệu (`struct`), trình biên dịch sẽ báo lỗi nghiêm trọng: **`redefinition of struct`**.  
 → **Kỹ thuật Header Guard bắt buộc:**
@@ -74,29 +44,6 @@ Bộ nhớ của STM32F407 được chia thành các phân vùng chuyên biệt:
 3. **Phân vùng BSS (Block Started by Symbol - Nằm trong RAM):** Chứa các biến toàn cục và biến `static` **chưa khởi tạo hoặc khởi tạo bằng 0**. Trình khởi động (Startup code) tự động xóa sạch vùng này về 0 khi cấp nguồn.
 4. **Phân vùng Stack (Ngăn xếp - Nằm trong RAM):** Chứa các biến cục bộ khai báo bên trong hàm, địa chỉ quay về của chương trình con và ngữ cảnh khi xảy ra ngắt NVIC. Phát triển từ địa chỉ cao xuống địa chỉ thấp.
 5. **Phân vùng Heap (Cấp phát động - Nằm trong RAM):** Dành cho các hàm `malloc()` và `free()`.
-
-```
-                    BẢN ĐỒ VÙNG NHỚ RAM STM32F407 (128 KB)
-      Địa chỉ cao: 0x2002 0000 +----------------------------------+
-                               |              STACK               |  (Phát triển đi xuống v)
-                               |  (Biến cục bộ, Ngữ cảnh ngắt)    |
-                               +----------------------------------+
-                               |                |                 |
-                               |                v                 |
-                               |          VÙNG NHỚ TRỐNG          |
-                               |                ^                 |
-                               |                |                 |
-                               +----------------------------------+
-                               |              HEAP                |  (Phát triển đi lên ^)
-                               |   (Bộ nhớ cấp phát malloc)       |
-                               +----------------------------------+
-                               |              BSS                 |
-                               | (Biến toàn cục khởi tạo = 0)     |
-                               +----------------------------------+
-      Địa chỉ thấp: 0x2000 0000|              DATA                |
-                               | (Biến toàn cục khởi tạo khác 0)  |
-                               +----------------------------------+
-```
 
 #### Kiểm soát phạm vi biến bằng `static` và `extern`:
 - **Từ khóa `static` đặt trước biến toàn cục hoặc hàm:** Giới hạn tầm nhìn của biến/hàm đó **chỉ duy nhất trong nội bộ tệp `.c` hiện thời**. Bộ liên kết (Linker) sẽ ẩn ký hiệu này đi, ngăn chặn hoàn toàn việc các tệp khác vô tình sửa đổi giá trị. Đây là cách hiện thực hóa tính đóng gói (Encapsulation / Private member) trong ngôn ngữ C!

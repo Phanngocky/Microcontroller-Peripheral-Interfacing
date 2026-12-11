@@ -25,16 +25,6 @@ Trong truyền thông bất đồng bộ (Asynchronous), giữa bên phát (Tran
 1. **Tốc độ truyền (Baud rate):** Số lượng bit truyền đi trong 1 giây (bps). Thời gian của 1 bit là $T_{bit} = \frac{1}{\text{BaudRate}}$.
 2. **Khung truyền (Frame format):** Chuẩn phổ biến nhất là **8N1** (1 Start bit, 8 Data bits, No Parity, 1 Stop bit).
 
-```
-Idle (3.3V)                                                             Idle (3.3V)
------+       +-------+-------+-------+-------+-------+-------+-------+-------+-----
-     | Start | Bit 0 | Bit 1 | Bit 2 | Bit 3 | Bit 4 | Bit 5 | Bit 6 | Bit 7 | Stop
-     |  (0)  | (LSB) |       |       |       |       |       |       | (MSB) | (1) 
-     +-------+-------+-------+-------+-------+-------+-------+-------+-------+
-     |<----->|
-      T_bit = 1/Baud (8.68 us tại 115200 bps)
-```
-
 #### Trình tự truyền nhận một byte dữ liệu:
 - **Trạng thái nghỉ (Idle State):** Đường truyền luôn duy trì ở mức điện áp cao $V_{DD} = 3.3\text{V}$ (Logic 1).
 - **Start Bit (Mức 0):** Bên phát kéo đường truyền từ mức cao xuống thấp trong đúng 1 × T<sub>bit</sub>. Sườn xuống này báo hiệu cho máy thu biết bắt đầu có một ký tự mới truyền tới.
@@ -50,13 +40,6 @@ Idle (3.3V)                                                             Idle (3.
 
 Để chống nhiễu trên đường truyền UART, khối phần cứng của STM32F407 không đọc tín hiệu 1 lần đơn lẻ mà chia mỗi khoảng thời gian bit T<sub>bit</sub> thành **16 khoảng thời gian con (Samples 0 – 15)**:
 
-```
-      |<------------------------- 1 Chu kỳ T_bit ------------------------->|
-      | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15|
-Tín hiệu: -----------------------------[ S8 ][ S9 ][ S10 ]---------------------
-                                       |<- Lấy mẫu ->|
-                                        Đánh giá 2/3
-```
 - Khi phát hiện sườn xuống của Start bit: Bộ đếm xung mẫu bắt đầu đếm. Máy thu bỏ qua các mẫu đầu (0 – 6) do sườn tín hiệu có thể bị dốc hoặc rung nhiễu.
 - Tại điểm giữa của bit (Mẫu thứ 8, 9, 10): Phần cứng lấy mẫu điện áp 3 lần liên tiếp:
   - Nếu cả 3 mẫu (hoặc ít nhất 2 trong 3 mẫu) bằng 1 → Giá trị bit được chốt là **1**.
@@ -120,41 +103,8 @@ $$
 
 ### 2.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)
 
-```
-=============================================================================================
-1. MẠCH GHÉP NỐI STM32F407 VỚI MÁY TÍNH QUA MODULE USB-TO-UART (CP2102 / CH340)
-=============================================================================================
-STM32F407                                                    Module USB-to-UART (CP2102)
-+------------------+                                        +---------------------+
-|  PA2 (USART2_TX) |--------------------------------------->| RXD (Chân nhận PC)  |
-|                  |                                        |                     |
-|  PA3 (USART2_RX) |<---------------------------------------| TXD (Chân phát PC)  |
-|                  |                                        |                     |
-|  GND             |----------------------------------------| GND (Mass chung)    |
-|                  |                                        |                     |
-|  3.3V (KHÔNG NỐI)|   X  CẢNH BÁO: KHÔNG NỐI NGUỒN 5V  X   | 5V / 3.3V (BỎ TRỐNG)|
-+------------------+                                        +---------------------+
-                                                                      |
-                                                                   [Cáp USB]
-                                                                      v
-                                                                 Máy tính PC
-
-=============================================================================================
-2. MẠCH GHÉP NỐI CÔNG NGHIỆP RS-485 VI SAI (SP3485) CỰ LY DÀI 1200 MÉT
-=============================================================================================
-STM32F407                      IC Thu Phát Vi Sai SP3485 (3.3V)
-+------------------+             +-----------------------+
-|  PA2 (USART2_TX) |------------>| DI (Driver In)        |
-|                  |             |                       |            Đường dây xoắn đôi (Twisted Pair)
-|  PA3 (USART2_RX) |<------------| RO (Receiver Out)     |             Dây A (Data +)
-|                  |             |                     A |-------------------+--------------------
-|  PD4 (DE/RE Ctrl)|------+----->| DE (Driver Enable)    |                   |
-|                  |      |      |                     B |------------+     [R] R_term = 120 Ohm
-|                  |      +----->| /RE (Receiver Enable) |            |      |   (Trở kết thúc)
-|  GND             |-------------| GND                   |            |      +--------------------
-|  3.3V            |-------------| VCC (+3.3V)           |            |       Dây B (Data -)
-+------------------+             +-----------------------+            +---------------------------
-```
+<p align="center"><img src="assets/ch02/fig02_03_so_do_mach_uart_usb_va_rs485.png" alt="Sơ đồ mạch nguyên lý USB-to-UART CP2102 và RS-485 SP3485" width="780"/></p>
+<p align="center"><em>Hình 2.3: Sơ đồ mạch nguyên lý ghép nối STM32F407 với máy tính qua USB-to-UART và mạch truyền thông vi sai RS-485 (IC SP3485, trở kết thúc 120 Ω).</em></p>
 
 ---
 

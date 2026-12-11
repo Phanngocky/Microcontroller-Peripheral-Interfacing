@@ -93,17 +93,8 @@ $$
   - Tại tần số sóng mang 100 kHz: Mạch suy hao hơn 36dB (sóng mang bị triệt tiêu phẳng lì thành điện áp một chiều trung bình).
 - Tụ hóa C<sub>block</sub> = 10\muF mắc nối tiếp với loa để chặn thành phần một chiều V<sub>DC</sub> = 1.65V, ngăn cuộn dây loa bị nóng và méo âm.
 
-```
-       STM32F407
-     +-----------+            R = 1k
-     |  PE9(PWM) |------------/\/\/\/-----+-----------+
-     |           |                        |           |
-     |           |                      ===== C      [+] C_block = 10uF
-     |           |                   100nF|           |
-     |       GND |------------+-----------+-----------(---- Loa / Tai nghe (8-32 Ohm)
-     +-----------+            |                       |
-                             GND                     GND
-```
+<p align="center"><img src="../Ly_Thuyet/assets/ch08/fig08_03_so_do_mach_led_rgb_ldr_va_loa_pwm_rc.png" alt="Sơ đồ mạch lọc thông thấp RC và tụ chặn DC 10 uF giải điều chế PWM Audio" width="780"/></p>
+<p align="center"><em>Hình Lab 11.1: Sơ đồ mạch lọc tích phân RC (1 kΩ, 100 nF) kết hợp tụ chặn một chiều 10 µF và khuếch đại âm thanh PAM8403.</em></p>
 
 ---
 

@@ -190,11 +190,8 @@ while (1)
    - Khi dùng hàm HAL tiêu chuẩn: Δ t<sub>HAL</sub> ≈ 450 – 850 ns.
    - Khi dùng đọc thanh ghi trực tiếp `GPIOE->IDR`: Δ t<sub>Direct</sub> ≈ 60 – 95 ns (chỉ khoảng 10-15 chu kỳ xung nhịp ở 168MHz).
 
-```
-   CH1 (PE2 Input) : ______/‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
-                           |<- Δt ->|
-   CH2 (PD12 Output): _______________/‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
-```
+<p align="center"><img src="assets/lab01/fig_lab01_01_do_do_tre_gpio_oscilloscope.png" alt="Dạng sóng đo độ trễ phản hồi GPIO trên Oscilloscope giữa HAL và thanh ghi BSRR" width="780"/></p>
+<p align="center"><em>Hình Lab 1.1: Dạng sóng đối chiếu độ trễ phản hồi GPIO đo bằng máy hiện sóng giữa thư viện HAL (~500–850 ns) và truy cập thanh ghi trực tiếp IDR/BSRR (~70 ns).</em></p>
 
 ### 6.3. Thử nghiệm ART Accelerator "Under the Hood"
 1. Trong file `main.c`, vô hiệu hóa Flash Prefetch và ART Cache:

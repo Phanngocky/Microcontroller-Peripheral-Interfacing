@@ -26,20 +26,6 @@
 Trong các hệ thống nhúng điều khiển thiết bị, nếu lập trình theo lối mòn dùng biến cờ hiệu (`flag1`, `flag2`) kết hợp các câu lệnh `if-else` lồng nhau, mã nguồn sẽ nhanh chóng trở thành "mạng nhện" (Spaghetti Code) không thể kiểm thử và bảo trì được.  
 **Máy trạng thái hữu hạn (FSM)** là mô hình toán học trừu tượng bao gồm một tập hữu hạn các trạng thái (S), các sự kiện kích hoạt ngõ vào (Σ) và các hàm chuyển đổi trạng thái (\delta):
 
-```mermaid
-stateDiagram-v2
-    [*] --> STATE_DISARMED: Bật nguồn khởi động
-
-    STATE_DISARMED --> STATE_ARMED: Nhấn phím 'A' (Bật bảo vệ)
-
-    STATE_ARMED --> STATE_ENTRY_DELAY: Phát hiện người (PIR) hoặc nhấn phím
-
-    STATE_ENTRY_DELAY --> STATE_DISARMED: Nhập ĐÚNG mã PIN (1234)
-    STATE_ENTRY_DELAY --> STATE_ALARM: Nhập SAI mã PIN hoặc Hết 10 giây
-
-    STATE_ALARM --> STATE_DISARMED: Nhấn phím # sau khi hủy báo động
-```
-
 #### So sánh hai mô hình FSM chuẩn:
 1. **Máy Moore (Moore Machine):** Ngõ ra của hệ thống chỉ phụ thuộc duy nhất vào trạng thái hiện thời của máy:
 
@@ -64,18 +50,6 @@ $$
 <p align="center"><em>Hình 4.2: Nguyên lý quét bàn phím ma trận 4×4 trên 8 chân GPIOE và kiến trúc khối đồng hồ thời gian thực RTC dùng thạch anh LSE 32.768 kHz cùng pin dự phòng CR1220.</em></p>
 
 Để đọc 16 phím bấm độc lập, nếu nối từng phím vào một chân GPIO sẽ làm lãng phí tới 16 chân của vi điều khiển. Bàn phím ma trận bố trí 16 công tắc tại giao điểm của **4 Hàng (Rows)** và **4 Cột (Columns)**, giảm số chân điều khiển xuống chỉ còn **8 chân GPIO**:
-
-```
-                 COL0 (PE11)   COL1 (PE12)   COL2 (PE13)   COL3 (PE14)
-                      |             |             |             |
-ROW0 (PE7)  ----------[ 1 ]---------[ 2 ]---------[ 3 ]---------[ A ]---
-                      |             |             |             |
-ROW1 (PE8)  ----------[ 4 ]---------[ 5 ]---------[ 6 ]---------[ B ]---
-                      |             |             |             |
-ROW2 (PE9)  ----------[ 7 ]---------[ 8 ]---------[ 9 ]---------[ C ]---
-                      |             |             |             |
-ROW3 (PE10) ----------[ * ]---------[ 0 ]---------[ # ]---------[ D ]---
-```
 
 #### 1. Thuật toán quét tuần tự từng hàng (Row-by-Row Strobe):
 - **Cấu hình chân:**
@@ -138,43 +112,8 @@ STM32F407 có một chân nguồn chuyên dụng `VBAT` (nối với pin cúc á
 
 ### 4.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)
 
-```
-=============================================================================================
-1. MẠCH BÀN PHÍM MA TRẬN 4x4 KẾT NỐI VÀO PORT E
-=============================================================================================
-STM32F407                                                    Bàn Phím Ma Trận 4x4
-+------------------+                                        +---------------------+
-|  PE7  (GPIO_Out) |----------------------------------------| ROW 0 (Hàng 1, 2, 3, A)
-|  PE8  (GPIO_Out) |----------------------------------------| ROW 1 (Hàng 4, 5, 6, B)
-|  PE9  (GPIO_Out) |----------------------------------------| ROW 2 (Hàng 7, 8, 9, C)
-|  PE10 (GPIO_Out) |----------------------------------------| ROW 3 (Hàng *, 0, #, D)
-|                  |                                        |
-|  PE11 (GPIO_In)  |<---------------------------------------| COL 0 (Cột 1, 4, 7, *)
-|  PE12 (GPIO_In)  |<---------------------------------------| COL 1 (Cột 2, 5, 8, 0)
-|  PE13 (GPIO_In)  |<---------------------------------------| COL 2 (Cột 3, 6, 9, #)
-|  PE14 (GPIO_In)  |<---------------------------------------| COL 3 (Cột A, B, C, D)
-+------------------+ (Các chân COL bật điện trở kéo lên Pull-up nội 40k)
-
-=============================================================================================
-2. MẠCH THẠCH ANH NGOẠI LSE 32.768kHz VÀ NGUỒN PIN DỰ PHÒNG VBAT
-=============================================================================================
-STM32F407
-+------------------+               Thạch Anh 32.768kHz
-| PC14/OSC32_IN    |------+---------[ Y1 ]---------+
-|                  |      |                        |
-|                  |    ===== C_L1               ===== C_L2
-|                  |    10pF|                    10pF|
-|                  |      |                        |
-| PC15/OSC32_OUT   |------+------------------------+
-|                  |      |
-|                  |     GND
-|                  |                                  Pin Đồng Xu CR2032 3V
-|             VBAT |----------------------------------[ + ] (Duy trì giờ khi mất điện)
-|                  |                                  [ - ]
-|              GND |------------------------------------+
-+------------------+                                    |
-                                                       GND
-```
+<p align="center"><img src="assets/ch04/fig04_03_so_do_mach_keypad_4x4_va_rtc_cr1220.png" alt="Sơ đồ đấu nối bàn phím ma trận 4x4 vào Port E và mạch thạch anh LSE pin CR1220" width="780"/></p>
+<p align="center"><em>Hình 4.3: Sơ đồ đấu nối phần cứng bàn phím ma trận 4×4 vào Port E (PE7–PE14) và mạch dao động LSE 32.768 kHz cùng pin dự phòng CR1220.</em></p>
 
 ---
 

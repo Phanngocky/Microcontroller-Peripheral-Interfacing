@@ -44,19 +44,8 @@ Cảm biến DS18B20 có 3 chân nhìn từ mặt vát phẳng (Vỏ TO-92):
 - **Chân 2 (DQ):** Đường truyền dữ liệu hai chiều. Nối vào chân `PB12` của STM32F407. Đồng thời mắc điện trở kéo lên 4.7 kΩ lên nguồn `3.3V`.
 - **Chân 3 (VDD):** Chân cấp nguồn dương 3.0V – 5.5V. Nối vào nguồn `3.3V` của STM32.
 
-```
-       STM32F407                      DS18B20
-     +-----------+                +-------------+
-     |      3.3V |----------------| VDD (Pin 3) |
-     |           |        +-------|             |
-     |           |        |  4.7k |             |
-     |           |       [R]      |             |
-     |           |        |       |             |
-     |      PB12 |--------+-------| DQ  (Pin 2) |
-     |           |                |             |
-     |       GND |----------------| GND (Pin 1) |
-     +-----------+                +-------------+
-```
+<p align="center"><img src="../Ly_Thuyet/assets/ch06/fig06_03_so_do_mach_1wire_ds18b20_va_i2c_spi.png" alt="Sơ đồ đấu nối bus 1-Wire cảm biến DS18B20 với điện trở kéo lên 4.7 kOhm" width="780"/></p>
+<p align="center"><em>Hình Lab 7.1: Sơ đồ đấu nối cảm biến nhiệt độ số 1-Wire DS18B20 với điện trở kéo lên 4.7 kΩ.</em></p>
 
 ### 3.2. Bảng đấu nối chân hệ thống
 | Chân STM32F407 | Chân Cảm biến DS18B20 | Màu dây chuẩn (Đầu dò) | Chức năng tín hiệu |
@@ -246,11 +235,8 @@ Khi hàm `DS18B20_Reset()` chạy:
 3. **Giai đoạn Slave kéo Presence:** Sau khoảng 30µ s, cảm biến DS18B20 tự động ghì đường tín hiệu xuống 0V trong khoảng 120µ s để thông báo "Tôi đang có mặt trên đường truyền".
 4. **Giai đoạn kết thúc:** DS18B20 nhả bus, tín hiệu trở lại mức cao 3.3V sẵn sàng nhận byte lệnh.
 
-```
-       Master Reset (480us)     Release  Presence (120us)   Ready
-3.3V: ‾\_______________________/‾‾‾‾‾‾‾\_______________/‾‾‾‾‾‾‾‾‾‾
-        |<-      480 us      ->|  30us  |<-   120 us  ->|
-```
+<p align="center"><img src="../Ly_Thuyet/assets/ch06/fig06_02_gian_do_dinh_thoi_i2c_va_1wire.png" alt="Giản đồ định thời xung Reset 480 us và xung Presence 120 us của DS18B20" width="780"/></p>
+<p align="center"><em>Hình Lab 7.2: Giản đồ định thời xung Reset (480 µs) và xung Presence (60–240 µs) kiểm chứng trên Oscilloscope.</em></p>
 
 ---
 

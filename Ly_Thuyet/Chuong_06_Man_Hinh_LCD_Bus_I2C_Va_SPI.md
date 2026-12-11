@@ -19,36 +19,6 @@
 <p align="center"><img src="assets/ch06/fig06_01_so_sanh_4_bus_gpio_i2c_1wire_spi.png" alt="So sánh bốn chuẩn giao tiếp vi mạch GPIO song song, I2C, 1-Wire và SPI trên STM32F407" width="780"/></p>
 <p align="center"><em>Hình 6.1: So sánh đặc tính kỹ thuật và tài nguyên chân của bốn chuẩn giao tiếp vi mạch trên STM32F407 (GPIO 4-bit, I2C, 1-Wire và SPI).</em></p>
 
-```mermaid
-flowchart TD
-    subgraph Parallel_Bus["1. GHÉP NỐI SONG SONG (GPIO 4-BIT)"]
-        G1["- Tốn 6 chân MCU: PD0 (RS), PD1 (EN), PD2..PD5 (D4..D7)
-        - Tốc độ trung bình
-        - Chiếm dụng nhiều tài nguyên chân I/O"]
-    end
-
-    subgraph I2C_Bus["2. BUS HAI DÂY I2C (PCF8574 & RTC DS3231)"]
-        I1["- Chỉ tốn 2 chân: PB6 (SCL), PB7 (SDA)
-        - 2 dây Open-Drain + Trở kéo lên Rp (4.7k)
-        - Tốc độ: 100 kbps (Standard) hoặc 400 kbps (Fast)
-        - Ghép nối tới 127 vi mạch trên cùng 2 dây"]
-    end
-
-    subgraph OneWire_Bus["3. BUS MỘT DÂY 1-WIRE (CẢM BIẾN DS18B20)"]
-        W1["- Chỉ tốn ĐÚNG 1 DÂY DỮ LIỆU: PB12 (DQ) + Trở kéo Rp 4.7k
-        - Định thời micro-giây khắt khe (Reset/Presence/Slots)
-        - Mã định danh ROM 64-bit duy nhất cho từng cảm biến
-        - Khoảng cách truyền xa (vài chục mét)"]
-    end
-
-    subgraph SPI_Bus["4. BUS BỐN DÂY TỐC ĐỘ CAO SPI (OLED / TFT)"]
-        S1["- Tốn 4 chân: PA5 (SCK), PA7 (MOSI), PB0 (CS), PB1 (DC)
-        - Tốc độ cực cao (Lên tới 42 Mbps trên STM32F407)
-        - Song công toàn phần (Full-Duplex)
-        - Quản lý bộ đệm Frame Buffer điểm ảnh đồ họa"]
-    end
-```
-
 ---
 
 ## 6.3. ĐIỀU KHIỂN MÀN HÌNH LCD 16x2 QUA GPIO VÀ BUS I<sup>2</sup>C (EXAMPLES 6.1 – 6.3)
@@ -103,14 +73,8 @@ void LCD_Print_Status(float temp, bool gasAlert)
 
 Chuẩn truyền thông **1-Wire** do Dallas Semiconductor phát minh là giải pháp độc đáo cho phép vi điều khiển giao tiếp với các cảm biến kỹ thuật số chỉ bằng **duy nhất 1 đường dây dữ liệu (DQ)** và 1 dây mass (GND):
 
-```mermaid
-flowchart LR
-    VDD["Nguồn cấp VDD (+3.3V hoặc +5V)"] --- Rpu["Điện trở kéo lên Rp (4.7k)"]
-    Rpu --- DQ_Bus["Đường truyền dữ liệu 1-Wire (DQ)"]
-    MCU["STM32F407 (Chân PB12 Open-Drain)"] <--> DQ_Bus
-    DS1["Cảm biến DS18B20 (Nút 1)"] <--> DQ_Bus
-    DS2["Cảm biến DS18B20 (Nút 2 - Tùy chọn)"] <--> DQ_Bus
-```
+<p align="center"><img src="assets/ch06/fig06_03_so_do_mach_1wire_ds18b20_va_i2c_spi.png" alt="Sơ đồ mạch ghép nối bus 1-Wire DS18B20, bus I2C1 LCD PCF8574 và bus SPI OLED" width="780"/></p>
+<p align="center"><em>Hình 6.3: Sơ đồ mạch ghép nối bus 1-Wire cho cảm biến DS18B20 (Open-Drain + 4.7 kΩ), bus I2C1 LCD PCF8574 và bus SPI màn hình OLED SSD1306.</em></p>
 
 ### 1. Đặc tính kỹ thuật cảm biến nhiệt độ số DS18B20:
 - **Dải đo nhiệt độ:** -55°C – +125°C, độ chính xác ± 0.5°C trong khoảng -10°C – +85°C.
@@ -124,29 +88,6 @@ Vì không có dây xung nhịp riêng, việc đồng bộ hoàn toàn dựa tr
 - **Khe thời gian Ghi bit '0' (Write 0 Slot):** Master kéo đường dây xuống thấp trong 60 – 120\mus rồi thả nổi.
 - **Khe thời gian Ghi bit '1' (Write 1 Slot):** Master kéo đường dây xuống thấp chỉ trong 1 – 15\mus rồi lập tức thả nổi trong phần còn lại của chu kỳ 60\mus.
 - **Khe thời gian Đọc bit (Read Slot):** Master kéo đường dây xuống thấp trong 1 – 3\mus rồi thả nổi. Master đọc trạng thái logic của đường dây tại thời điểm micro-giây thứ 12 – 15\mus.
-
-```mermaid
-sequenceDiagram
-    participant M as STM32F407 (Master)
-    participant Bus as Đường dây 1-Wire (DQ)
-    participant S as DS18B20 (Slave)
-
-    Note over M,Bus: BƯỚC 1: XUNG RESET VÀ HIỆN DIỆN (PRESENCE)
-    M->>Bus: Kéo thấp (Low) trong 480us (Reset Pulse)
-    M->>Bus: Thả nổi (Trở kéo 4.7k đưa lên 3.3V)
-    S->>Bus: Chờ 30us rồi kéo thấp trong 120us (Presence Pulse!)
-    M->>M: Kiểm tra đường bus = 0 -> Phát hiện DS18B20 thành công
-
-    Note over M,Bus: BƯỚC 2: RA LỆNH CHUYỂN ĐỔI NHIỆT ĐỘ
-    M->>Bus: Gửi lệnh Skip ROM (0xCC)
-    M->>Bus: Gửi lệnh Convert T (0x44)
-    Note over S: DS18B20 thực hiện đo nhiệt độ nội (Mất 750ms với 12-bit)
-
-    Note over M,Bus: BƯỚC 3: ĐỌC DỮ LIỆU BỘ NHỚ NHÁP (SCRATCHPAD)
-    M->>Bus: Gửi lệnh Skip ROM (0xCC)
-    M->>Bus: Gửi lệnh Read Scratchpad (0xBE)
-    S-->>M: Trả về Byte 0 (Nhiệt độ LSB) và Byte 1 (Nhiệt độ MSB)
-```
 
 ### 3. Hiện thực hóa mã nguồn giao tiếp 1-Wire DS18B20 trên STM32F407:
 Sử dụng bộ đếm chu kỳ máy DWT (Data Watchpoint and Trace) tích hợp sẵn trong lõi ARM Cortex-M4 để tạo hàm trễ micro-giây chính xác tuyệt đối:

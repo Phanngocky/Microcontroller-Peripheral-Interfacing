@@ -27,29 +27,8 @@ Thẻ nhớ hỗ trợ hai chế độ giao tiếp:
 1. **Chế độ SD Bus (1-bit hoặc 4-bit):** Giao thức độc quyền của SD Association, tốc độ cực cao, sử dụng khối ngoại vi `SDIO` phần cứng.
 2. **Chế độ SPI Bus Mode (1-bit):** Chuẩn giao thức mở, tốc độ vừa phải, cho phép mọi vi điều khiển có khối SPI kết nối trực tiếp chỉ bằng 4 dây dẫn.
 
-```
-+---------------------------------------------------------------------------------+
-|                       TRÌNH TỰ KHỞI TẠO THẺ NHỚ QUA SPI                         |
-+---------------------------------------------------------------------------------+
-|                                                                                 |
-|  1. Cấp nguồn 3.3V, giữ CS = 1, phát tối thiểu 74 xung Clock giả lập trên SCK    |
-|                                                                                 |
-|  2. Kéo CS = 0, gửi lệnh CMD0 (0x40 0x00 0x00 0x00 0x00 0x95) -> GO_IDLE_STATE   |
-|     Thẻ phản hồi Byte R1 = 0x01 (Báo hiệu đã chuyển sang SPI Mode thành công)   |
-|                                                                                 |
-|  3. Gửi lệnh CMD8 (SEND_IF_COND) kiểm tra điện áp 3.3V và thẻ loại V2.0 trở lên  |
-|     Thẻ phản hồi mã R7 chứa mẫu kiểm tra 0xAA (Xác nhận dải áp 2.7V - 3.6V)    |
-|                                                                                 |
-|  4. Gửi lặp lại cặp lệnh: CMD55 + ACMD41 (SD_SEND_OP_COND)                      |
-|     Chờ cho đến khi cờ bận In-Idle-State trở về 0x00 (Thẻ sẵn sàng hoạt động)  |
-|                                                                                 |
-|  5. Gửi lệnh CMD58 (READ_OCR) kiểm tra bit CCS (Card Capacity Status):         |
-|     - Nếu CCS = 1: Thẻ dung lượng cao SDHC/SDXC (Đánh địa chỉ theo Block 512B) |
-|     - Nếu CCS = 0: Thẻ tiêu chuẩn SDSC (Đánh địa chỉ theo Byte)                 |
-|                                                                                 |
-|  6. Khởi tạo hoàn tất -> TĂNG TỐC ĐỘ XUNG NHỊP SPI2 LÊN TỐI ĐA (10.5 MHz)       |
-+---------------------------------------------------------------------------------+
-```
+<p align="center"><img src="assets/ch09/fig09_03_trinh_tu_khoi_tao_sd_va_mach_ghep_noi.png" alt="Trình tự bắt tay khởi tạo thẻ MicroSD CMD0 đến CMD58 và sơ đồ đấu nối SPI2 SDIO" width="780"/></p>
+<p align="center"><em>Hình 9.3: Trình tự bắt tay khởi tạo thẻ nhớ MicroSD (CMD0 → CMD8 → ACMD41 → CMD58) và sơ đồ ghép nối phần cứng qua SPI2 hoặc khe thẻ SDIO U5 tích hợp trên kit F4VE.</em></p>
 
 > [!IMPORTANT]
 > **Quy tắc chuyển đổi tần số xung nhịp SPI:**  
@@ -64,14 +43,6 @@ Thẻ nhớ hỗ trợ hai chế độ giao tiếp:
 
 Khi thẻ nhớ có dung lượng từ 4GB – 32GB, định dạng tiêu chuẩn quốc tế là **FAT32**:
 
-```
-+----------------+-----------------+-------------------+-------------------+-------------------+
-|  Master Boot   |   Boot Sector   |   Bảng FAT 1      |   Bảng FAT 2      |   Vùng Dữ Liệu    |
-|  Record (MBR)  |   (VBR / BPB)   | (Chỉ mục Cluster) |   (Bản sao dự     |   (Các Cluster    |
-|   (Sector 0)   |                 |                   |     phòng)        |   chứa File & Dir)|
-+----------------+-----------------+-------------------+-------------------+-------------------+
-```
-
 1. **Sector vật lý (Physical Sector):** Đơn vị phần cứng nhỏ nhất có thể đọc/ghi trên thẻ nhớ, luôn cố định là **512 bytes**.
 2. **Cụm dữ liệu (Cluster / Allocation Unit):** Đơn vị cấp phát tệp tin nhỏ nhất của hệ điều hành, gồm một lũy thừa của 2 các Sector liên tiếp (ví dụ: $1\text{ Cluster} = 8\text{ Sectors} = 4096\text{ bytes} = 4\text{ KB}$).
 3. **Bảng FAT (File Allocation Table):** Là một mảng các phần tử 32-bit (trong đó 28-bit dùng đánh địa chỉ). Mỗi phần tử đại diện cho một Cluster tương ứng trên đĩa:
@@ -84,25 +55,6 @@ Khi thẻ nhớ có dung lượng từ 4GB – 32GB, định dạng tiêu chuẩ
 
 ### 9.2.3. Kiến Trúc Middleware FatFS Trên Hệ Thống Nhúng
 FatFS là một thư viện phần mềm trung gian mã nguồn mở cực kỳ nổi tiếng của tác giả **ChaN**, được thiết kế chuyên biệt cho các bộ vi điều khiển tài nguyên hạn chế:
-
-```mermaid
-flowchart TD
-    APP["TẦNG ỨNG DỤNG NHÚNG (User Application Code)
-    (Gọi các hàm: f_mount, f_open, f_printf, f_read, f_close)"] --> FATFS["TẦNG MIDDLEWARE FATFS (ff.c, ff.h)
-    (Quản lý cấu trúc FAT32, Thư mục, Cluster Chain, Cắt sector 512B)"]
-
-    FATFS --> DISKIO["TẦNG TRỪU TƯỢNG HÓA PHẦN CỨNG ĐĨA (diskio.c, diskio.h)
-    - disk_initialize()
-    - disk_status()
-    - disk_read()
-    - disk_write()
-    - disk_ioctl()"]
-
-    DISKIO --> SPI_DRV["TẦNG DRIVER NGOẠI VI (stm32f4xx_hal_spi.c)
-    (Giao tiếp phần cứng SPI2 trên STM32F407)"]
-
-    SPI_DRV --> SDCARD["THẺ NHỚ VẬT LÝ MICROSD CARD"]
-```
 
 #### Cơ chế bộ đệm Sector RAM và Nguy cơ Hỏng Tệp Tin:
 - Để tối ưu hóa tốc độ và giảm hao mòn Flash, thư viện FatFS sử dụng một vùng đệm tạm **Sector Buffer (512 bytes)** trong bộ nhớ SRAM của STM32F407.
@@ -134,27 +86,6 @@ Mỗi lần biên dịch (Build Project), trình biên dịch GCC sinh ra hàng 
 ## 9.3. SƠ ĐỒ NGUYÊN LÝ & SƠ ĐỒ ĐẤU NỐI CHÂN CHI TIẾT
 
 ### 9.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)
-
-```
-=============================================================================================
-SƠ ĐỒ GHÉP NỐI MODULE MICROSD QUA CHUẨN SPI2 TRÊN STM32F407
-=============================================================================================
-STM32F407                                                    Module Thẻ Nhớ MicroSD
-+------------------+                                        +---------------------+
-|             3.3V |----------------------------------------| VCC (Nguồn cấp 3.3V)|
-|                  |                                        |                     |
-|              GND |----------------------------------------| GND (Mass chung)    |
-|                  |                                        |                     |
-|  PB12 (GPIO_Out) |----------------------------------------| CS  (Chip Select)   |
-|                  |                                        |                     |
-|  PB13 (SPI2_SCK) |----------------------------------------| SCK (Serial Clock)  |
-|                  |                       +3.3V            |                     |
-|                  |                         |              |                     |
-|  PB14 (SPI2_MISO)|<------------------------+--[ 10k ]-----| MISO / DO (Data Out)|
-|                  |  (Điện trở kéo Pull-up nội/ngoại)      |                     |
-|  PB15 (SPI2_MOSI)|----------------------------------------| MOSI / DI (Data In) |
-+------------------+                                        +---------------------+
-```
 
 ---
 

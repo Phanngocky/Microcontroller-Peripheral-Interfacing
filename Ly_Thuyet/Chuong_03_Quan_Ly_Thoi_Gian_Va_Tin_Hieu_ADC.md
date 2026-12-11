@@ -28,18 +28,8 @@
 
 Khối ADC trên STM32F407 hoạt động theo nguyên lý **Xấp xỉ liên tiếp (Successive Approximation Register - SAR)**. Khối này bao gồm một bộ so sánh điện áp cực nhạy (Comparator), một bộ chuyển đổi số - tương tự nội (Internal DAC) và thanh ghi xấp xỉ liên tiếp:
 
-```
-                      V_REF+ (3.3V)
-                         |
-                         v
-Tín hiệu Analog        +----+
-V_in ----------------->| +  |
-(PA1, PA2, PA3)        |    |---> [ Bộ logic điều khiển SAR ] ---> Thanh ghi kết quả
-                  +--->| -  |                 |                    (ADC_DR: 12-bit)
-                  |    +----+                 |
-                  |                           | Cập nhật thử từng bit (MSB -> LSB)
-                  +--- [ Internal 12-bit DAC ]<--+
-```
+<p align="center"><img src="assets/ch03/fig03_03_so_do_mach_sar_adc_va_loc_rc_lm35.png" alt="Cấu trúc bên trong SAR ADC 12-bit và mạch lọc chống răng cưa RC cho LM35" width="780"/></p>
+<p align="center"><em>Hình 3.3: Cấu trúc nội khối SAR ADC 12-bit trên STM32F407 và mạch lọc thông thấp RC chống răng cưa (R = 1 kΩ, C = 100 nF) cho cảm biến LM35.</em></p>
 
 #### Quá trình chuyển đổi từng bit (Binary Search):
 1. **Lấy mẫu (Sampling Phase):** Công tắc ngõ vào đóng lại trong một khoảng thời gian T<sub>sampling</sub> để nạp đầy tụ điện lấy mẫu nội (C<sub>sample</sub> ≈ 4 pF) đạt tới điện áp V<sub>in</sub>.
@@ -89,14 +79,6 @@ $$
 Trong môi trường công nghiệp, dây dẫn nối từ cảm biến LM35 về chân vi điều khiển đóng vai trò như một ăng-ten bắt các sóng nhiễu cao tần (tần số 50Hz điện lưới, xung clock vi điều khiển, sóng cao tần Wi-Fi/GSM).  
 Nếu tần số nhiễu này lớn hơn một nửa tần số lấy mẫu ($f_{noise} > \frac{f_s}{2}$), hiện tượng **méo chồng phổ (Aliasing)** sẽ biến nhiễu cao tần thành sóng gợn tần số thấp không thể lọc bỏ được bằng phần mềm.
 
-```
-       Chân Vout LM35            R = 1k Ohm            PA2 (ADC1_IN2)
-       ------------------------/\/\/\/\/----+---------> (STM32F407)
-                                            |
-                                          ===== C = 100nF
-                                            |
-       GND ---------------------------------+---------> GND
-```
 - Tần số cắt của mạch lọc thông thấp RC:
 
 $$
@@ -149,43 +131,8 @@ So sánh giữa hai phương pháp lập trình điều phối thời gian:
 
 ### 3.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)
 
-```
-=============================================================================================
-1. MẠCH ĐỆM TRANSISTOR NPN ĐIỀU KHIỂN CÒI BÁO ĐỘNG PIEZO BUZZER (PD11)
-=============================================================================================
-                          +5V / +3.3V
-                               |
-                               +---------------+
-                               |               |
-                              --- Diode       [+] Còi Báo Động
-                         1N4148^  Dập Xung   [BUZZER] Piezo Buzzer 5V
-                               |               |
-                               +---------------+
-                               |
-                               | Collector
-                           +-------+
-       Base                |  NPN  |
-PD11 ------/\/\/\/\/-------| 2N2222|
-           R_B = 1k Ohm    +-------+
-                               | Emitter
-                              GND
-
-=============================================================================================
-2. MẠCH BIẾN TRỞ ĐẶT NGƯỠNG AN TOÀN VÀ CẢM BIẾN NHIỆT ĐỘ LM35 (PA1 & PA2)
-=============================================================================================
-       +3.3V                           +3.3V
-         |                               |
-       +---+                           +----+
-       |   | Biến trở xoay             |LM35| Cảm biến nhiệt độ LM35
-       |   | 10k Ohm                   +----+
-       +---+                             | Vout
-         | Chân giữa                     |
-         +--------------------> PA1      +----/\/\/\/\/-----+---------> PA2
-         |                      (ADC1_1)      R = 1k Ohm    |           (ADC1_2)
-        GND                                               ===== C = 100nF
-                                                            |
-                                                           GND
-```
+<p align="center"><img src="assets/ch03/fig03_04_so_do_mach_buzzer_bien_tro_cam_bien.png" alt="Sơ đồ mạch biến trở đặt ngưỡng, cảm biến LM35 MQ-2 và mạch đệm NPN lái Buzzer" width="780"/></p>
+<p align="center"><em>Hình 3.4: Sơ đồ mạch nguyên lý phân hệ tương tự – cảnh báo Chương 3 (biến trở đặt ngưỡng, cảm biến LM35/MQ-2 và tầng đệm Transistor NPN lái còi Piezo Buzzer).</em></p>
 
 ---
 

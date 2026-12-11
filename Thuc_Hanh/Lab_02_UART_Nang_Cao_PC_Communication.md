@@ -237,13 +237,8 @@ while (1)
      - Bit 7: `0`
    - **Stop bit:** Kéo lên mức cao 3.3V tối thiểu 8.68µ s.
 
-```
-         Start   B0  B1  B2  B3  B4  B5  B6  B7   Stop
-Idle: ___     ___     ___ ___ ___ ___     ___     _________
-     1   \___/ 1 \___/ 0   0   0   0 \___/ 1 \___/ 1 (Stop)
-          0
-         |<-------- 8.68 us x 10 bits = 86.8 us -------->|
-```
+<p align="center"><img src="../Ly_Thuyet/assets/ch02/fig02_01_khung_uart_va_oversampling_16x.png" alt="Khung truyền UART chuẩn 8N1 ký tự A và cơ chế lấy mẫu 16x" width="780"/></p>
+<p align="center"><em>Hình Lab 2.1: Khung truyền UART 8N1 cho ký tự 'A' (0x41) dùng đối chiếu giải mã trên Logic Analyzer.</em></p>
 
 ---
 

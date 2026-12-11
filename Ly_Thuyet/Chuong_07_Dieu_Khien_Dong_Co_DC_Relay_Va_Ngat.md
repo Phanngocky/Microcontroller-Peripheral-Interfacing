@@ -29,26 +29,6 @@ $$
 - Khi ngắt điện đột ngột: Dòng điện bị triệt tiêu tức thời ($dt \to 0 \implies \frac{di}{dt} \to -\infty$), cuộn cảm sinh ra một xung điện áp cảm ứng ngược cực tính (Back-EMF) có biên độ lên tới **hàng trăm đến hàng nghìn Volt**.
 - Xung điện áp cao này phóng tia lửa điện phá hủy tiếp điểm cơ khí, đánh thủng mối nối bán dẫn của Transistor điều khiển và truyền xung gai nhiễu cao tần làm treo (Latch-up) vi điều khiển STM32F407.
 
-```
-                  +V_Supply (+5V / +12V)
-                     |
-                     +------------+
-                     |            |
-                    --- Diode     |
-               1N4007^  Flyback  [L] Cuộn cảm Relay / Motor
-                     |            |
-                     +------------+
-                     |
-                     |  (Xung âm được ghim an toàn qua Diode)
-                     v Collector
-                 +-------+
-       Base      |  NPN  |
-  GPIO --->[R]---| 2N2222|
-                 +-------+
-                     | Emitter
-                    GND
-```
-
 #### Vai trò của Diode Dập Xung (Flyback / Freewheeling Diode):
 - Mắc song song ngược cực tính với cuộn cảm (Cathode nối vào cực dương nguồn, Anode nối vào cực góp Collector của Transistor).
 - Ở trạng thái bình thường: Diode bị phân cực ngược, không dẫn điện.
@@ -81,23 +61,6 @@ Mỗi rơ-le SPDT gồm 3 tiếp điểm: Thường đóng (NC - Normally Closed
 - Nối cực **NC** của cả 2 Relay về cực âm nguồn công suất (GND<sub>Motor</sub>).
 - Nối cực **NO** của cả 2 Relay lên cực dương nguồn công suất (+V<sub>Motor</sub>).
 - Nối 2 cực của động cơ DC vào 2 tiếp điểm **COM** của Relay 1 và Relay 2.
-
-```
-         +V_Motor (+5V / +12V)
-           |             |
-       +--(NO)         (NO)--+
-       |   o             o   |
-       |    \           /    |
-       |     o COM     o COM |
-       |     |         |     |
-       |     +--[ M ]--+     |  (Động cơ DC)
-       |     |         |     |
-       |    /           \    |
-       |   o             o   |
-       +--(NC)         (NC)--+
-           |             |
-         GND_Motor     GND_Motor
-```
 
 #### Bảng chân trị trạng thái điều khiển động cơ:
 | Relay 1 (PC8) | Relay 2 (PC9) | Điện áp Cực 1 (COM<sub>1</sub>) | Điện áp Cực 2 (COM<sub>2</sub>) | Chênh lệch thế (V<sub>1</sub> - V<sub>2</sub>) | Trạng thái Động cơ |
@@ -155,42 +118,8 @@ volatile uint8_t motionDetectedFlag = 0;
 
 ### 7.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)
 
-```
-=============================================================================================
-1. MẠCH ĐIỀU KHIỂN CẦU 2 RELAY ĐẢO CHIỀU ĐỘNG CƠ QUA OPTOCOUPLER
-=============================================================================================
-STM32F407           R_in = 330 Ohm         +5V_EXT
-[ PC8 ] -----------/\/\/\/\/---->|---+       |
-(Mở cổng)                       Opto |     [===] R_pull = 1k
-[ GND ] ------------------------|<---+       |
-                                PC817        +---------> Base Transistor Q1 (2N2222)
-                                             |           Collector Q1 -> Cuộn hút Relay 1
-                                             v           Emitter Q1   -> GND_EXT
-                                            GND_EXT
-(Tương tự chân PC9 điều khiển qua Opto thứ 2 lái Cuộn hút Relay 2)
-
-=============================================================================================
-2. MẠCH CẢM BIẾN CHUYỂN ĐỘNG HỒNG NGOẠI PIR (HC-SR501)
-=============================================================================================
-      Module PIR HC-SR501                 STM32F407
-     +-------------------+              +-----------+
-     | VCC (Nguồn 5V)    |--------------| 5V        |
-     |                   |              |           |
-     | OUT (Tín hiệu 3.3V)|------------>| PC4 (EXTI4| (Ngắt bắt sườn lên Rising Edge)
-     |                   |              |           |
-     | GND (Mass)        |--------------| GND       |
-     +-------------------+              +-----------+
-
-=============================================================================================
-3. MẠCH NÚT NGẮT DỪNG KHẨN CẤP / CẢM BIẾN KẸT CỬA (ACTIVE-LOW)
-=============================================================================================
-        +3.3V
-          |
-         [R] R_pullup = 10k Ohm
-          |
-  PC5 ----+-------------------o/ o---------------- GND
-  (EXTI5 Ngắt sườn xuống)    Nút dừng khẩn cấp
-```
+<p align="center"><img src="assets/ch07/fig07_03_mach_bao_ve_cam_khang_va_opto_relay.png" alt="Mạch cách ly Optocoupler PC817 bảo vệ Relay và ngõ vào ngắt ngoài EXTI" width="780"/></p>
+<p align="center"><em>Hình 7.3: Mạch cách ly quang Optocoupler PC817 lái tầng đệm Relay có Diode 1N4007 dập xung cảm kháng và cấu hình ngõ vào ngắt ngoài EXTI.</em></p>
 
 ---
 

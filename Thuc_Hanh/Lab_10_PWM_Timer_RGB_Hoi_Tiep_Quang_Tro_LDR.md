@@ -199,18 +199,8 @@ while (1)
    - Dùng tay che dần quang trở LDR (môi trường tối lại): Độ rộng mức cao t<sub>on</sub> trên Oscilloscope tự động giãn rộng ra từ 100µ s lên tới 900µ s (Duty Cycle tăng từ 10% lên 90%).
    - Rọi đèn flash điện thoại vào LDR: Độ rộng xung mức cao t<sub>on</sub> tự động co hẹp về gần 0µ s (Duty Cycle giảm về 0%).
 
-```
-                      +Duty = 25% (Trời sáng)
-         +---+               +---+
-   3.3V: |   |               |   |
-     0V: +   +---------------+   +---------------+
-         |<---- 1.0 ms ----->|
-
-                      +Duty = 75% (Trời tối)
-         +-----------+       +-----------+
-   3.3V: |           |       |           |
-     0V: +           +-------+           +-------+
-```
+<p align="center"><img src="../Ly_Thuyet/assets/ch08/fig08_01_kien_truc_timer_pwm_va_duty_cycle.png" alt="Dạng sóng xung PWM 1 kHz tại Duty 25% và 75%" width="780"/></p>
+<p align="center"><em>Hình Lab 10.1: Dạng sóng PWM tần số 1 kHz trên TIM4 so sánh Duty Cycle 25% (trời sáng) và 75% (trời tối).</em></p>
 
 ---
 

@@ -26,21 +26,8 @@
 
 Mô hình mạng nhúng chia thành 4 tầng giao thức tiêu chuẩn:
 
-```
-+-------------------------------------------------------------------------------+
-|                       TẦNG ỨNG DỤNG (APPLICATION LAYER)                       |
-|   Giao thức truyền siêu văn bản: HTTP/1.1 (Cổng dịch vụ mặc định: Port 80)     |
-+-------------------------------------------------------------------------------+
-|                      TẦNG GIAO VẬN (TRANSPORT LAYER)                          |
-|   Giao thức TCP (Transmission Control Protocol) tin cậy, hướng kết nối        |
-+-------------------------------------------------------------------------------+
-|                       TẦNG MẠNG (INTERNET LAYER)                              |
-|   Giao thức IPv4 (Định địa chỉ logic dạng: 192.168.1.105) & DHCP             |
-+-------------------------------------------------------------------------------+
-|                    TẦNG LIÊN KẾT DỮ LIỆU & VẬT LÝ                             |
-|   Chuẩn vô tuyến Wi-Fi IEEE 802.11 b/g/n (Băng tần 2.4 GHz, Tốc độ 150Mbps)   |
-+-------------------------------------------------------------------------------+
-```
+<p align="center"><img src="assets/ch11/fig11_03_chong_tcp_ip_va_mach_esp8266_cach_ly.png" alt="Chồng giao thức TCP IP 4 tầng trên STM32 ESP8266 và sơ đồ đấu nối USART6" width="780"/></p>
+<p align="center"><em>Hình 11.3: Chồng giao thức TCP/IP 4 tầng áp dụng kiến trúc Offload trên STM32 + ESP8266 và sơ đồ kết nối chân USART6 (PC6, PC7, PC13).</em></p>
 
 #### 1. Cơ chế Bắt tay Ba bước của TCP (TCP 3-Way Handshake):
 Trước khi bất kỳ dữ liệu HTTP nào được trao đổi, tầng giao vận TCP phải thiết lập một kênh kết nối logic tin cậy giữa Trình duyệt Web (Client) và STM32F407 (Web Server):
@@ -114,33 +101,6 @@ SoC Wi-Fi ESP8266 tích hợp một bộ khuếch đại công suất cao tần 
 ## 11.3. SƠ ĐỒ NGUYÊN LÝ & SƠ ĐỒ ĐẤU NỐI CHÂN CHI TIẾT
 
 ### 11.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)
-
-```
-=============================================================================================
-SƠ ĐỒ GHÉP NỐI MODULE WI-FI ESP8266 VỚI STM32F407 VÀ MẠCH NGUỒN CÁCH LY
-=============================================================================================
-Nguồn Ngoài +5VDC           IC Hạ Áp AMS1117-3.3V             Module Wi-Fi ESP8266 (ESP-01)
-     |                     +-----------------------+         +----------------------------+
-     +---------------------| VIN              VOUT |----+----| VCC                        |
-                           |                       |    |    |                            |
-     +---[ 100uF ]---------| GND                   |  [===]  | CH_PD / EN (Treo 3.3V)     |
-     |   Tụ hóa lọc        +-----------------------+  100uF  |                            |
-     |                                                  |    | RST                        |
-     |                                                =====  |                            |
-     |                                                100nF  |                            |
-    GND                                                 |    |                            |
-     |                                                 GND   |                            |
-     |   STM32F407                                           |                            |
-     |  +------------------+                                 |                            |
-     +--| GND              |---------------------------------| GND (Nối chung mass)       |
-        |                  |                                 |                            |
-        |  PC6 (USART6_TX) |---------------------------------| RXD (Nhận lệnh AT)         |
-        |                  |                                 |                            |
-        |  PC7 (USART6_RX) |<--------------------------------| TXD (Phản hồi dữ liệu AT)  |
-        |                  |                                 |                            |
-        |  PC13 (GPIO_Out) |---------------------------------| RST (Điều khiển Reset cứng)|
-        +------------------+                                 +----------------------------+
-```
 
 ---
 

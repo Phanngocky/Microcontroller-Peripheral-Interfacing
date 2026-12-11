@@ -25,24 +25,6 @@
 
 Bluetooth Low Energy (từ chuẩn Bluetooth 4.0 trở lên) là một công nghệ hoàn toàn độc lập với Bluetooth cổ điển (Classic Bluetooth), được thiết kế tối ưu hóa riêng cho các thiết bị IoT năng lượng thấp:
 
-```
-+-------------------------------------------------------------------------------+
-|                       TẦNG ỨNG DỤNG (APPLICATION LAYER)                       |
-|   Ứng dụng di động Smartphone App  <---->  Chương trình C trên STM32F407      |
-+-------------------------------------------------------------------------------+
-|                      TẦNG HOST (GIAO THỨC CẤP CAO)                            |
-|  - GAP  (Generic Access Profile): Quảng bá, Dò tìm, Thiết lập kết nối          |
-|  - GATT (Generic Attribute Profile): Cơ sở dữ liệu Dịch vụ & Đặc tính          |
-|  - ATT  (Attribute Protocol): Bản tin Read/Write 16/128-bit UUID              |
-|  - SM   (Security Manager): Mã hóa AES-128, Ghép đôi (Pairing/Bonding)        |
-|  - L2CAP: Phân đoạn và gom gói dữ liệu logic                                  |
-+-------------------------------------------------------------------------------+
-|                     TẦNG CONTROLLER (PHẦN CỨNG VÔ TUYẾN)                      |
-|  - Link Layer (LL): Quản lý máy trạng thái vô tuyến, ACK, Retransmission      |
-|  - Physical Layer (PHY): Dải tần 2.4GHz ISM, Điều chế tần số số GFSK          |
-+-------------------------------------------------------------------------------+
-```
-
 #### 1. Phân bổ kênh tần số vô tuyến:
 - BLE hoạt động trên băng tần 2.4 GHz ISM (2400 – 2483.5 MHz), chia thành **40 kênh tần số** cách nhau 2 MHz:
   - **3 kênh quảng bá (Advertising Channels - Kênh 37, 38, 39):** Nằm ở các khoảng tần số đặc biệt (2402 MHz, 2426 MHz, 2480 MHz) để tránh nhiễu với các kênh phổ biến của sóng Wi-Fi (Kênh 1, 6, 11).
@@ -55,21 +37,8 @@ Bluetooth Low Energy (từ chuẩn Bluetooth 4.0 trở lên) là một công ngh
 #### 3. Kiến trúc dữ liệu phân cấp GATT (Generic Attribute Profile):
 Dữ liệu trong BLE không truyền tự do dưới dạng chuỗi thô mà được cấu trúc thành một cơ sở dữ liệu phân cấp hình cây:
 
-```
-Profile (Hồ sơ tổng thể: Ví dụ "Smart Home System Profile")
-   |
-   +---> Service 1 (Dịch vụ Điều khiển Cổng - UUID: 0xFFE0)
-   |        |
-   |        +---> Characteristic 1 (Lệnh Đóng/Mở - UUID: 0xFFE1)
-   |                 - Thuộc tính (Properties): Write, Read
-   |                 - Giá trị (Value): "OPEN" / "CLOSE" / "STOP"
-   |
-   +---> Service 2 (Dịch vụ Giám sát Môi trường - UUID: 0x181A - Environmental Sensing)
-            |
-            +---> Characteristic 2 (Nhiệt độ phòng - UUID: 0x2A6E - Temperature)
-                     - Thuộc tính (Properties): Read, Notify (Tự động đẩy khi đổi)
-                     - Giá trị (Value): 29.5 độ C
-```
+<p align="center"><img src="assets/ch10/fig10_03_cau_truc_gatt_profile_va_mach_ble.png" alt="Cấu trúc phân cấp GATT Profile Service Characteristic của hệ thống Smart Home BLE" width="780"/></p>
+<p align="center"><em>Hình 10.3: Cấu trúc phân cấp GATT (Profile → Service 0xFFE0/0x181A → Characteristic 0xFFE1/0x2A6E) và trạng thái chân STATE của module BLE.</em></p>
 
 ---
 
@@ -116,25 +85,6 @@ Module BLE HC-08/HM-10 tích hợp sẵn vi điều khiển độc lập chạy 
 ## 10.3. SƠ ĐỒ NGUYÊN LÝ & SƠ ĐỒ ĐẤU NỐI CHÂN CHI TIẾT
 
 ### 10.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)
-
-```
-=============================================================================================
-SƠ ĐỒ GHÉP NỐI MODULE BLE HC-08 / HM-10 VÀO STM32F407 (USART3)
-=============================================================================================
-STM32F407                                                    Module BLE HC-08
-+------------------+                                        +---------------------+
-|             3.3V |----------------------------------------| VCC (Nguồn cấp 3.3V)|
-|                  |                                        |                     |
-|              GND |----------------------------------------| GND (Mass chung)    |
-|                  |                                        |                     |
-| PB10 (USART3_TX) |----------------------------------------| RXD (Nhận dữ liệu)  |
-|                  |                                        |                     |
-| PB11 (USART3_RX) |<---------------------------------------| TXD (Phát dữ liệu)  |
-|                  |                                        |                     |
-|  PE6 (GPIO_In)   |<---------------------------------------| STATE / LED         |
-|                  |     (Mức 0: Đang chờ kết nối (Chớp LED)|                     |
-+------------------+      Mức 1: Điện thoại ĐÃ KẾT NỐI)     +---------------------+
-```
 
 ---
 
