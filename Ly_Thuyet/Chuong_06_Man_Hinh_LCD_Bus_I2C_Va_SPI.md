@@ -16,21 +16,26 @@
 
 ## 6.2. SO SÁNH 4 PHƯƠNG THỨC TRUYỀN THÔNG VI MẠCH TRÊN STM32F407
 
+Khi tích hợp đồng thời màn hình hiển thị, cảm biến nhiệt độ số và bộ nhớ ngoài vào một vi điều khiển có số chân hữu hạn, kỹ sư phải lựa chọn chuẩn bus phù hợp dựa trên ba tiêu chí: số chân GPIO tiêu tốn, tốc độ truyền (băng thông) và cự ly dây dẫn. **Hình 6.1** tổng hợp kiến trúc và đặc tính cốt lõi của bốn phương thức truyền thông nội mạch phổ biến nhất trên STM32F407.
+
 <p align="center"><img src="assets/ch06/fig06_01_so_sanh_4_bus_gpio_i2c_1wire_spi.png" alt="So sánh bốn chuẩn giao tiếp vi mạch GPIO song song, I2C, 1-Wire và SPI trên STM32F407" width="780"/></p>
 <p align="center"><em>Hình 6.1: So sánh đặc tính kỹ thuật và tài nguyên chân của bốn chuẩn giao tiếp vi mạch trên STM32F407 (GPIO 4-bit, I2C, 1-Wire và SPI).</em></p>
 
 ---
 
-## 6.3. ĐIỀU KHIỂN MÀN HÌNH LCD 16x2 QUA GPIO VÀ BUS I<sup>2</sup>C (EXAMPLES 6.1 – 6.3)
+## 6.3. ĐIỀU KHIỂN MÀN HÌNH LCD 16×2 QUA GPIO VÀ BUS I<sup>2</sup>C (EXAMPLES 6.1 – 6.3)
 
-### 1. Điều khiển LCD 16x2 chế độ 4-bit song song (Examples 6.1 & 6.2)
-- **Chân kết nối STM32F407:** `PD0` (RS), `PD1` (EN), `PD2` (D<sub>4</sub>), `PD3` (D<sub>5</sub>), `PD4` (D<sub>6</sub>), `PD5` (D<sub>7</sub>).
-- **Nguyên lý 4-bit:** Mỗi byte được gửi làm 2 đợt (4-bit cao trước, 4-bit thấp sau). Tạo xung cạnh xuống trên chân EN ($1 \rightarrow 0$) để vi mạch HD44780 chốt dữ liệu.
+### 6.3.1. Cơ sở lý thuyết và điều khiển LCD 16×2 chế độ 4-bit song song (Examples 6.1 & 6.2)
 
-### 2. Điều khiển LCD 16x2 qua Bus I<sup>2</sup>C sử dụng vi mạch PCF8574 (Example 6.3)
+Màn hình ký tự LCD 16×2 dùng vi mạch điều khiển chuẩn công nghiệp **HD44780** sở hữu hai thanh ghi nội: **Thanh ghi Lệnh (IR — Instruction Register)** khi `RS = 0` và **Thanh ghi Dữ liệu (DR — Data Register)** khi `RS = 1`. Thay vì dùng đủ 8 dây dữ liệu `D0`–`D7`, chế độ **4-bit song song** chỉ sử dụng 6 chân GPIO (`PD0`: RS, `PD1`: EN, `PD2`–`PD5`: `D4`–`D7`), tách mỗi byte thành hai nửa (*nibble*): 4 bit cao gửi trước, 4 bit thấp gửi sau. Sau khi đặt dữ liệu ổn định trên `D4`–`D7`, vi điều khiển tạo xung cạnh xuống trên chân `EN` (`1 → 0`, độ rộng xung cao ≥ 450 ns) để HD44780 chốt dữ liệu. Chuỗi lệnh khởi tạo chuẩn 4-bit gồm: `0x33` → `0x32` (chuyển sang 4-bit) → `0x28` (2 dòng, ma trận 5×8) → `0x0C` (bật hiển thị, tắt con trỏ) → `0x06` (tự động tăng địa chỉ) → `0x01` (xóa màn hình).
+
+### 6.3.2. Cơ sở lý thuyết bus I<sup>2</sup>C và điều khiển LCD qua PCF8574 (Example 6.3)
+
+Bus **I<sup>2</sup>C** (*Inter-Integrated Circuit*) cho phép ghép tối đa 127 thiết bị tớ (*Slave*) chỉ bằng **2 dây** (`SCL` xung nhịp, `SDA` dữ liệu) ở cấu trúc **Open-Drain** kèm cặp điện trở kéo lên ngoài R<sub>p</sub> (chuẩn công nghiệp **4.7 kΩ**, nằm giữa giới hạn dưới chịu dòng chìm `I_OL ≤ 3 mA` và giới hạn trên theo thời gian tăng cạnh `t_r ≤ 1000 ns` của điện dung ký sinh đường dây). Mọi phiên truyền tuân theo khung: **START** (`SDA` tụt `1 → 0` khi `SCL = 1`) → **Địa chỉ 7-bit + bit R/W** → **ACK** (Slave kéo `SDA = 0` ở xung thứ 9) → **Các byte dữ liệu + ACK** → **STOP** (`SDA` lên `0 → 1` khi `SCL = 1`).
+
 - **Chân kết nối STM32F407:** `PB6` (SCL), `PB7` (SDA) cấu hình Alternate Function AF4 (`I2C1`).
-- **Địa chỉ I2C:** Mặc định `0x27` (hoặc `0x3F`), dạng 8-bit dịch trái: `0x4E`.
-- **Nguyên lý truyền 4-bit qua PCF8574:** Mỗi byte gửi ra LCD được tách thành 4 bit cao (`data & 0xF0`) và 4 bit thấp (`(data << 4) & 0xF0`); mỗi nửa byte được truyền thành cặp gói I<sup>2</sup>C với bit `EN = 1` rồi `EN = 0` (kèm bit đèn nền `BL = 0x08` và bit chọn lệnh/dữ liệu `RS`) nhằm tạo cạnh xung chốt dữ liệu vào bộ điều khiển HD44780.
+- **Địa chỉ I<sup>2</sup>C của PCF8574:** Mặc định 7-bit là `0x27` (hoặc `0x3F` với PCF8574A), dịch trái 1 bit theo chuẩn STM32 HAL thành `0x4E` (`0x27 << 1`).
+- **Nguyên lý truyền 4-bit qua PCF8574:** Mỗi byte gửi ra LCD được tách thành 4 bit cao (`data & 0xF0`) và 4 bit thấp (`(data << 4) & 0xF0`); mỗi nửa byte được truyền thành cặp gói I<sup>2</sup>C với bit `EN = 1` (`0x04`) rồi `EN = 0` (`0x00`), kèm bit đèn nền `BL = 0x08` và bit chọn thanh ghi `RS`, nhằm tạo cạnh xung chốt dữ liệu vào bộ điều khiển HD44780.
 
 ```c
 #include "main.h"
@@ -214,9 +219,185 @@ float DS18B20_ReadTemperature(void)
 ---
 
 ## 6.5. ĐIỀU KHIỂN MÀN HÌNH ĐỒ HỌA GRAPHICAL LCD QUA BUS SPI (EXAMPLES 6.4 & 6.5)
-- **Phân bổ chân STM32F407:** Chân `PA5` (SCK), `PA7` (MOSI), `PB0` (CS), `PB1` (DC).
-- Màn hình đồ họa OLED SSD1306 quản lý 128 × 64 điểm ảnh qua bộ đệm khung hình `uint8_t frameBuffer[1024]`.
-- Lập trình hiển thị biểu đồ nhiệt độ thu thập từ cảm biến DS18B20 thời gian thực.
+
+### 6.5.1. Cơ sở lý thuyết bus SPI và 4 chế độ xung nhịp (`CPOL`, `CPHA`)
+
+**SPI** (*Serial Peripheral Interface*) là chuẩn truyền thông nối tiếp **đồng bộ, song công toàn phần (Full-Duplex)** sử dụng tầng ngõ ra đẩy–kéo (**Push-Pull**), cho phép đạt tốc độ truyền vượt trội so với I<sup>2</sup>C (lên tới 42 Mbits/s trên `SPI1` thuộc bus `APB2` 84 MHz của STM32F407). Về bản chất phần cứng, Master và Slave mỗi bên chứa một **thanh ghi dịch 8-bit** nối thành vòng kín: mỗi chu kỳ xung nhịp `SCK`, Master đẩy 1 bit ra đường `MOSI` (*Master Out Slave In*) đồng thời nhận về 1 bit từ đường `MISO` (*Master In Slave Out*). Với màn hình đồ họa OLED SSD1306 chỉ cần nhận dữ liệu hiển thị (không cần đọc ngược), ta dùng chế độ 1 chiều (*Transmit-Only Master*) gồm 4 đường tín hiệu chính: `SCK`, `MOSI`, `/CS` (chọn chip, tích cực mức thấp `0`) và `D/C` (phân biệt gói Lệnh `0` và gói Dữ liệu điểm ảnh `1`).
+
+Sự đồng bộ pha giữa đường xung nhịp và đường dữ liệu được quy định bởi 2 bit cấu hình `CPOL` (*Clock Polarity* — mức logic nghỉ của `SCK`) và `CPHA` (*Clock Phase* — cạnh xung lấy mẫu dữ liệu), tạo thành **4 chế độ SPI chuẩn**:
+
+| Chế độ SPI | `CPOL` | `CPHA` | Mức nghỉ `SCK` | Cạnh lấy mẫu (Sample) | Cạnh dịch dữ liệu (Shift) | Thiết bị tiêu biểu |
+| :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Mode 0** | `0` | `0` | Thấp (`0`) | Cạnh lên (Rising — cạnh 1) | Cạnh xuống (Falling) | **OLED SSD1306**, thẻ SD, Flash W25Q16 |
+| **Mode 1** | `0` | `1` | Thấp (`0`) | Cạnh xuống (Falling — cạnh 2) | Cạnh lên (Rising) | Một số bộ chuyển đổi ADC/DAC SPI |
+| **Mode 2** | `1` | `0` | Cao (`1`) | Cạnh xuống (Falling — cạnh 1) | Cạnh lên (Rising) | Thiết bị đo lường công nghiệp |
+| **Mode 3** | `1` | `1` | Cao (`1`) | Cạnh lên (Rising — cạnh 2) | Cạnh xuống (Falling) | Cảm biến quán tính IMU, **OLED SSD1306** |
+
+**Tính toán tốc độ truyền và thời gian làm tươi màn hình:** Với `SPI1` nối bus `APB2` (f<sub>PCLK2</sub> = 84 MHz) và hệ số chia trước `Prescaler = 8`, tần số xung nhịp bus là f<sub>SCK</sub> = 84 / 8 = 10.5 MHz. Thời gian truyền trọn bộ đệm khung hình 1024 byte (8192 bit) chỉ mất:
+
+$$
+t_{\text{frame}} = \frac{1024 \times 8\text{ bit}}{10.5 \times 10^6\text{ bit/s}} \approx 0.78\text{ ms}
+$$
+
+Nhờ băng thông lớn này, vi điều khiển có thể vẽ đồ thị biến thiên nhiệt độ mượt mà theo thời gian thực (tần số làm tươi thực tế dễ dàng đạt 30–60 FPS) mà chỉ tiêu tốn chưa tới 5% thời gian CPU.
+
+### 6.5.2. Kiến trúc bộ nhớ hiển thị GDDRAM SSD1306 và thuật toán ánh xạ điểm ảnh
+
+Màn hình OLED đơn sắc `SSD1306` có độ phân giải **128 cột × 64 hàng** (tổng cộng 8192 điểm ảnh). Thay vì tổ chức theo từng hàng ngang, bộ nhớ hiển thị nội **GDDRAM** chia màn hình theo chiều dọc thành **8 trang (`Page 0` – `Page 7`)**, mỗi trang cao 8 pixel và rộng 128 cột (128 byte). Trong mỗi byte, bit trọng số thấp nhất (`bit 0`) điều khiển điểm ảnh trên cùng và `bit 7` điều khiển điểm ảnh dưới cùng của trang đó.
+
+Vì giao diện SPI của module OLED không hỗ trợ đọc ngược GDDRAM, STM32F407 phải duy trì một bản sao bộ đệm khung hình trong SRAM là mảng `uint8_t frameBuffer[1024]` (`128 × 64 / 8 = 1024 byte`). Mọi hàm vẽ đồ họa (`DrawPixel`, `DrawLine`, vẽ đồ thị) thao tác trực tiếp trên mảng RAM theo công thức ánh xạ tọa độ `(x, y)` (với `0 ≤ x ≤ 127`, `0 ≤ y ≤ 63`):
+
+$$
+\text{index} = x + \left\lfloor \frac{y}{8} \right\rfloor \times 128, \qquad \text{bitMask} = 1 \ll (y \bmod 8)
+$$
+
+Sau khi hoàn tất vẽ toàn bộ khung hình trên RAM, vi điều khiển kéo `D/C = 1` và đẩy liên tục 1024 byte ra bus SPI trong một lần truyền duy nhất (*Batch Transfer*), loại bỏ hoàn toàn hiện tượng nhấp nháy hình ảnh (*flickering*).
+
+### 6.5.3. Phân bổ chân và cấu hình STM32CubeMX
+
+| Tín hiệu OLED | Chân STM32 (`SPI1` chuẩn Lab 08) | Phương án `SPI2` (Tích hợp Capstone F4VE) | Chức năng & Cấu hình |
+| :---: | :---: | :---: | :--- |
+| `SCK` (`D0`) | `PA5` (`SPI1_SCK`, AF5) | `PB13` (`SPI2_SCK`, AF5) | Xung nhịp đồng bộ SPI Mode 0 (`CPOL=0, CPHA=0`) |
+| `MOSI` (`D1`) | `PA7` (`SPI1_MOSI`, AF5) | `PB15` (`SPI2_MOSI`, AF5) | Dữ liệu từ STM32 truyền sang SSD1306 (MSB First) |
+| `/CS` | `PB0` (`GPIO_Output`) | `PB12` (`GPIO_Output`) | Chọn chip tích cực mức thấp (`0` = Chọn, `1` = Nhả) |
+| `D/C` | `PB1` (`GPIO_Output`) | `PB14` (`GPIO_Output`) | Chọn chế độ (`0` = Lệnh điều khiển, `1` = Dữ liệu ảnh) |
+| `RES` | `PC5` hoặc `PB2` (tùy chọn) | `PC5` (`GPIO_Output`) | Xung Reset cứng tích cực mức thấp khi khởi động |
+| `VCC` / `GND` | `3V3` / `GND` | `3V3` / `GND` | Nguồn nuôi logic 3.3 V |
+
+> [!IMPORTANT]
+> **Lưu ý bố trí phần cứng đặc thù trên kit STM32 F4VE (Black Board):** Như đã phân tích tại **Bảng 1.5 (Chương 1)**, chân `PA7` nối sẵn LED `D3`, chân `PB0` nối cứng chân `/CS` của IC Flash `W25Q16JV` hàn trên bo và chân `PB2` là jumper `BOOT1`. Khi thực hành độc lập theo sơ đồ `SPI1` (Lab 08), không bật Flash ngoài cùng lúc và thay chân `RES` bằng `PC5`. Khi tích hợp đồ án cuối kỳ Smart Home 12 chương trên kit F4VE, bắt buộc dùng cụm **`SPI2` (`PB12`–`PB15`)** để bảo toàn tuyệt đối các linh kiện hàn sẵn trên bo.
+
+### 6.5.4. Hiện thực hóa Driver OLED SSD1306 & Biểu đồ nhiệt độ DS18B20 thời gian thực (Examples 6.4 & 6.5)
+
+**Cơ sở lý thuyết & ý tưởng thuật toán:** Mã nguồn gồm ba lớp hàm rõ ràng: (1) lớp truyền SPI cấp thấp tách biệt lệnh (`DC = 0`) và khung ảnh (`DC = 1`), kèm chuỗi khởi tạo kích hoạt bộ bơm điện áp nội *Charge Pump* (`0x8D`, `0x14`) và chế độ địa chỉ ngang *Horizontal Addressing Mode* (`0x20`, `0x00`) để đẩy trọn 1024 byte không cần đổi trang thủ công; (2) lớp đồ họa nguyên thuần số nguyên gồm `SSD1306_DrawPixel()` và thuật toán **Bresenham** `SSD1306_DrawLine()` tránh hoàn toàn phép chia dấu chấm động; (3) lớp ứng dụng duy trì mảng trượt 128 mẫu nhiệt độ đọc từ `DS18B20_ReadTemperature()`, ánh xạ tuyến tính dải `20 °C – 50 °C` sang trục tung `y ∈ [60, 12]` để hiển thị biểu đồ thời gian thực cuộn ngang trên OLED.
+
+```c
+#include "main.h"
+#include <string.h>
+#include <stdlib.h>
+
+extern SPI_HandleTypeDef hspi1;   /* Đổi thành hspi2 khi tích hợp trên kit F4VE */
+
+#define OLED_CS_PORT    GPIOB
+#define OLED_CS_PIN     GPIO_PIN_0
+#define OLED_DC_PORT    GPIOB
+#define OLED_DC_PIN     GPIO_PIN_1
+
+#define OLED_WIDTH      128
+#define OLED_HEIGHT     64
+#define OLED_BUF_SIZE   (OLED_WIDTH * OLED_HEIGHT / 8)
+
+static uint8_t frameBuffer[OLED_BUF_SIZE];
+static uint8_t tempHistory[OLED_WIDTH];   /* Lưu 128 điểm nhiệt độ đã quy đổi tọa độ Y */
+
+/* 1. Lớp giao tiếp SPI cấp thấp: Gửi 1 byte lệnh (DC = 0) */
+static void SSD1306_WriteCmd(uint8_t cmd)
+{
+    HAL_GPIO_WritePin(OLED_DC_PORT, OLED_DC_PIN, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(OLED_CS_PORT, OLED_CS_PIN, GPIO_PIN_RESET);
+    HAL_SPI_Transmit(&hspi1, &cmd, 1, 10);
+    HAL_GPIO_WritePin(OLED_CS_PORT, OLED_CS_PIN, GPIO_PIN_SET);
+}
+
+/* 2. Khởi tạo bộ điều khiển SSD1306 ở chế độ Horizontal Addressing + Charge Pump */
+void SSD1306_Init(void)
+{
+    static const uint8_t initSeq[] = {
+        0xAE,       /* Display OFF */
+        0x20, 0x00, /* Memory Addressing Mode: Horizontal (0x00) */
+        0xA8, 0x3F, /* Multiplex Ratio: 64 dòng (0..63) */
+        0xD3, 0x00, /* Display Offset: 0 */
+        0x40,       /* Start Line: 0 */
+        0xA1,       /* Segment Re-map: cột 127 ánh xạ SEG0 */
+        0xC8,       /* COM Output Scan Direction: từ trên xuống dưới */
+        0xDA, 0x12, /* COM Pins hardware config cho màn 128x64 */
+        0x81, 0xCF, /* Độ tương phản (Contrast) */
+        0x8D, 0x14, /* Bật Charge Pump nội (bắt buộc để OLED phát sáng) */
+        0xA4,       /* Hiển thị theo nội dung GDDRAM */
+        0xA6,       /* Chế độ bình thường (1 = Sáng, 0 = Tắt) */
+        0xAF        /* Display ON */
+    };
+
+    HAL_Delay(50);
+    for (uint8_t i = 0; i < sizeof(initSeq); i++)
+    {
+        SSD1306_WriteCmd(initSeq[i]);
+    }
+    memset(frameBuffer, 0x00, OLED_BUF_SIZE);
+    memset(tempHistory, 56, sizeof(tempHistory));
+}
+
+/* 3. Đẩy toàn bộ 1024 byte Frame Buffer ra GDDRAM qua SPI (DC = 1) */
+void SSD1306_UpdateScreen(void)
+{
+    SSD1306_WriteCmd(0x21); SSD1306_WriteCmd(0); SSD1306_WriteCmd(127); /* Cột 0..127 */
+    SSD1306_WriteCmd(0x22); SSD1306_WriteCmd(0); SSD1306_WriteCmd(7);   /* Trang 0..7 */
+
+    HAL_GPIO_WritePin(OLED_DC_PORT, OLED_DC_PIN, GPIO_PIN_SET);
+    HAL_GPIO_WritePin(OLED_CS_PORT, OLED_CS_PIN, GPIO_PIN_RESET);
+    HAL_SPI_Transmit(&hspi1, frameBuffer, OLED_BUF_SIZE, 50);
+    HAL_GPIO_WritePin(OLED_CS_PORT, OLED_CS_PIN, GPIO_PIN_SET);
+}
+
+/* 4. Lớp đồ họa nền tảng: Vẽ điểm và vẽ đoạn thẳng Bresenham (Example 6.4) */
+void SSD1306_Clear(void)
+{
+    memset(frameBuffer, 0x00, OLED_BUF_SIZE);
+}
+
+void SSD1306_DrawPixel(uint8_t x, uint8_t y, uint8_t color)
+{
+    if (x >= OLED_WIDTH || y >= OLED_HEIGHT) return;
+    uint16_t idx = x + (uint16_t)(y / 8) * OLED_WIDTH;
+    if (color) frameBuffer[idx] |=  (1U << (y % 8));
+    else       frameBuffer[idx] &= ~(1U << (y % 8));
+}
+
+void SSD1306_DrawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1)
+{
+    int16_t dx = abs(x1 - x0), sx = (x0 < x1) ? 1 : -1;
+    int16_t dy = -abs(y1 - y0), sy = (y0 < y1) ? 1 : -1;
+    int16_t err = dx + dy;
+
+    while (1)
+    {
+        SSD1306_DrawPixel((uint8_t)x0, (uint8_t)y0, 1);
+        if (x0 == x1 && y0 == y1) break;
+        int16_t e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x0 += sx; }
+        if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+}
+
+/* 5. Vẽ biểu đồ nhiệt độ DS18B20 cuộn ngang thời gian thực (Example 6.5) */
+void OLED_PlotTemperature(float tempC)
+{
+    /* Kẹp giá trị trong dải hiển thị 20.0°C .. 50.0°C */
+    if (tempC < 20.0f) tempC = 20.0f;
+    if (tempC > 50.0f) tempC = 50.0f;
+
+    /* Quy đổi tuyến tính: 20°C -> y = 60 (đáy), 50°C -> y = 12 (đỉnh) */
+    uint8_t yNew = (uint8_t)(60.0f - ((tempC - 20.0f) / 30.0f) * 48.0f);
+
+    /* Dịch trái mảng lịch sử 1 cột và nạp điểm mới vào cột cuối (x = 127) */
+    memmove(&tempHistory[0], &tempHistory[1], OLED_WIDTH - 1);
+    tempHistory[OLED_WIDTH - 1] = yNew;
+
+    SSD1306_Clear();
+
+    /* Vẽ khung trục tọa độ chuẩn (trục hoành y=61, trục tung x=0) */
+    SSD1306_DrawLine(0, 10, 0, 61);
+    SSD1306_DrawLine(0, 61, 127, 61);
+
+    /* Nối đường đồ thị mượt giữa các mẫu nhiệt độ liên tiếp */
+    for (uint8_t x = 1; x < OLED_WIDTH - 1; x++)
+    {
+        SSD1306_DrawLine(x, tempHistory[x], x + 1, tempHistory[x + 1]);
+    }
+
+    SSD1306_UpdateScreen();
+}
+```
 
 ---
 
@@ -227,8 +408,17 @@ float DS18B20_ReadTemperature(void)
 | :--- | :---: | :---: | :---: | :---: |
 | **Số dây tín hiệu** | **6 dây** (RS, EN, D<sub>4</sub>..D<sub>7</sub>) | **DUY NHẤT 1 DÂY (DQ)** | 2 dây (SCL, SDA) | 4 dây (SCK, MOSI, MISO, CS) |
 | **Cấu trúc tầng ra** | Push-Pull | **Open-Drain + Trở 4.7 kΩ** | **Open-Drain + Trở 2.2 – 4.7 kΩ** | Push-Pull |
-| **Đồng bộ xung Clock**| Đồng bộ qua chân EN | Dị bộ theo khe thời gian µ s | Đồng bộ qua chân SCL | Đồng bộ qua chân SCK |
+| **Đồng bộ xung Clock**| Đồng bộ qua chân EN | Dị bộ theo khe thời gian µs | Đồng bộ qua chân SCL | Đồng bộ qua chân SCK |
 | **Tốc độ truyền** | Trung bình (≈ 500 kbps) | Chậm (16.3 kbps) | Trung bình (100 – 400 kbps) | **Cực nhanh (Lên tới 42 Mbps)** |
 | **Khoảng cách truyền**| Cực ngắn (< 15 cm) | **Khá xa (> 50 mét)** | Ngắn (< 30 cm) | Ngắn (< 20 cm) |
 | **Khả năng ghép nối** | 1 màn hình duy nhất | **Hàng chục cảm biến (ROM 64-bit)** | **Tới 127 vi mạch (Địa chỉ 7-bit)** | Nhiều Slave (Tốn chân CS riêng) |
 | **Ứng dụng tiêu biểu**| Màn hình LCD cổ điển | **Cảm biến nhiệt độ công nghiệp DS18B20, iButton** | **RTC DS3231, LCD I2C, Cảm biến IMU** | **Màn hình OLED, Thẻ nhớ SD, Flash W25Q** |
+
+---
+
+## 6.7. CÂU HỎI ÔN TẬP VÀ BÀI TẬP THIẾT KẾ CHƯƠNG 6
+
+1. **Câu hỏi 1 (So sánh tầng vật lý):** *Tại sao cả hai bus I<sup>2</sup>C và 1-Wire đều bắt buộc cấu hình chân GPIO ở chế độ cực máng hở (`Open-Drain`) kết hợp điện trở kéo lên ngoài, trong khi bus SPI lại sử dụng chế độ đẩy–kéo (`Push-Pull`)?*
+2. **Câu hỏi 2 (Định thời 1-Wire & DWT):** *Giải thích tại sao không thể dùng hàm `HAL_Delay()` để lập trình giao tiếp với cảm biến DS18B20, và chứng minh độ phân giải thời gian của bộ đếm `DWT->CYCCNT` khi STM32F407 chạy tại 168 MHz.*
+3. **Câu hỏi 3 (Băng thông & Bộ đệm OLED):** *Tính thời gian truyền 1 khung hình màn hình OLED 128×64 (1024 byte) khi truyền qua bus I<sup>2</sup>C Standard Mode (100 kHz, mỗi byte tốn 9 xung clock gồm bit ACK) so với bus SPI1 (10.5 MHz). Từ đó giải thích vì sao đồ thị thời gian thực nên ưu tiên dùng SPI.*
+4. **Bài tập thiết kế:** *Mở rộng hàm `OLED_PlotTemperature()` trong Mục 6.5.4 để vẽ thêm đường nét đứt ngang tại ngưỡng cảnh báo quá nhiệt 38 °C trên đồ thị, đồng thời tự động chuyển màn hình OLED sang chế độ đảo màu (`SSD1306_WriteCmd(0xA7)`) khi nhiệt độ DS18B20 vượt ngưỡng.*
