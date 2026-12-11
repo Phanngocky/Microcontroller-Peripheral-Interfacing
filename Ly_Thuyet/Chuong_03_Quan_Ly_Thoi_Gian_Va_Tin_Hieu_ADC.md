@@ -224,7 +224,81 @@ Kết quả thu được là **512 ms** (bằng đúng 256 ms trước điểm t
 
 ---
 
-### 3.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
+### 3.4.2. Xây Dựng Từng Khối Chức Năng Độc Lập (Từ Đo Lường Đến Định Thời Không Chặn)
+
+Để người học nắm chắc từng bước chuyển đổi từ tín hiệu tương tự sang điều khiển thời gian thực, chương trình Chương 3 được phân rã thành **4 đoạn mã ngắn chuyên biệt** trước khi tổng hợp ở Mục `3.4.3`:
+
+| Bước | Tên hàm / Khối chức năng | Công năng riêng trong hệ thống Smart Home | Cơ sở lý thuyết áp dụng |
+| :---: | :--- | :--- | :--- |
+| **Bước 1** | `ADC_ReadTempLM35()` (Ex 3.1) | Đọc 1 kênh SAR ADC 12-bit và quy đổi sang nhiệt độ phòng (°C). | Lượng tử hóa 12-bit (`3.3 V / 4095`), hệ số LM35 `10 mV/°C`. |
+| **Bước 2** | `Filter_MovingAvg8()` (Ex 3.2) | Lọc mượt 8 mẫu ADC liên tiếp chống nhiễu gai điện từ. | Bộ lọc FIR trung bình trượt dùng phép dịch bit `>> 3`. |
+| **Bước 3** | `Timer_NonBlockingBlink()` (Ex 3.3) | Tạo nhịp nhấp nháy LED cảnh báo mà không làm đứng vòng lặp chính. | Phép trừ không dấu `uint32_t` trên bộ đếm `HAL_GetTick()`. |
+| **Bước 4** | `Buzzer_UpdateDynamicPeriod()` (Ex 3.4) | Biến thiên tốc độ hú còi tỷ lệ với mức độ nguy hiểm đo được. | Ánh xạ tuyến tính giá trị cảm biến sang chu kỳ định thời. |
+| **Tổng hợp** | Chương trình tích hợp (Ex 3.5) | Kết hợp đo đa kênh ADC, lọc số và điều khiển còi/LED không chặn. | Kiến trúc đa tác vụ hợp tác trên 1 lõi Cortex-M4. |
+
+#### Bước 1 (Chức năng đo cảm biến — Ex 3.1): Đọc 1 kênh ADC và tính nhiệt độ LM35
+
+- **Công năng trong hệ thống:** Chuyển điện áp tương tự từ cảm biến nhiệt độ `LM35` (`PC1`) thành giá trị độ C phục vụ so sánh ngưỡng cảnh báo quá nhiệt.
+
+```c
+float ADC_ReadTempLM35(uint16_t adcRaw)
+{
+    /* V_in = (adcRaw / 4095.0f) * 3.3V; LM35 = 10 mV/degC -> T = V_in * 100 */
+    return ((float)adcRaw * 330.0f) / 4095.0f;
+}
+```
+
+#### Bước 2 (Chức năng lọc nhiễu số — Ex 3.2): Bộ lọc trung bình trượt cửa sổ 8 mẫu
+
+- **Công năng trong hệ thống:** Loại bỏ các xung nhiễu tức thời trên dây cảm biến Analog để hệ thống không báo cháy giả khi động cơ hay công tắc gần đó đóng ngắt.
+
+```c
+uint16_t Filter_MovingAvg8(uint16_t newSample)
+{
+    static uint16_t buf[8] = {0};
+    static uint32_t sum = 0;
+    static uint8_t  idx = 0;
+
+    sum -= buf[idx];          /* Trừ mẫu cũ nhất khỏi tổng chạy */
+    buf[idx] = newSample;     /* Ghi đè mẫu mới vào vị trí vòng */
+    sum += newSample;
+    idx = (idx + 1U) & 0x07U; /* Quay vòng 0..7 không cần phép chia % */
+
+    return (uint16_t)(sum >> 3); /* Chia 8 bằng dịch phải 3 bit */
+}
+```
+
+#### Bước 3 (Chức năng định thời — Ex 3.3): Nhấp nháy đèn báo động không chặn
+
+- **Công năng trong hệ thống:** Duy trì nhịp chớp đèn báo trạng thái hoàn toàn độc lập với tốc độ đọc cảm biến và UART, loại bỏ triệt để hàm chặn `HAL_Delay()`.
+
+```c
+void Timer_NonBlockingBlink(uint32_t periodMs)
+{
+    static uint32_t lastTick = 0;
+    if ((uint32_t)(HAL_GetTick() - lastTick) >= periodMs)
+    {
+        lastTick = HAL_GetTick();
+        HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_6); /* Đảo trạng thái LED D1 */
+    }
+}
+```
+
+#### Bước 4 (Chức năng cảnh báo thích ứng — Ex 3.4): Điều biến chu kỳ còi theo mức nguy hiểm
+
+- **Công năng trong hệ thống:** Tự động rút ngắn chu kỳ kêu còi Buzzer khi nồng độ khí gas hoặc nhiệt độ càng vượt xa ngưỡng an toàn, giúp người dùng phân biệt mức độ khẩn cấp qua âm thanh.
+
+```c
+uint32_t Buzzer_ComputePeriodMs(float tempC)
+{
+    if (tempC >= 60.0f) return 100U;  /* Nguy cấp cực đại: hú rất nhanh (5 Hz) */
+    if (tempC >= 45.0f) return 250U;  /* Cảnh báo cao: nhịp trung bình (2 Hz) */
+    if (tempC >= 35.0f) return 500U;  /* Cảnh báo sớm: nhịp chậm (1 Hz) */
+    return 0U;                        /* An toàn: tắt còi */
+}
+```
+
+### 3.4.3. Tổng Hợp Mã Nguồn Hoàn Chỉnh Của Chương (Examples 3.1 – 3.5)
 
 #### 1. Hàm Đọc Kênh ADC Độc Lập & Bộ Lọc Số Trung Bình Trượt
 

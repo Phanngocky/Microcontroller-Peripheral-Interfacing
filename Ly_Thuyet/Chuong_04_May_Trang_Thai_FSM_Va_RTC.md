@@ -192,6 +192,65 @@ Nạp `CALP = 0, CALM = 16` vào `RTC_CALR` sẽ đưa sai số đồng hồ v�
 
 ## 4.4. HIỆN THỰC HÓA CHI TIẾT CÁC VÍ DỤ TỪ EXAMPLE 4.1 ĐẾN 4.4 TRÊN STM32F407
 
+### 4.4.0. Tiến Trình Xây Dựng Từng Khối Chức Năng Trước Khi Tổng Hợp FSM
+
+Trước khi ghép vào máy trạng thái an ninh hoàn chỉnh, ta tách hệ thống Chương 4 thành **3 đoạn mã ngắn độc lập**, mỗi đoạn đảm nhiệm đúng một vai trò rõ ràng:
+
+| Bước | Tên hàm / Khối chức năng | Công năng riêng trong hệ thống Smart Home | Cơ sở lý thuyết áp dụng |
+| :---: | :--- | :--- | :--- |
+| **Bước 1** | `Keypad_ScanRaw()` (Ex 4.1) | Quét 4 hàng × 4 cột trả về ký tự phím đang đóng tiếp điểm. | Quét ma trận tích cực mức thấp, tiết kiệm 8/16 chân GPIO. |
+| **Bước 2** | `Keypad_GetDebounced()` (Ex 4.2) | Lọc rung tiếp điểm 20 ms và bắt sườn nhấn 1 lần duy nhất. | Máy trạng thái chống rung không chặn bằng `HAL_GetTick()`. |
+| **Bước 3** | `RTC_GetTimestampStr()` (Ex 4.3) | Đọc giờ–phút–giây thực từ bộ đếm RTC phần cứng (`LSE`). | Đọc cặp `GetTime` + `GetDate` mở khóa *Shadow Registers*. |
+| **Tổng hợp** | `SmartHome_FSM_Update()` (Ex 4.4) | Phối hợp bàn phím, cảm biến và dấu thời gian RTC trong FSM 4 trạng thái. | Mô hình FSM Moore/Mealy tất định theo Bảng 4.2. |
+
+#### Bước 1 (Chức năng quét phần cứng — Ex 4.1): Quét thô tọa độ bàn phím ma trận 4×4
+
+- **Công năng trong hệ thống:** Xác định tức thời phím nào trong 16 phím (`0–9`, `A–D`, `*`, `#`) đang được nối xuống mass tại một thời điểm lấy mẫu.
+
+```c
+static const char KEY_MAP[4][4] = {
+    {'1','2','3','A'}, {'4','5','6','B'},
+    {'7','8','9','C'}, {'*','0','#','D'}
+};
+static const uint16_t ROW_PINS[4] = {GPIO_PIN_7, GPIO_PIN_8, GPIO_PIN_9, GPIO_PIN_10};
+static const uint16_t COL_PINS[4] = {GPIO_PIN_11, GPIO_PIN_12, GPIO_PIN_13, GPIO_PIN_14};
+
+char Keypad_ScanRaw(void)
+{
+    for (uint8_t r = 0; r < 4; r++)
+    {
+        /* Kéo toàn bộ 4 hàng lên 1, sau đó chỉ kéo riêng hàng r xuống 0 */
+        HAL_GPIO_WritePin(GPIOE, GPIO_PIN_7|GPIO_PIN_8|GPIO_PIN_9|GPIO_PIN_10, GPIO_PIN_SET);
+        HAL_GPIO_WritePin(GPIOE, ROW_PINS[r], GPIO_PIN_RESET);
+
+        for (uint8_t c = 0; c < 4; c++)
+        {
+            if (HAL_GPIO_ReadPin(GPIOE, COL_PINS[c]) == GPIO_PIN_RESET)
+                return KEY_MAP[r][c];
+        }
+    }
+    return 0; /* Không có phím nào được nhấn */
+}
+```
+
+#### Bước 2 (Chức năng đồng hồ thời gian thực — Ex 4.3): Đọc dấu thời gian chuẩn từ khối RTC
+
+- **Công năng trong hệ thống:** Tạo chuỗi mốc thời gian `HH:MM:SS` gắn kèm vào mọi bản tin báo cháy, nhập sai PIN hoặc mở khóa cửa để lưu nhật ký hậu kiểm.
+
+```c
+void RTC_GetTimestampStr(RTC_HandleTypeDef *hrtc, char *outBuf, size_t bufSize)
+{
+    RTC_TimeTypeDef sTime = {0};
+    RTC_DateTypeDef sDate = {0};
+
+    HAL_RTC_GetTime(hrtc, &sTime, RTC_FORMAT_BIN);
+    /* Bắt buộc gọi GetDate ngay sau GetTime để mở khóa bộ đệm bóng RTC_DR */
+    HAL_RTC_GetDate(hrtc, &sDate, RTC_FORMAT_BIN);
+
+    snprintf(outBuf, bufSize, "%02u:%02u:%02u", sTime.Hours, sTime.Minutes, sTime.Seconds);
+}
+```
+
 ### 4.4.1. Mã Nguồn Quét Bàn Phím Ma Trận & Chống Rung Không Chặn
 
 **Cơ sở lý thuyết & thuật toán:** Hàm quét thực hiện tuần tự 4 bước: đưa toàn bộ 4 hàng (`PE7`–`PE10`) lên mức `1`, lần lượt kéo từng hàng `r` xuống mức `0`, đọc 4 chân cột (`PE11`–`PE14`, bật `Pull-Up` nội) để phát hiện cột `c` bị kéo xuống `0`, sau đó tra bảng ánh xạ `keyMap[r][c]`. Cơ chế chống rung không chặn dùng máy trạng thái nhỏ kèm bộ đếm trễ 20 ms (`HAL_GetTick()`) để lọc bỏ hoàn toàn xung dội cơ khí (*Contact Bouncing*) và chống lặp phím khi người dùng giữ tay.

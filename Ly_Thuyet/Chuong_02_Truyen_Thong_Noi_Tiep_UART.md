@@ -220,7 +220,68 @@ int _write(int file, char *ptr, int len)
 
 ---
 
-### 2.4.2. Mã Nguồn Hoàn Chỉnh Vận Hành Cổng Console PC
+### 2.4.2. Xây Dựng Từng Khối Chức Năng Độc Lập (Từ Cơ Sở Đến Mở Rộng)
+
+Thay vì viết gộp toàn bộ chương trình truyền thông trong một khối dài, ta tách bài toán giao tiếp PC Console thành **3 khối mã ngắn độc lập**, mỗi khối đảm nhận một công năng riêng biệt trong hệ thống Smart Home trước khi tổng hợp ở Mục `2.4.3`:
+
+| Bước | Tên hàm / Khối chức năng | Công năng riêng trong hệ thống Smart Home | Cơ sở lý thuyết áp dụng |
+| :---: | :--- | :--- | :--- |
+| **Bước 1** | `PC_ReportAlarmStatus()` (Ex 2.1) | Xuất bản tin trạng thái cảm biến 1 chiều lên màn hình Serial Terminal. | Khung truyền 8N1, tái định tuyến `printf()` qua `_write()`. |
+| **Bước 2** | `PC_ReadCharNonBlocking()` (Ex 2.2) | Đọc 1 ký tự lệnh từ PC mà **không treo CPU** khi người dùng chưa gõ phím. | Thăm dò cờ `RXNE` / `timeout` ngắn tránh chặn vòng giám sát an ninh. |
+| **Bước 3** | `PC_ExecuteCommand()` (Ex 2.3–2.4) | Giải mã lệnh đơn ký tự (`1`, `2`, `S`, `R`) để tra cứu hoặc tắt báo động từ xa. | Bộ phân tích lệnh *Command Parser* dùng `switch-case`. |
+| **Tổng hợp** | `main()` hoàn chỉnh (Ex 2.5) | Hợp nhất 3 khối trên với vòng giám sát Gas/Nhiệt thành hệ thống Console hoàn chỉnh. | Siêu vòng lặp hợp tác (*Cooperative Super-Loop*). |
+
+#### Bước 1 (Chức năng cơ sở — Ex 2.1): Xuất bản tin trạng thái 1 chiều lên PC
+
+- **Công năng trong hệ thống:** Tự động gửi thông điệp cảnh báo kèm trạng thái các cảm biến lên máy tính mỗi khi trạng thái an ninh thay đổi, giúp người vận hành giám sát từ xa.
+
+```c
+void PC_ReportAlarmStatus(uint8_t gasState, uint8_t tempState, uint8_t alarmActive)
+{
+    printf("[SMART HOME] Gas=%u | OverTemp=%u | Alarm=%s\r\n",
+           gasState, tempState, alarmActive ? "ACTIVE!" : "SAFE");
+}
+```
+
+#### Bước 2 (Chức năng thu lệnh — Ex 2.2): Đọc ký tự UART không chặn
+
+- **Công năng trong hệ thống:** Kiểm tra nhanh thanh ghi nhận `USART_DR` xem máy tính có gửi ký tự điều khiển mới hay không; nếu chưa có, hàm trả về `0` ngay lập tức để CPU quay lại giám sát cảm biến cháy nổ.
+
+```c
+char PC_ReadCharNonBlocking(void)
+{
+    uint8_t rxChar = 0;
+    /* Chỉ chờ tối đa 2 ms; không treo vòng lặp chính khi không có lệnh */
+    if (HAL_UART_Receive(&huart2, &rxChar, 1, 2) == HAL_OK)
+    {
+        return (char)rxChar;
+    }
+    return 0;
+}
+```
+
+#### Bước 3 (Chức năng xử lý lệnh — Ex 2.3 & 2.4): Bộ phân tích lệnh từ xa (Command Parser)
+
+- **Công năng trong hệ thống:** Ánh xạ từng phím người vận hành gõ trên Terminal sang một dịch vụ cụ thể: hỏi riêng cảm biến Gas (`'1'`), hỏi cảm biến Nhiệt (`'2'`), xem tổng hợp (`'S'`) hoặc ra lệnh xóa chốt báo động (`'R'`).
+
+```c
+void PC_ExecuteCommand(char cmd, uint8_t gas, uint8_t overTemp, uint8_t *alarmLatch)
+{
+    switch (cmd)
+    {
+        case '1': printf("-> Cam bien Khi Gas: %s\r\n", gas ? "NGUY HIEM" : "An toan"); break;
+        case '2': printf("-> Cam bien Qua nhiet: %s\r\n", overTemp ? "NGUY HIEM" : "An toan"); break;
+        case 's': case 'S': PC_ReportAlarmStatus(gas, overTemp, *alarmLatch); break;
+        case 'r': case 'R':
+            *alarmLatch = 0;
+            printf("-> Da xoa chot bao dong tu PC Console!\r\n");
+            break;
+        default: break;
+    }
+}
+```
+
+### 2.4.3. Tổng Hợp Mã Nguồn Hoàn Chỉnh Vận Hành Cổng Console PC (Examples 2.1 – 2.5)
 
 #### 1. Hàm Phục Vụ Truyền Thông UART Không Chặn (Example 2.1 & 2.2)
 

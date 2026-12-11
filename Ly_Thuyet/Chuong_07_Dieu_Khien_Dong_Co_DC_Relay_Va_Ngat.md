@@ -209,7 +209,68 @@ Sau khoảng `5τ ≈ 8.6 ms`, toàn bộ năng lượng cuộn cảm tiêu tán
 
 ---
 
-### 7.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
+### 7.4.2. Xây Dựng Từng Khối Chức Năng Độc Lập (Từ Đảo Chiều Cơ Bản Đến Ngắt Khẩn Cấp)
+
+Để tránh trộn lẫn điều khiển phần cứng Relay với logic ngắt ưu tiên, ta phân tách Chương 7 thành **3 đoạn mã ngắn độc lập theo công năng** trước khi tổng hợp ở Mục `7.4.3`:
+
+| Bước | Tên hàm / Khối chức năng | Công năng riêng trong hệ thống Smart Home | Cơ sở lý thuyết áp dụng |
+| :---: | :--- | :--- | :--- |
+| **Bước 1** | `Motor_SetDirection()` (Ex 7.1) | Đóng/ngắt cặp Relay SPDT để dừng, quay thuận (Mở cổng) hoặc quay nghịch (Đóng cổng). | Cầu 2-Relay chống ngắn mạch nguồn (NC chung GND, NO chung +12 V). |
+| **Bước 2** | `Motor_ReverseSafe()` (Ex 7.2) | Chèn thời gian chết (*Dead-time*) khi đổi chiều quay để bảo vệ tiếp điểm Relay. | Triệt tiêu năng lượng cảm kháng và quán tính cơ học động cơ DC. |
+| **Bước 3** | `Safety_EmergencyCutISR()` (Ex 7.3) | Cắt ngay cả hai Relay trong trình phục vụ ngắt ngoài khi phát hiện vật cản/nút khẩn cấp. | Ngắt ưu tiên cao nhất `NVIC Priority 0` & biến cờ `volatile`. |
+| **Tổng hợp** | FSM Cổng tự động hoàn chỉnh (Ex 7.4) | Ghép 3 khối chức năng cùng công tắc hành trình vào máy trạng thái không chặn. | Kiến trúc hướng sự kiện (*Event-Driven FSM*). |
+
+#### Bước 1 (Chức năng cơ sở — Ex 7.1): Điều khiển chiều quay động cơ DC bằng 2 Relay
+
+- **Công năng trong hệ thống:** Cung cấp lớp trừu tượng điều khiển chiều quay cổng (`STOP`, `OPEN`, `CLOSE`) chỉ thông qua hai chân `PD5` và `PD6`, đảm bảo hai Relay không bao giờ cùng đóng khi dừng.
+
+```c
+typedef enum { MOTOR_STOP = 0, MOTOR_OPEN, MOTOR_CLOSE } MotorDir_t;
+
+void Motor_SetDirection(MotorDir_t dir)
+{
+    if (dir == MOTOR_OPEN) {
+        HAL_GPIO_WritePin(GPIOD, GPIO_PIN_5, GPIO_PIN_SET);   /* Relay 1 ON */
+        HAL_GPIO_WritePin(GPIOD, GPIO_PIN_6, GPIO_PIN_RESET); /* Relay 2 OFF */
+    } else if (dir == MOTOR_CLOSE) {
+        HAL_GPIO_WritePin(GPIOD, GPIO_PIN_5, GPIO_PIN_RESET); /* Relay 1 OFF */
+        HAL_GPIO_WritePin(GPIOD, GPIO_PIN_6, GPIO_PIN_SET);   /* Relay 2 ON */
+    } else {
+        HAL_GPIO_WritePin(GPIOD, GPIO_PIN_5 | GPIO_PIN_6, GPIO_PIN_RESET); /* Phanh hãm */
+    }
+}
+```
+
+#### Bước 2 (Chức năng bảo vệ cơ điện — Ex 7.2): Chèn thời gian chết (Dead-time) không chặn
+
+- **Công năng trong hệ thống:** Ngăn hiện tượng đánh lửa hồ quang làm dính tiếp điểm Relay khi người dùng bất ngờ bấm đảo chiều cổng lúc động cơ đang quay tốc độ cao.
+
+```c
+uint8_t Motor_IsDeadTimeElapsed(uint32_t stopTimestampMs, uint32_t deadTimeMs)
+{
+    return ((uint32_t)(HAL_GetTick() - stopTimestampMs) >= deadTimeMs) ? 1U : 0U;
+}
+```
+
+#### Bước 3 (Chức năng an toàn tức thời — Ex 7.3): Cắt nguồn khẩn cấp trong ngắt ngoài EXTI
+
+- **Công năng trong hệ thống:** Dừng tức thì động cơ cổng trong vòng dưới 1 µs ngay khi cảm biến vật cản (`PD3`) hoặc nút dừng khẩn cấp (`PD4`) kích hoạt mà không phải chờ vòng lặp chính.
+
+```c
+static volatile uint8_t g_emergencyStopFlag = 0;
+
+void Safety_HandleEmergencyExti(uint16_t gpioPin)
+{
+    if (gpioPin == GPIO_PIN_4)
+    {
+        /* Cắt nguồn ngay tại ISR mức ưu tiên 0, sau đó bàn giao cờ cho main() */
+        HAL_GPIO_WritePin(GPIOD, GPIO_PIN_5 | GPIO_PIN_6, GPIO_PIN_RESET);
+        g_emergencyStopFlag = 1U;
+    }
+}
+```
+
+### 7.4.3. Tổng Hợp Mã Nguồn Hoàn Chỉnh Của Chương (Examples 7.1 – 7.4)
 
 #### 1. Khai báo Biến Chia Sẻ Ngắt và Định Nghĩa Máy Trạng Thái FSM
 

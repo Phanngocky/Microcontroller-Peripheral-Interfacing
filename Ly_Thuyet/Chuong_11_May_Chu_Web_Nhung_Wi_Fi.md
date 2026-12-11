@@ -183,7 +183,88 @@ Connection: close\r\n
 
 ---
 
-### 11.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
+### 11.4.2. Xây Dựng Từng Khối Chức Năng Máy Chủ Web Nhúng (Từ Lệnh AT Đến Phục Vụ HTTP)
+
+Để làm chủ giao tiếp phức tạp giữa STM32 và Wi-Fi `ESP8266`, mã nguồn Chương 11 được chia thành **4 đoạn chức năng ngắn tiến hóa tuần tự** trước khi tổng hợp hoàn chỉnh ở Mục `11.4.3`:
+
+| Bước | Tên hàm / Khối chức năng | Công năng riêng trong hệ thống Smart Home | Cơ sở lý thuyết áp dụng |
+| :---: | :--- | :--- | :--- |
+| **Bước 1** | `ESP_WaitToken()` (Ex 11.1) | Gửi 1 lệnh AT và chờ chuỗi xác nhận (`"OK"` / `">"`) có giới hạn `timeout`. | Giao tiếp bất đồng bộ chống treo khi mất kết nối Wi-Fi. |
+| **Bước 2** | `ESP_ParseLinkId()` (Ex 11.2) | Bóc tách số hiệu kết nối `link_id` (`0..4`) từ gói `+IPD,<id>,<len>:...`. | Quản lý đa kết nối TCP (`AT+CIPMUX=1`) trên 5 socket. |
+| **Bước 3** | `HTTP_RouteRequest()` (Ex 11.3) | Định tuyến yêu cầu `GET /led_on`, `GET /led_off` sang tác động phần cứng GPIO. | Giải phẫu dòng *Request Line* của giao thức HTTP/1.1. |
+| **Bước 4** | `HTTP_BuildResponse()` (Ex 11.4) | Ghép Header chuẩn (`Content-Length`, `Connection: close`) với thân HTML động. | Đóng gói đúng số byte cho `AT+CIPSEND` & chống cạn socket. |
+| **Tổng hợp** | Mã nguồn Web Server hoàn chỉnh | Phục vụ trang Dashboard giám sát & điều khiển Smart Home qua trình duyệt. | Mô hình Client–Server TCP/IP cổng 80. |
+
+#### Bước 1 (Chức năng giao tiếp AT cơ sở — Ex 11.1): Gửi lệnh AT và chờ phản hồi an toàn
+
+- **Công năng trong hệ thống:** Nền tảng mọi thao tác cấu hình ESP8266, đảm bảo STM32 biết chính xác module đã thực thi thành công hay gặp lỗi để tự động thử lại.
+
+```c
+uint8_t ESP_SendCommand(UART_HandleTypeDef *huart, const char *cmd,
+                        const char *rxBuf, const char *expect, uint32_t timeoutMs)
+{
+    uint32_t t0 = HAL_GetTick();
+    HAL_UART_Transmit(huart, (uint8_t *)cmd, (uint16_t)strlen(cmd), 100);
+    while ((uint32_t)(HAL_GetTick() - t0) < timeoutMs)
+    {
+        if (strstr(rxBuf, expect) != NULL) return 1U; /* Đã nhận đúng phản hồi */
+    }
+    return 0U; /* Quá thời gian chờ (Timeout) */
+}
+```
+
+#### Bước 2 (Chức năng bóc tách Socket — Ex 11.2): Trích xuất `link_id` từ gói `+IPD`
+
+- **Công năng trong hệ thống:** Xác định đúng trình duyệt khách (`0..4`) vừa gửi yêu cầu để trả trang Dashboard về đúng địa chỉ socket đó.
+
+```c
+int8_t ESP_ExtractLinkId(const char *rxBuf)
+{
+    const char *p = strstr(rxBuf, "+IPD,");
+    if (p != NULL && p[5] >= '0' && p[5] <= '4')
+    {
+        return (int8_t)(p[5] - '0');
+    }
+    return -1; /* Không tìm thấy gói HTTP hợp lệ */
+}
+```
+
+#### Bước 3 (Chức năng định tuyến điều khiển — Ex 11.3): Xử lý đường dẫn `GET /...`
+
+- **Công năng trong hệ thống:** Chuyển thao tác bấm nút trên giao diện Web (điện thoại/laptop) thành hành động bật/tắt đèn hoặc đóng/mở cổng trên bo mạch STM32.
+
+```c
+void HTTP_RouteCommand(const char *reqBuf)
+{
+    if (strstr(reqBuf, "GET /led_on") != NULL)
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET); /* LED D1 Active-LOW ON */
+    else if (strstr(reqBuf, "GET /led_off") != NULL)
+        HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_SET);   /* LED D1 OFF */
+}
+```
+
+#### Bước 4 (Chức năng đóng gói HTTP/1.1 — Ex 11.4): Dựng bản tin phản hồi có `Content-Length`
+
+- **Công năng trong hệ thống:** Tạo gói phản hồi hợp lệ gồm Header + HTML nhúng nhiệt độ hiện tại và trả về đúng tổng số byte nạp cho lệnh `AT+CIPSEND`.
+
+```c
+uint16_t HTTP_BuildDashboardPacket(char *outBuf, size_t outSize, float tempC, uint8_t alarm)
+{
+    char body[160];
+    int bodyLen = snprintf(body, sizeof(body),
+        "<html><body><h2>Smart Home</h2><p>Temp: %.1f C | Alarm: %s</p>"
+        "<a href='/led_on'>ON</a> | <a href='/led_off'>OFF</a></body></html>",
+        tempC, alarm ? "ACTIVE" : "SAFE");
+
+    int total = snprintf(outBuf, outSize,
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n"
+        "Content-Length: %d\r\nConnection: close\r\n\r\n%s",
+        bodyLen, body);
+    return (total > 0) ? (uint16_t)total : 0U;
+}
+```
+
+### 11.4.3. Tổng Hợp Mã Nguồn Hoàn Chỉnh Của Chương (Examples 11.1 – 11.4)
 
 #### 1. Bộ Đệm Vòng Ngắt USART6 và Hàm Giao Tiếp Tập Lệnh AT
 

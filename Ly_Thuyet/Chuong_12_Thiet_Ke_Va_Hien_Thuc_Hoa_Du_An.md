@@ -165,6 +165,23 @@ Bảng phân bổ này đã được tính toán tối ưu, bảo đảm **100% 
 
 ## 12.4. KIẾN TRÚC PHẦN MỀM SIÊU VÒNG LẶP KHÔNG CHẶN (CLEAN ARCHITECTURE)
 
+### 12.4.1. Bản Đồ Lắp Ghép Các Khối Chức Năng (Chương 1 – 11) Vào Hệ Thống Hoàn Chỉnh
+
+Toàn bộ các đoạn mã chức năng rời rạc đã xây dựng và kiểm thử đơn vị từ Chương 1 đến Chương 11 được tích hợp vào hàm `main()` theo cơ chế điều phối phân tầng, mỗi lời gọi hàm đảm nhiệm một vai trò tách biệt:
+
+| Tầng hệ thống | Mô-đun / Hàm tích hợp | Nguồn gốc | Công năng riêng trong sản phẩm Smart Home hoàn chỉnh |
+| :--- | :--- | :---: | :--- |
+| **An toàn tức thời (ISR)** | `HAL_GPIO_EXTI_Callback()` | Chương 7 | Dừng khẩn cấp động cơ cổng trong < 1 µs khi gặp vật cản/nút nhấn. |
+| **Âm thanh nền (ISR)** | `HAL_TIM_PeriodElapsedCallback()` (`TIM6`) | Chương 8 | Nạp mẫu thoại PCM 8 kHz vào sóng mang `TIM1` 100 kHz không chặn CPU. |
+| **Thu nhận không dây (ISR)** | `HAL_UART_RxCpltCallback()` (`USART3/6`) | Ch. 10 & 11 | Hứng bất đồng bộ chuỗi lệnh BLE và gói `+IPD` Wi-Fi vào Ring Buffer. |
+| **Cảm biến & Nhập liệu** | `Inputs_Update()`, `ADC_FilterUpdate()`, `Keypad_Update()` | Ch. 1, 3, 4 | Đọc cảm biến số/Analog lọc nhiễu và thu mã PIN 4×4 đã chống rung. |
+| **Nghiệp vụ lõi (FSM)** | `AlarmSystem_Update()`, `GateFSM_Update()` | Ch. 4, 5, 7 | Chốt báo động, xác thực mã PIN, khóa cứng 5 lần sai và điều phối cổng. |
+| **Hiển thị & Chấp hành** | `Display_Update()`, `LightLoop_UpdateP()` | Ch. 6 & 8 | Cập nhật LCD I<sup>2</sup>C, vẽ đồ thị OLED SPI, ổn định sáng LED RGB. |
+| **Lưu trữ & Điều khiển từ xa** | `SD_LogEvent()`, `BLE_Dispatch()`, `WebServer_Poll()` | Ch. 9, 10, 11 | Ghi hộp đen CSV lên MicroSD, phản hồi Smartphone BLE & Dashboard Web. |
+| **Tự phục hồi 24/7** | `HAL_IWDG_Refresh()` | Chương 12 | Nạp lại Watchdog mỗi vòng quét, tự động Reset khi gặp treo bất thường. |
+
+### 12.4.2. Mã Nguồn Tổng Hợp Toàn Hệ Thống (`main.c`)
+
 Toàn bộ hệ thống được lập trình theo mô hình phân tầng chuẩn công nghiệp (Layered Architecture):
 
 ```c

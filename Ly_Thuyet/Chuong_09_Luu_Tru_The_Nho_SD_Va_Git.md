@@ -169,7 +169,68 @@ $$
 
 ---
 
-### 9.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
+### 9.4.2. Xây Dựng Từng Khối Chức Năng Lưu Trữ FatFS (Từ Gắn Thẻ Đến Ghi & Truy Xuất)
+
+Thao tác trên hệ thống tệp FAT32 dễ gây hỏng dữ liệu nếu không tuân thủ đúng vòng đời tệp. Ta xây dựng tuần tự **3 khối hàm ngắn độc lập** trước khi tổng hợp ở Mục `9.4.3`:
+
+| Bước | Tên hàm / Khối chức năng | Công năng riêng trong hệ thống Smart Home | Cơ sở lý thuyết áp dụng |
+| :---: | :--- | :--- | :--- |
+| **Bước 1** | `SD_MountVolume()` (Ex 9.1) | Khởi tạo và gắn phân vùng FAT32 ngay khi cấp nguồn hệ thống. | Khởi tạo thẻ SD (`CMD0..ACMD41`) & đọc Boot Sector BPB. |
+| **Bước 2** | `SD_AppendEventCSV()` (Ex 9.2) | Ghi nối 1 dòng sự cố có dấu thời gian và chốt ngay xuống Flash NAND. | Cờ `FA_OPEN_APPEND` & quy tắc bắt buộc `f_close()` xả đệm 512 B. |
+| **Bước 3** | `SD_ReadLogToConsole()` (Ex 9.3) | Đọc tuần tự từng dòng nhật ký từ thẻ nhớ gửi lên PC Console kiểm tra. | Đọc đệm theo dòng bằng `f_gets()` tránh tốn SRAM. |
+| **Tổng hợp** | Mã nguồn hoàn chỉnh (Ex 9.1–9.4) | Tích hợp ghi/đọc nhật ký tự động vào kịch bản cảnh báo cháy nổ Smart Home. | Phân tầng Application → FatFS → Disk I/O. |
+
+#### Bước 1 (Chức năng khởi động lưu trữ — Ex 9.1): Gắn phân vùng thẻ nhớ FAT32 an toàn
+
+- **Công năng trong hệ thống:** Xác nhận thẻ nhớ MicroSD đã cắm đúng và có định dạng FAT32 hợp lệ trước khi cho phép các mô-đun khác ghi nhật ký.
+
+```c
+static FATFS g_sdFs;
+
+uint8_t SD_MountVolume(void)
+{
+    /* Tham số 1: gắn ngay lập tức (Mount immediately) để kiểm tra lỗi sớm */
+    return (f_mount(&g_sdFs, "", 1) == FR_OK) ? 1U : 0U;
+}
+```
+
+#### Bước 2 (Chức năng ghi hộp đen — Ex 9.2): Ghi nối 1 bản ghi sự cố định dạng CSV
+
+- **Công năng trong hệ thống:** Lưu vĩnh viễn thời điểm, loại sự kiện và nhiệt độ đo được mỗi khi có báo động mà không làm mất lịch sử cũ, tự động chốt dữ liệu tránh mất tệp khi mất điện đột ngột.
+
+```c
+uint8_t SD_AppendEventCSV(const char *timeStr, const char *eventName, float tempC)
+{
+    FIL file;
+    if (f_open(&file, "alarm_log.csv", FA_OPEN_APPEND | FA_WRITE) != FR_OK)
+        return 0U;
+
+    f_printf(&file, "%s,%s,%.1f\r\n", timeStr, eventName, tempC);
+    f_close(&file); /* Xả bộ đệm 512 byte từ SRAM xuống thẻ & cập nhật bảng FAT */
+    return 1U;
+}
+```
+
+#### Bước 3 (Chức năng hậu kiểm — Ex 9.3): Đọc tuần tự từng dòng nhật ký xuất ra UART
+
+- **Công năng trong hệ thống:** Cho phép kỹ sư hoặc chủ nhà xuất toàn bộ lịch sử sự cố lưu trên thẻ MicroSD lên máy tính để phân tích nguyên nhân báo động.
+
+```c
+void SD_ReadLogToConsole(void)
+{
+    FIL file;
+    char lineBuf[96];
+    if (f_open(&file, "alarm_log.csv", FA_READ) != FR_OK) return;
+
+    while (f_gets(lineBuf, sizeof(lineBuf), &file) != NULL)
+    {
+        printf("%s", lineBuf);
+    }
+    f_close(&file);
+}
+```
+
+### 9.4.3. Tổng Hợp Mã Nguồn Hoàn Chỉnh Của Chương (Examples 9.1 – 9.4)
 
 #### 1. Tạo và Ghi Nối Tệp Nhật Ký Báo Động (Examples 9.1 & 9.2)
 

@@ -333,7 +333,74 @@ Tải CPU chỉ **0.21%**, chứng minh kiến trúc Dual-Timer PWM DAC giải p
 
 ---
 
-### 8.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
+### 8.4.2. Xây Dựng Từng Khối Chức Năng Độc Lập (Từ PWM Đơn Kênh Đến Vòng Kín & Âm Thanh)
+
+Ba ứng dụng trọng tâm của Timer PWM trong hệ thống Smart Home (chiếu sáng RGB, ổn định ánh sáng vòng kín, phát tiếng nói cảnh báo) được xây dựng tuần tự từ **4 đoạn mã ngắn độc lập** trước khi tổng hợp ở Mục `8.4.3`:
+
+| Bước | Tên hàm / Khối chức năng | Công năng riêng trong hệ thống Smart Home | Cơ sở lý thuyết áp dụng |
+| :---: | :--- | :--- | :--- |
+| **Bước 1** | `PWM_SetDutyPermille()` (Ex 8.1) | Điều chỉnh độ sáng 1 kênh LED tuyến tính theo độ phân giải 0.1% (`0..1000`). | Thanh ghi so sánh `TIM4->CCRx` ở chế độ PWM Mode 1 (`ARR = 999`). |
+| **Bước 2** | `RGB_SetColor()` (Ex 8.2–8.4) | Pha trộn 3 kênh Đỏ–Lục–Lam chỉ thị màu trạng thái an ninh phòng. | Phối hợp đồng bộ 3 kênh `CH1–CH3` dùng chung bộ đếm `TIM4`. |
+| **Bước 3** | `LightLoop_ComputeP()` (Ex 8.5) | Tính một bước điều khiển tỷ lệ P giữ độ sáng phòng ổn định theo quang trở LDR. | Vòng hồi tiếp âm `e = r − y`, vùng chết *Deadband* và kẹp bão hòa. |
+| **Bước 4** | `Audio_NextSampleStep()` (Ex 8.6) | Đẩy từng mẫu thoại PCM 8-bit từ Flash vào `TIM1->CCR1` mỗi 125 µs (8 kHz). | Kiến trúc Dual-Timer PWM DAC (`TIM1` 100 kHz + `TIM6` 8 kHz). |
+| **Tổng hợp** | Mã nguồn hoàn chỉnh Chương 8 | Hợp nhất 3 phân hệ PWM cùng vận hành đồng thời trên STM32F407. | Quản lý đa bộ định thời độc lập `TIM1`, `TIM4`, `TIM6`. |
+
+#### Bước 1 (Chức năng cơ sở — Ex 8.1): Điều khiển độ sáng tuyến tính 1 kênh PWM
+
+- **Công năng trong hệ thống:** Cung cấp hàm điều chỉnh công suất trung bình cấp cho LED với khâu kẹp giới hạn an toàn `0..1000` (tương ứng 0%–100%).
+
+```c
+void PWM_SetDutyPermille(TIM_HandleTypeDef *htim, uint32_t channel, uint16_t permille)
+{
+    if (permille > 1000U) permille = 1000U;
+    __HAL_TIM_SET_COMPARE(htim, channel, permille);
+}
+```
+
+#### Bước 2 (Chức năng hiển thị trực quan — Ex 8.2–8.4): Pha trộn màu sắc LED RGB 3 kênh
+
+- **Công năng trong hệ thống:** Ánh xạ trạng thái ngôi nhà thành màu ánh sáng trực quan (Xanh lá = An toàn, Vàng = Đang cài đặt, Đỏ = Báo cháy).
+
+```c
+void RGB_SetColor(uint16_t red, uint16_t green, uint16_t blue)
+{
+    PWM_SetDutyPermille(&htim4, TIM_CHANNEL_1, red);   /* PD12 - Đỏ */
+    PWM_SetDutyPermille(&htim4, TIM_CHANNEL_2, green); /* PD13 - Lục */
+    PWM_SetDutyPermille(&htim4, TIM_CHANNEL_3, blue);  /* PD14 - Lam */
+}
+```
+
+#### Bước 3 (Chức năng điều khiển tự động — Ex 8.5): Một bước tính của bộ điều khiển hồi tiếp âm P
+
+- **Công năng trong hệ thống:** Tự động tăng độ sáng đèn khi trời tối và giảm độ sáng khi có ánh nắng, duy trì độ rọi ổn định quanh giá trị đặt `setPoint` mà không dao động *Hunting*.
+
+```c
+uint16_t LightLoop_ComputeP(uint16_t currentDuty, uint16_t setPoint, uint16_t measuredLdr)
+{
+    int32_t error = (int32_t)setPoint - (int32_t)measuredLdr;
+    if (error > -25 && error < 25) return currentDuty; /* Vùng chết chống nhấp nháy */
+
+    int32_t nextDuty = (int32_t)currentDuty + (error / 10); /* Hệ số Kp = 0.1 */
+    if (nextDuty < 0)    nextDuty = 0;
+    if (nextDuty > 1000) nextDuty = 1000;
+    return (uint16_t)nextDuty;
+}
+```
+
+#### Bước 4 (Chức năng cảnh báo giọng nói — Ex 8.6): Nạp 1 mẫu âm thanh PCM vào sóng mang PWM 100 kHz
+
+- **Công năng trong hệ thống:** Chuyển từng byte mẫu thoại 8-bit (`0..255`) sang độ rộng xung `TIM1->CCR1` (`0..1679`) đúng nhịp 8 kHz để mạch lọc RC tái tạo âm thanh cảnh báo cháy.
+
+```c
+void Audio_OutputSample8Bit(uint8_t sample8)
+{
+    /* Quy đổi tuyến tính dải [0..255] sang [0..1679] không dùng phép chia float */
+    uint32_t ccrVal = ((uint32_t)sample8 * 1680U) / 255U;
+    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, ccrVal);
+}
+```
+
+### 8.4.3. Tổng Hợp Mã Nguồn Hoàn Chỉnh Của Chương (Examples 8.1 – 8.6)
 
 #### 1. Điều khiển Pha Trộn Màu Sắc LED RGB (Examples 8.1 – 8.4)
 

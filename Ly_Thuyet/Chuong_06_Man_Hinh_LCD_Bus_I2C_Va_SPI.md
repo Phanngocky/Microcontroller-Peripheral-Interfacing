@@ -29,6 +29,24 @@ Khi tích hợp đồng thời màn hình hiển thị, cảm biến nhiệt đ�
 
 Màn hình ký tự LCD 16×2 dùng vi mạch điều khiển chuẩn công nghiệp **HD44780** sở hữu hai thanh ghi nội: **Thanh ghi Lệnh (IR — Instruction Register)** khi `RS = 0` và **Thanh ghi Dữ liệu (DR — Data Register)** khi `RS = 1`. Thay vì dùng đủ 8 dây dữ liệu `D0`–`D7`, chế độ **4-bit song song** chỉ sử dụng 6 chân GPIO (`PD0`: RS, `PD1`: EN, `PD2`–`PD5`: `D4`–`D7`), tách mỗi byte thành hai nửa (*nibble*): 4 bit cao gửi trước, 4 bit thấp gửi sau. Sau khi đặt dữ liệu ổn định trên `D4`–`D7`, vi điều khiển tạo xung cạnh xuống trên chân `EN` (`1 → 0`, độ rộng xung cao ≥ 450 ns) để HD44780 chốt dữ liệu. Chuỗi lệnh khởi tạo chuẩn 4-bit gồm: `0x33` → `0x32` (chuyển sang 4-bit) → `0x28` (2 dòng, ma trận 5×8) → `0x0C` (bật hiển thị, tắt con trỏ) → `0x06` (tự động tăng địa chỉ) → `0x01` (xóa màn hình).
 
+**Đoạn mã chức năng cơ sở (Ex 6.1 — Gửi 1 nửa byte 4-bit và tạo xung chốt `EN`):**
+- **Công năng trong hệ thống:** Đẩy 4 bit dữ liệu ra các chân `PD2`–`PD5` và phát cạnh xuống trên chân `EN` (`PD1`) để chốt dữ liệu vào thanh ghi nội HD44780; đây là hàm nền tảng xây dựng nên `LCD4_SendByte()` và `LCD4_Print()`.
+
+```c
+static void LCD4_SendNibble(uint8_t nibble)
+{
+    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_2, (nibble & 0x01U) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_3, (nibble & 0x02U) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_4, (nibble & 0x04U) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_5, (nibble & 0x08U) ? GPIO_PIN_SET : GPIO_PIN_RESET);
+
+    /* Tạo xung chốt cạnh xuống trên chân EN (tối thiểu > 450 ns) */
+    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_1, GPIO_PIN_SET);
+    HAL_Delay(1);
+    HAL_GPIO_WritePin(GPIOD, GPIO_PIN_1, GPIO_PIN_RESET);
+}
+```
+
 ### 6.3.2. Cơ sở lý thuyết bus I<sup>2</sup>C và điều khiển LCD qua PCF8574 (Example 6.3)
 
 Bus **I<sup>2</sup>C** (*Inter-Integrated Circuit*) cho phép ghép tối đa 127 thiết bị tớ (*Slave*) chỉ bằng **2 dây** (`SCL` xung nhịp, `SDA` dữ liệu) ở cấu trúc **Open-Drain** kèm cặp điện trở kéo lên ngoài R<sub>p</sub> (chuẩn công nghiệp **4.7 kΩ**, nằm giữa giới hạn dưới chịu dòng chìm `I_OL ≤ 3 mA` và giới hạn trên theo thời gian tăng cạnh `t_r ≤ 1000 ns` của điện dung ký sinh đường dây). Mọi phiên truyền tuân theo khung: **START** (`SDA` tụt `1 → 0` khi `SCL = 1`) → **Địa chỉ 7-bit + bit R/W** → **ACK** (Slave kéo `SDA = 0` ở xung thứ 9) → **Các byte dữ liệu + ACK** → **STOP** (`SDA` lên `0 → 1` khi `SCL = 1`).
@@ -400,6 +418,24 @@ void OLED_PlotTemperature(float tempC)
 ```
 
 ---
+
+#### Tổng hợp liên kết đa bus trong vòng lặp chính Smart Home (1-Wire + I<sup>2</sup>C + SPI)
+
+- **Công năng tổng hợp:** Sau khi xây dựng rời từng trình điều khiển cho 3 chuẩn bus khác nhau (`DS18B20_ReadTemperature()` qua **1-Wire**, `LCD_Print_Status()` qua **I<sup>2</sup>C**, và `OLED_PlotTemperature()` qua **SPI**), vòng lặp chính chỉ cần điều phối chúng theo nhịp `1000 ms` không chặn:
+
+```c
+void Display_Subsystems_Update(uint8_t gasAlert)
+{
+    static uint32_t lastUpdate = 0;
+    if ((uint32_t)(HAL_GetTick() - lastUpdate) >= 1000U)
+    {
+        lastUpdate = HAL_GetTick();
+        float tempC = DS18B20_ReadTemperature();  /* 1. Thu thập nhiệt độ qua 1-Wire */
+        LCD_Print_Status(tempC, gasAlert);        /* 2. Hiển thị số liệu qua bus I2C1 */
+        OLED_PlotTemperature(tempC);              /* 3. Vẽ đồ thị xu hướng qua bus SPI */
+    }
+}
+```
 
 ### 6.5.5. Bản Đồ Thanh Ghi Cốt Lõi Khối I<sup>2</sup>C và SPI Trên STM32F407 (RM0090)
 

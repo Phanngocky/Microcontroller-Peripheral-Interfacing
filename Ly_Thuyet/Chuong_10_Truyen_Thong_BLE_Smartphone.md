@@ -158,7 +158,68 @@ $$
 
 ---
 
-### 10.4.2. Mã Nguồn Hoàn Chỉnh Của Chương
+### 10.4.2. Xây Dựng Từng Khối Chức Năng Giao Tiếp BLE (Từ Ngắt Nhận Đến Điều Khiển & Báo Cáo)
+
+Liên kết không dây giữa Smartphone và STM32 qua module BLE được chia thành **3 đoạn mã chức năng ngắn độc lập** trước khi ghép vào chương trình hoàn chỉnh ở Mục `10.4.3`:
+
+| Bước | Tên hàm / Khối chức năng | Công năng riêng trong hệ thống Smart Home | Cơ sở lý thuyết áp dụng |
+| :---: | :--- | :--- | :--- |
+| **Bước 1** | `BLE_PushRxByteISR()` (Ex 10.1) | Thu nhận từng byte qua ngắt `USART3`, gom thành chuỗi lệnh hoàn chỉnh kết thúc bởi `\n`. | Ngắt nhận không chặn `HAL_UART_Receive_IT` & chống tràn bộ đệm. |
+| **Bước 2** | `BLE_HandleCommand()` (Ex 10.2) | Giải mã lệnh từ ứng dụng Smartphone (`OPEN`, `CLOSE`, `RESET`) để điều khiển thiết bị. | Tách tầng xử lý chuỗi ra khỏi ISR (chạy trong `while (1)`). |
+| **Bước 3** | `BLE_SendTelemetry()` (Ex 10.3) | Đóng gói chuỗi thông số gọn ≤ 20 byte gửi định kỳ lên điện thoại. | Tối ưu theo ngưỡng `ATT_MTU = 23 B` (payload tối đa 20 byte/gói). |
+| **Tổng hợp** | Mã nguồn hoàn chỉnh (Ex 10.1–10.4) | Điều khiển cổng, tắt báo động và cập nhật cảm biến 2 chiều qua BLE. | Cầu nối GATT (`0xFFE1`) ↔ UART không chặn. |
+
+#### Bước 1 (Chức năng thu nhận không chặn — Ex 10.1): Gom từng byte ngắt UART thành dòng lệnh
+
+- **Công năng trong hệ thống:** Hứng trọn chuỗi lệnh bất đồng bộ gửi từ điện thoại mà không làm chậm quá trình quét cảm biến hay điều khiển động cơ cổng.
+
+```c
+static char     g_bleLine[32];
+static uint8_t  g_bleIdx = 0;
+static volatile uint8_t g_bleReady = 0;
+
+void BLE_PushRxByteISR(uint8_t byte)
+{
+    if (byte == '\n' || byte == '\r') {
+        g_bleLine[g_bleIdx] = '\0';
+        if (g_bleIdx > 0U) g_bleReady = 1U;
+        g_bleIdx = 0U;
+    } else if (g_bleIdx < (sizeof(g_bleLine) - 1U)) {
+        g_bleLine[g_bleIdx++] = (char)byte;
+    }
+}
+```
+
+#### Bước 2 (Chức năng giải mã điều khiển — Ex 10.2): Thực thi lệnh từ Smartphone
+
+- **Công năng trong hệ thống:** Cho phép chủ nhà bấm nút trên điện thoại để mở cổng, đóng cổng hoặc kiểm tra trạng thái an ninh từ khoảng cách 10–30 m.
+
+```c
+void BLE_HandleCommand(const char *cmd, uint8_t *gateCmd)
+{
+    if (strcmp(cmd, "OPEN") == 0)       { *gateCmd = 1U; }
+    else if (strcmp(cmd, "CLOSE") == 0) { *gateCmd = 2U; }
+    else if (strcmp(cmd, "STOP") == 0)  { *gateCmd = 0U; }
+}
+```
+
+#### Bước 3 (Chức năng gửi dữ liệu gọn MTU — Ex 10.3): Truyền bản tin cảm biến ≤ 20 byte
+
+- **Công năng trong hệ thống:** Nén bản tin nhiệt độ và trạng thái báo động gọn trong đúng 1 gói BLE Notification (≤ 20 byte) giúp tiết kiệm năng lượng RF và tránh phân mảnh gói trên điện thoại.
+
+```c
+void BLE_SendCompactStatus(UART_HandleTypeDef *huart, float tempC, uint8_t alarm)
+{
+    char pkt[20]; /* Vừa khít 1 gói ATT payload 20 byte */
+    int len = snprintf(pkt, sizeof(pkt), "T=%.1f,A=%u\n", tempC, alarm);
+    if (len > 0)
+    {
+        HAL_UART_Transmit(huart, (uint8_t *)pkt, (uint16_t)len, 50);
+    }
+}
+```
+
+### 10.4.3. Tổng Hợp Mã Nguồn Hoàn Chỉnh Của Chương (Examples 10.1 – 10.4)
 
 #### 1. Khởi Tạo Ngắt Nhận Ký Tự Không Chặn (Non-blocking UART RX)
 

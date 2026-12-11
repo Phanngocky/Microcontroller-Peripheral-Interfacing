@@ -131,6 +131,17 @@ Hệ thống mã nguồn sau khi mô-đun hóa quản lý toàn diện các châ
 
 ## 5.4. HIỆN THỰC HÓA CHI TIẾT MÃ NGUỒN CÁC MÔ-ĐUN
 
+### 5.4.0. Lộ Trình Tách Chức Năng Thành Các Mô-đun Ngắn Trước Khi Ghép Vào `main.c`
+
+Mỗi cặp tệp `.h`/`.c` dưới đây được biên soạn ngắn gọn, đảm nhận **một công năng duy nhất** (*Single Responsibility Principle*), sau đó mới được tổng hợp tại `main.c` thành vòng điều khiển sạch:
+
+| Thứ tự | Cặp tệp mô-đun | Công năng riêng trong hệ thống Smart Home | Mức độ phụ thuộc phần cứng |
+| :---: | :--- | :--- | :--- |
+| **Mô-đun 1** | `inputs.h` / `inputs.c` | Đọc và chuẩn hóa trạng thái cảm biến Gas, Quá nhiệt, nút bấm A/B về kiểu `bool`. | Trực tiếp (Tầng Driver GPIO ngõ vào) |
+| **Mô-đun 2** | `outputs.h` / `outputs.c` | Điều khiển đèn LED báo động, LED sai mã, LED khóa và còi Buzzer theo tên thiết bị. | Trực tiếp (Tầng Driver GPIO ngõ ra) |
+| **Mô-đun 3** | `alarm_system.h` / `alarm_system.c` | Thực thi thuật toán chốt báo động, đếm lỗi nhập sai và khóa cứng hệ thống. | **Độc lập 100%** (chỉ gọi API của Mô-đun 1 & 2) |
+| **Tổng hợp** | `main.c` | Khởi tạo phần cứng CubeMX, gọi `*_Init()` một lần và xoay vòng `AlarmSystem_Update()`. | Tầng điều phối ứng dụng (Clean Architecture) |
+
 ### 5.4.1. Mô-đun Ngõ Vào Cảm Biến (`inputs.h` & `inputs.c`)
 **Nguyên lý đóng gói giao diện (Public Interface):** Tệp tiêu đề `Core/Inc/inputs.h` sử dụng *Header Guard* chuẩn và chỉ công bố các hàm truy vấn trạng thái logic, che giấu hoàn toàn cổng/chân vật lý khỏi các tầng trên:
 
