@@ -22,6 +22,10 @@
 ## 3.2. CƠ SỞ LÝ THUYẾT CHUYÊN SÂU
 
 ### 3.2.1. Kiến Trúc Bộ Chuyển Đổi SAR ADC 12-bit Trên STM32F407
+
+<p align="center"><img src="assets/ch03/fig03_01_kien_truc_sar_adc_12bit_va_loc_rc.png" alt="Chuỗi xử lý tín hiệu tương tự cảm biến, lọc RC, SAR ADC 12-bit và lọc trung bình trượt" width="780"/></p>
+<p align="center"><em>Hình 3.1: Chuỗi thu thập tín hiệu tương tự từ cảm biến Analog qua mạch lọc thông thấp RC, bộ chuyển đổi SAR ADC 12-bit và bộ lọc số trung bình trượt N = 8.</em></p>
+
 Khối ADC trên STM32F407 hoạt động theo nguyên lý **Xấp xỉ liên tiếp (Successive Approximation Register - SAR)**. Khối này bao gồm một bộ so sánh điện áp cực nhạy (Comparator), một bộ chuyển đổi số - tương tự nội (Internal DAC) và thanh ghi xấp xỉ liên tiếp:
 
 ```
@@ -126,6 +130,10 @@ $$
 ---
 
 ### 3.2.5. Tư Duy Nhúng: Quản Lý Thời Gian Không Chặn (Non-Blocking Timing)
+
+<p align="center"><img src="assets/ch03/fig03_02_blocking_vs_nonblocking_systick.png" alt="So sánh lập trình trễ chặn Blocking HAL_Delay và không chặn Non-Blocking HAL_GetTick" width="780"/></p>
+<p align="center"><em>Hình 3.2: So sánh trục thời gian CPU giữa phương pháp trễ chặn Blocking (HAL_Delay) và đa tác vụ hợp tác không chặn dùng SysTick (HAL_GetTick).</em></p>
+
 So sánh giữa hai phương pháp lập trình điều phối thời gian:
 
 | Tiêu chí so sánh | Dùng Hàm Trễ Chặn (`HAL_Delay`) | Dùng Thời Gian Không Chặn (`HAL_GetTick`) |

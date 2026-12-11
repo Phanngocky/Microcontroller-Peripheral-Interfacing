@@ -19,6 +19,10 @@
 ## 4.2. CƠ SỞ LÝ THUYẾT CHUYÊN SÂU
 
 ### 4.2.1. Phương Pháp Luận Thiết Kế Máy Trạng Thái Hữu Hạn (FSM)
+
+<p align="center"><img src="assets/ch04/fig04_01_so_do_fsm_an_ninh_smarthome.png" alt="Sơ đồ chuyển đổi trạng thái FSM 4 trạng thái hệ thống an ninh Smart Home" width="780"/></p>
+<p align="center"><em>Hình 4.1: Máy trạng thái hữu hạn (FSM) 4 trạng thái của hệ thống an ninh Smart Home trên STM32F407.</em></p>
+
 Trong các hệ thống nhúng điều khiển thiết bị, nếu lập trình theo lối mòn dùng biến cờ hiệu (`flag1`, `flag2`) kết hợp các câu lệnh `if-else` lồng nhau, mã nguồn sẽ nhanh chóng trở thành "mạng nhện" (Spaghetti Code) không thể kiểm thử và bảo trì được.  
 **Máy trạng thái hữu hạn (FSM)** là mô hình toán học trừu tượng bao gồm một tập hữu hạn các trạng thái (S), các sự kiện kích hoạt ngõ vào (Σ) và các hàm chuyển đổi trạng thái (\delta):
 
@@ -55,6 +59,10 @@ $$
 ---
 
 ### 4.2.2. Cơ Sở Lý Thuyết Quét Bàn Phím Ma Trận 4× 4
+
+<p align="center"><img src="assets/ch04/fig04_02_nguyen_ly_quet_keypad_4x4_va_rtc.png" alt="Nguyên lý quét bàn phím ma trận 4x4 và kiến trúc khối đồng hồ thời gian thực RTC VBAT" width="780"/></p>
+<p align="center"><em>Hình 4.2: Nguyên lý quét bàn phím ma trận 4×4 trên 8 chân GPIOE và kiến trúc khối đồng hồ thời gian thực RTC dùng thạch anh LSE 32.768 kHz cùng pin dự phòng CR1220.</em></p>
+
 Để đọc 16 phím bấm độc lập, nếu nối từng phím vào một chân GPIO sẽ làm lãng phí tới 16 chân của vi điều khiển. Bàn phím ma trận bố trí 16 công tắc tại giao điểm của **4 Hàng (Rows)** và **4 Cột (Columns)**, giảm số chân điều khiển xuống chỉ còn **8 chân GPIO**:
 
 ```

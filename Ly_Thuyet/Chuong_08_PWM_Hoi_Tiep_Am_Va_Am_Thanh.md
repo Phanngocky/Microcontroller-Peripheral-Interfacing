@@ -23,6 +23,10 @@
 ## 8.2. CƠ SỞ LÝ THUYẾT CHUYÊN SÂU
 
 ### 8.2.1. Kiến trúc Khối Timer Phần cứng trên STM32F407
+
+<p align="center"><img src="assets/ch08/fig08_01_kien_truc_timer_pwm_va_duty_cycle.png" alt="Kiến trúc khối Timer tạo xung PWM và dạng sóng so sánh Duty Cycle 25% với 75%" width="780"/></p>
+<p align="center"><em>Hình 8.1: Kiến trúc khối Timer phần cứng tạo xung PWM (f_TIM → PSC → CNT/ARR → CCRx) và dạng sóng điện áp trung bình tại Duty Cycle 25% và 75%.</em></p>
+
 Vi điều khiển STM32F407 tích hợp tới 14 bộ Timer phần cứng độc lập. Trong đó:
 - **Timer nâng cao (Advanced-control Timers - `TIM1`, `TIM8`):** Nằm trên bus APB2 (84MHz, xung nhịp Timer nhân đôi lên **168MHz**), bộ đếm 16-bit up/down/center-aligned, hỗ trợ tạo thời gian chết (Dead-time insertion), ngắt phanh khẩn cấp (Break input), chuyên dùng cho biến tần điều khiển động cơ và điều chế âm thanh tốc độ cao.
 - **Timer đa dụng (General-purpose Timers - `TIM2` – `TIM5`):** `TIM2` và `TIM5` có bộ đếm 32-bit; `TIM3` và `TIM4` có bộ đếm 16-bit. Nằm trên bus APB1 (42MHz, xung nhịp Timer nhân đôi lên **84MHz**).
@@ -171,6 +175,10 @@ $$
 ---
 
 ### 8.2.4. Cơ sở Lý thuyết Vòng Điều Khiển Kín Có Hồi Tiếp Âm (Closed-Loop Feedback)
+
+<p align="center"><img src="assets/ch08/fig08_02_vong_hoi_tiep_am_ldr_va_pwm_audio_rc.png" alt="Vòng điều khiển kín hồi tiếp âm đèn LED RGB theo quang trở LDR và chuỗi PWM Audio lọc RC" width="780"/></p>
+<p align="center"><em>Hình 8.2: Vòng điều khiển kín hồi tiếp âm tự động ổn định độ sáng LED RGB theo quang trở LDR và chuỗi giải điều chế âm thanh PWM 100 kHz qua lọc tích phân RC.</em></p>
+
 Trong hệ thống chiếu sáng thông minh Smart Home, ánh sáng môi trường thay đổi liên tục (mặt trời lặn, kéo rèm cửa, bóng người che). Hệ thống điều khiển vòng hở (Open-loop) chỉ đặt mức sáng cố định và hoàn toàn không biết đèn có đủ sáng hay không.  
 Hệ thống **Hồi tiếp âm (Negative Feedback)** liên tục đo lường quang thông thực tế bằng cảm biến và tự động điều chỉnh năng lượng phát ra để triệt tiêu sai lệch:
 

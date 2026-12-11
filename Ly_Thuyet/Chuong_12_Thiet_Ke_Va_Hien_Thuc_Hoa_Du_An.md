@@ -17,6 +17,10 @@
 ## 12.2. CƠ SỞ LÝ THUYẾT THIẾT KẾ HỆ THỐNG NHÚNG CHUYÊN NGHIỆP
 
 ### 12.2.1. Quy Trình V-Model Trong Phát Triển Sản Phẩm Nhúng
+
+<p align="center"><img src="assets/ch12/fig12_01_quy_trinh_v_model_du_an_nhung.png" alt="Quy trình phát triển sản phẩm nhúng V-Model liên kết thiết kế và kiểm thử nghiệm thu" width="780"/></p>
+<p align="center"><em>Hình 12.1: Quy trình V-Model áp dụng cho dự án hệ thống nhúng Capstone Smart Home liên kết chặt chẽ từng tầng thiết kế với tầng kiểm thử tương ứng.</em></p>
+
 Hệ thống nhúng công nghiệp đòi hỏi độ tin cậy và an toàn cực cao, do đó quy trình phát triển sản phẩm phải tuân thủ nghiêm ngặt mô hình chữ V (V-Model):
 
 ```
@@ -46,6 +50,9 @@ Yêu cầu Khách hàng / Đề tài                        Nghiệm thu Sản p
 ---
 
 ### 12.2.2. Tính Toán Cân Đối Năng Lượng & Thiết Kế Mạch Nguồn (Power Budget)
+
+<p align="center"><img src="assets/ch12/fig12_02_kien_truc_nguon_3_tang_va_sieu_vong_lap.png" alt="Kiến trúc phân phối nguồn ba tầng 12V 5V 3.3V và siêu vòng lặp không chặn Capstone" width="780"/></p>
+<p align="center"><em>Hình 12.2: Kiến trúc phân phối nguồn 3 tầng (12V / 5V / 3.3V) cân đối dòng đỉnh (Power Budget) và mô hình siêu vòng lặp không chặn kết hợp ngắt ưu tiên NVIC.</em></p>
 
 #### 1. Bảng tính toán dòng điện tiêu thụ cực đại (Worst-case Current Consumption):
 Để hệ thống không bao giờ bị sập nguồn khi tất cả các ngoại vi đồng loạt kích hoạt, kỹ sư nhúng phải lập bảng cân đối công suất:

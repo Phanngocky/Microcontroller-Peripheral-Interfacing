@@ -19,6 +19,10 @@
 ## 10.2. CƠ SỞ LÝ THUYẾT CHUYÊN SÂU
 
 ### 10.2.1. Kiến Trúc Phân Tầng Giao Thức Bluetooth Low Energy (BLE)
+
+<p align="center"><img src="assets/ch10/fig10_01_chong_giao_thuc_ble_gap_gatt.png" alt="Kiến trúc phân tầng giao thức BLE GAP GATT và ba kênh quảng bá 37 38 39 tránh nhiễu Wi-Fi" width="780"/></p>
+<p align="center"><em>Hình 10.1: Chồng giao thức Bluetooth Low Energy (GATT/GAP/L2CAP/PHY) và bố trí ba kênh quảng bá CH37, CH38, CH39 tránh trùng băng tần Wi-Fi 2.4 GHz.</em></p>
+
 Bluetooth Low Energy (từ chuẩn Bluetooth 4.0 trở lên) là một công nghệ hoàn toàn độc lập với Bluetooth cổ điển (Classic Bluetooth), được thiết kế tối ưu hóa riêng cho các thiết bị IoT năng lượng thấp:
 
 ```
@@ -70,6 +74,10 @@ Profile (Hồ sơ tổng thể: Ví dụ "Smart Home System Profile")
 ---
 
 ### 10.2.2. Cơ Chế Tiết Kiệm Năng Lượng Đột Phá Của BLE
+
+<p align="center"><img src="assets/ch10/fig10_02_ket_noi_ble_uart_va_duty_cycling.png" alt="Sơ đồ ghép nối STM32 USART3 với module BLE và cơ chế tiết kiệm năng lượng Duty Cycling" width="780"/></p>
+<p align="center"><em>Hình 10.2: Sơ đồ ghép nối STM32F407 (USART3) – Module BLE – Smartphone App và biểu đồ dòng tiêu thụ Duty Cycling giúp đạt dòng trung bình ~31 µA.</em></p>
+
 So sánh dòng tiêu thụ giữa Bluetooth cổ điển và BLE:
 - **Bluetooth cổ điển (Classic Bluetooth 2.1 EDR):** Thiết bị phải duy trì kết nối liên tục, dòng tiêu thụ luôn ở mức 20 – 40mA, một viên pin nhỏ chỉ duy trì được vài giờ.
 - **Bluetooth Low Energy (BLE):**

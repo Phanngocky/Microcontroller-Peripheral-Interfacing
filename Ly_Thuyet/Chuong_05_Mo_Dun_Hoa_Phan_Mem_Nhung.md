@@ -16,6 +16,10 @@
 ## 5.2. CƠ SỞ LÝ THUYẾT CHUYÊN SÂU
 
 ### 5.2.1. Vòng Đời Biên Dịch Mã Nguồn C Trên Hệ Thống Nhúng
+
+<p align="center"><img src="assets/ch05/fig05_01_vong_doi_bien_dich_va_ban_do_sram.png" alt="Quy trình biên dịch mã nguồn C nhúng và bản đồ bộ nhớ Flash 512 KB, SRAM 192 KB" width="780"/></p>
+<p align="center"><em>Hình 5.1: Vòng đời biên dịch mã nguồn C nhúng (Preprocess → Compile → Assemble → Link) và phân bổ các phân đoạn bộ nhớ trên Flash nội và SRAM của STM32F407VET6.</em></p>
+
 Để chuyển đổi các tệp mã nguồn C sang mã máy nhị phân chạy trên lõi ARM Cortex-M4, chuỗi công cụ GNU ARM GCC Toolchain thực hiện 4 bước kế tiếp:
 
 ```
@@ -101,6 +105,10 @@ Bộ nhớ của STM32F407 được chia thành các phân vùng chuyên biệt:
 ---
 
 ### 5.2.3. Tiêu Chuẩn An Toàn Phần Mềm Nhúng MISRA-C:2012
+
+<p align="center"><img src="assets/ch05/fig05_02_kien_truc_phan_tang_4_lop_misra.png" alt="Kiến trúc phần mềm nhúng phân tầng 4 lớp và quy tắc đóng gói an toàn MISRA-C" width="780"/></p>
+<p align="center"><em>Hình 5.2: Kiến trúc phần mềm nhúng phân tầng 4 lớp phụ thuộc một chiều kết hợp quy tắc đóng gói static/.h và tiêu chuẩn an toàn MISRA-C.</em></p>
+
 Hiệp hội Công nghiệp Ô tô Vương quốc Anh (Motor Industry Software Reliability Association) ban hành chuẩn MISRA-C nhằm loại bỏ các hành vi bất định (Undefined Behavior) của ngôn ngữ C:
 1. **Quy tắc 4.6 (Kiểu dữ liệu cố định):** Tuyệt đối không dùng các kiểu biến số cơ bản không rõ độ rộng như `int`, `long`, `short`, `char`. Bắt buộc dùng chuẩn `<stdint.h>`: `int8_t`, `uint8_t`, `int16_t`, `uint16_t`, `int32_t`, `uint32_t`.
 2. **Quy tắc 21.3 (Cấm cấp phát động):** Nghiêm cấm sử dụng các hàm cấp phát bộ nhớ động (`malloc`, `calloc`, `free`) trong hệ thống thời gian thực vì nguy cơ rò rỉ vùng nhớ (Memory Leak) và phân mảnh bộ nhớ (Heap Fragmentation) gây treo chip sau thời gian dài vận hành.

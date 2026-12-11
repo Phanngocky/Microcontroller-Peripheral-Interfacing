@@ -58,6 +58,10 @@ Thẻ nhớ hỗ trợ hai chế độ giao tiếp:
 ---
 
 ### 9.2.2. Cấu Trúc Hệ Thống Tập Tin FAT32 (File Allocation Table)
+
+<p align="center"><img src="assets/ch09/fig09_01_cau_truc_fat32_va_chong_phan_mem_fatfs.png" alt="Cấu trúc phân vùng hệ thống tệp FAT32 và kiến trúc Middleware FatFS 4 tầng trên STM32F407" width="780"/></p>
+<p align="center"><em>Hình 9.1: Cấu trúc phân vùng FAT32 trên thẻ nhớ MicroSD (MBR, VBR, FAT1/2, Data Clusters) và chồng phần mềm Middleware FatFS 4 tầng trên STM32F407.</em></p>
+
 Khi thẻ nhớ có dung lượng từ 4GB – 32GB, định dạng tiêu chuẩn quốc tế là **FAT32**:
 
 ```
@@ -109,6 +113,10 @@ flowchart TD
 ---
 
 ### 9.2.4. Cơ Sở Lý Thuyết Quản Lý Phiên Bản Mã Nguồn Bằng Git CLI
+
+<p align="center"><img src="assets/ch09/fig09_02_luong_lam_viec_git_va_chot_buffer_sd.png" alt="Quy trình quản lý mã nguồn 4 vùng Git CLI, quy tắc .gitignore STM32 và trình tự chốt log SD" width="780"/></p>
+<p align="center"><em>Hình 9.2: Quy trình làm việc 4 vùng Git CLI, quy tắc .gitignore chuẩn cho dự án STM32 và trình tự chốt bộ đệm an toàn chống hỏng phân vùng FAT32.</em></p>
+
 Trong kỹ thuật phần mềm nhúng chuyên nghiệp, mã nguồn phải được lưu trữ lịch sử thay đổi để đảm bảo truy vết lỗi, hỗ trợ làm việc nhóm và bảo vệ tài sản trí tuệ.
 
 ```

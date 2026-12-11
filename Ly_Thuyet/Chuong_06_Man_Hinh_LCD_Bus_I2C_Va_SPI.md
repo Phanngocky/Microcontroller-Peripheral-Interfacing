@@ -16,6 +16,9 @@
 
 ## 6.2. SO SÁNH 4 PHƯƠNG THỨC TRUYỀN THÔNG VI MẠCH TRÊN STM32F407
 
+<p align="center"><img src="assets/ch06/fig06_01_so_sanh_4_bus_gpio_i2c_1wire_spi.png" alt="So sánh bốn chuẩn giao tiếp vi mạch GPIO song song, I2C, 1-Wire và SPI trên STM32F407" width="780"/></p>
+<p align="center"><em>Hình 6.1: So sánh đặc tính kỹ thuật và tài nguyên chân của bốn chuẩn giao tiếp vi mạch trên STM32F407 (GPIO 4-bit, I2C, 1-Wire và SPI).</em></p>
+
 ```mermaid
 flowchart TD
     subgraph Parallel_Bus["1. GHÉP NỐI SONG SONG (GPIO 4-BIT)"]
@@ -94,6 +97,9 @@ void LCD_Print_Status(float temp, bool gasAlert)
 ---
 
 ## 6.4. CHUYÊN ĐỀ SÂU: CHUẨN GIAO TIẾP 1-WIRE VÀ CẢM BIẾN NHIỆT ĐỘ DS18B20
+
+<p align="center"><img src="assets/ch06/fig06_02_gian_do_dinh_thoi_i2c_va_1wire.png" alt="Giản đồ định thời Reset Presence bus 1-Wire DS18B20 và khung truyền bus I2C PCF8574" width="780"/></p>
+<p align="center"><em>Hình 6.2: Giản đồ định thời chu trình Reset/Presence trên bus 1-Wire (DS18B20) và khung truyền địa chỉ 7-bit + ACK trên bus I2C (PCF8574).</em></p>
 
 Chuẩn truyền thông **1-Wire** do Dallas Semiconductor phát minh là giải pháp độc đáo cho phép vi điều khiển giao tiếp với các cảm biến kỹ thuật số chỉ bằng **duy nhất 1 đường dây dữ liệu (DQ)** và 1 dây mass (GND):
 

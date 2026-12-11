@@ -44,6 +44,10 @@ Idle (3.3V)                                                             Idle (3.
 ---
 
 ### 2.2.2. Cơ Chế Lấy Mẫu 16 Lần (Oversampling by 16) & Khử Nhiễu Đa Điểm
+
+<p align="center"><img src="assets/ch02/fig02_01_khung_uart_va_oversampling_16x.png" alt="Khung truyền UART 8N1, cơ chế lấy mẫu 16x và bốn cờ lỗi phần cứng USART_SR" width="780"/></p>
+<p align="center"><em>Hình 2.1: Khung truyền UART chuẩn 8N1 cho ký tự 'A' (0x41), cơ chế lấy mẫu 16x (S8/S9/S10) và bốn cờ lỗi phần cứng trong thanh ghi USART_SR.</em></p>
+
 Để chống nhiễu trên đường truyền UART, khối phần cứng của STM32F407 không đọc tín hiệu 1 lần đơn lẻ mà chia mỗi khoảng thời gian bit T<sub>bit</sub> thành **16 khoảng thời gian con (Samples 0 – 15)**:
 
 ```
@@ -71,6 +75,9 @@ Trong các ứng dụng công nghiệp, kỹ sư nhúng phải đọc thanh ghi 
 ---
 
 ### 2.2.4. So Sánh Chi Tiết 3 Chuẩn Vật Lý: TTL 3.3V vs RS-232 vs RS-485
+
+<p align="center"><img src="assets/ch02/fig02_02_so_sanh_ttl_rs232_rs485_va_dau_noi.png" alt="So sánh chuẩn vật lý UART TTL 3.3V, RS-232, RS-485 và sơ đồ đấu nối chéo TX-RX" width="780"/></p>
+<p align="center"><em>Hình 2.2: Đối chiếu ba chuẩn vật lý TTL 3.3V / RS-232 / RS-485 và sơ đồ đấu nối chéo TX–RX trên STM32F407VET6 với máy tính PC.</em></p>
 
 | Tiêu chí kỹ thuật | Chuẩn UART TTL (STM32) | Chuẩn RS-232 (PC Cũ) | Chuẩn RS-485 (Công Nghiệp) |
 | :--- | :---: | :---: | :---: |

@@ -73,6 +73,10 @@ $$
 ---
 
 ### 7.2.2. Mạch Cầu Đảo Chiều Động Cơ DC Bằng 2 Relay SPDT (Single Pole Double Throw)
+
+<p align="center"><img src="assets/ch07/fig07_01_mach_cau_2_relay_va_diode_dap_xung.png" alt="Mạch cầu đảo chiều động cơ DC 12V bằng 2 Relay SPDT kèm Diode dập xung và bảng trạng thái" width="780"/></p>
+<p align="center"><em>Hình 7.1: Kiến trúc mạch cầu đảo chiều động cơ DC 12V dùng 2 Relay SPDT có Diode 1N4007 dập xung ngược, bảng 4 trạng thái và quy tắc Dead-time an toàn.</em></p>
+
 Mỗi rơ-le SPDT gồm 3 tiếp điểm: Thường đóng (NC - Normally Closed), Thường hở (NO - Normally Open), và Cực chung (COM - Common):
 - Nối cực **NC** của cả 2 Relay về cực âm nguồn công suất (GND<sub>Motor</sub>).
 - Nối cực **NO** của cả 2 Relay lên cực dương nguồn công suất (+V<sub>Motor</sub>).
@@ -109,6 +113,9 @@ Mỗi rơ-le SPDT gồm 3 tiếp điểm: Thường đóng (NC - Normally Closed
 ---
 
 ### 7.2.3. Khối Điều Khiển Ngắt Lồng Nhau NVIC & Ngắt Ngoài EXTI Trên Cortex-M4
+
+<p align="center"><img src="assets/ch07/fig07_02_co_che_ngat_long_nhau_nvic_exti.png" alt="Biểu đồ cắt ngắt lồng nhau NVIC Cortex-M4 giữa EXTI khẩn cấp Priority 0 và EXTI PIR Priority 2" width="780"/></p>
+<p align="center"><em>Hình 7.2: Cơ chế cắt ngắt lồng nhau NVIC trên Cortex-M4 (ngắt khẩn cấp Priority 0 cắt ngang ngắt PIR Priority 2) và nguyên tắc viết hàm ISR an toàn.</em></p>
 
 #### 1. Bộ điều khiển NVIC (Nested Vectored Interrupt Controller):
 - Tích hợp sâu bên trong lõi ARM Cortex-M4, hỗ trợ tới 82 kênh ngắt có thể cấu hình được trên STM32F407.

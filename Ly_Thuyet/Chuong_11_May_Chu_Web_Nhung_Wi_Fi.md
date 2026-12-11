@@ -20,6 +20,10 @@
 ## 11.2. CƠ SỞ LÝ THUYẾT CHUYÊN SÂU
 
 ### 11.2.1. Chồng Giao Thức Mạng TCP/IP Cho Hệ Thống Nhúng
+
+<p align="center"><img src="assets/ch11/fig11_01_chong_tcp_ip_va_trao_doi_http_esp8266.png" alt="Quy trình bắt tay ba bước TCP và trao đổi bản tin HTTP GET 200 OK trên ESP8266 Port 80" width="780"/></p>
+<p align="center"><em>Hình 11.1: Biểu đồ tuần tự bắt tay ba bước TCP (SYN / SYN-ACK / ACK) và trao đổi bản tin HTTP Request/Response giữa trình duyệt Web và STM32F407 + ESP8266.</em></p>
+
 Mô hình mạng nhúng chia thành 4 tầng giao thức tiêu chuẩn:
 
 ```
@@ -79,6 +83,10 @@ Connection: close\r\n
 ---
 
 ### 11.2.2. Vấn Đề Nguồn Điện Công Suất Của Vi Mạch Wi-Fi ESP8266
+
+<p align="center"><img src="assets/ch11/fig11_02_mach_nguon_esp8266_va_luong_at_command.png" alt="Kiến trúc nguồn riêng 3.3V tụ lọc đỉnh RF cho ESP8266 và chuỗi 5 lệnh AT khởi tạo Web Server" width="780"/></p>
+<p align="center"><em>Hình 11.2: Kiến trúc nguồn ổn áp riêng kèm cặp tụ lọc đỉnh RF (470 µF / 100 nF) chống Brown-Out cho ESP8266 và chuỗi 5 bước lệnh AT khởi tạo Embedded Web Server.</em></p>
+
 SoC Wi-Fi ESP8266 tích hợp một bộ khuếch đại công suất cao tần công suất phát sóng lên tới +19.5dBm (90mW).
 - Ở trạng thái bình thường (kết nối rỗi): Dòng tiêu thụ dao động từ 60 – 80mA.
 - **Khi phát sóng RF công suất cao (TX Burst):** Dòng tiêu thụ tăng vọt thành các gai nhọn (Peak Current) lên tới **200 – 300mA** trong khoảng thời gian vài micro-giây.
