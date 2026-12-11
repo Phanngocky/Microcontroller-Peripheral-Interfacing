@@ -27,6 +27,17 @@ Hệ sinh thái ngoại vi tích hợp hoàn chỉnh không có bất kỳ chân
 
 ---
 
+## 2.5. CƠ SỞ LÝ THUYẾT KIẾN TRÚC TÍCH HỢP HỆ THỐNG (SYSTEM INTEGRATION THEORY)
+
+Trước khi bước vào kiểm thử tích hợp toàn hệ thống Smart Home gồm hơn 12 phân hệ ngoại vi chạy đồng thời trên một vi điều khiển `STM32F407VET6` duy nhất, cần nắm vững bốn nguyên lý kỹ nghệ hệ thống quyết định sự ổn định của đồ án cuối kỳ:
+
+1. **Kiến trúc siêu vòng lặp hợp tác kết hợp ngắt ưu tiên (Interrupt-Driven Cooperative Super-Loop):** Toàn bộ các tác vụ có chu kỳ khác nhau (quét bàn phím 20 ms, đọc ADC/LDR 50 ms, cập nhật LCD/OLED 250 ms, đo DS18B20 1000 ms, báo cáo BLE/Web 2000 ms) cùng chạy trên một vòng lặp chính không chặn (`HAL_GetTick()`) với quy tắc tuyệt đối không dùng `HAL_Delay()` dài. Các sự kiện đòi hỏi độ trễ micro-giây (ngắt dừng khẩn cấp EXTI, ngắt phát âm thanh `TIM6` 8 kHz, ngắt nhận UART BLE/Wi-Fi) được phục vụ qua `NVIC` với bảng phân cấp `Preemption Priority` rõ ràng: An toàn phần cứng (`Priority 0`) > Âm thanh thời gian thực (`Priority 1`) > Truyền thông UART (`Priority 2`) > SysTick (`Priority 15`).
+2. **Quy hoạch tài nguyên không xung đột (Zero-Conflict Hardware Budgeting):** Phân bổ toàn bộ chân GPIO, kênh ADC, bộ định thời (`TIM1`, `TIM4`, `TIM6`), bus truyền thông (`USART1/3/6`, `I2C1`, `SPI1/2`, `SDIO`) và bộ nhớ (Flash 512 KB, SRAM 192 KB) phải được chốt trên *Master Pinout Table* trước khi tích hợp, bảo tồn tuyệt đối các chân hệ thống (`PA13/14` SWD, `PB0` Flash nội bộ, `PB2` BOOT1).
+3. **Phân tách nguồn công suất và nối đất hình sao (Power Isolation & Star Grounding):** Tách riêng 3 tầng nguồn: nguồn logic sạch 3.3 V cho STM32 và cảm biến Analog (`LM35`, `LDR`), nguồn 3.3 V dòng cao riêng biệt (`AMS1117-3.3V` kèm tụ 100 µF) cho `ESP8266`, và nguồn công suất 5 V/12 V cách ly cho Relay, động cơ DC và còi Buzzer — tất cả quy tụ tại một điểm mass chung để loại trừ nhiễu reset vi điều khiển khi tải cảm kháng đóng ngắt.
+4. **Kiểm chứng theo mô hình chữ V (V-Model Verification):** Mỗi mô-đun phải được kiểm thử đơn vị (*Unit Test*) riêng lẻ (tương ứng Lab 01–Lab 14) trước khi ghép vào kịch bản kiểm thử tích hợp (*Integration Test*) và nghiệm thu theo Ma trận kiểm thử chấp nhận (*Acceptance Test Matrix*) dưới đây.
+
+---
+
 ## 3. KỊCH BẢN VẬN HÀNH TỔNG HỢP (COMPREHENSIVE USE CASES)
 
 Sinh viên phải trình diễn trước Hội đồng 5 kịch bản tích hợp:

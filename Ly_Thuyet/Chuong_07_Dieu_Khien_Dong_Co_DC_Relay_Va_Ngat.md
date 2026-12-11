@@ -160,6 +160,8 @@ volatile uint8_t motionDetectedFlag = 0;
 
 #### 1. Khai báo Biến Chia Sẻ Ngắt và Định Nghĩa Máy Trạng Thái FSM
 
+**Cơ sở lý thuyết & nguyên tắc đồng bộ bộ nhớ:** Mọi cờ tín hiệu được ghi bên trong trình phục vụ ngắt (ISR) và đọc trong vòng lặp chính `while (1)` bắt buộc khai báo với từ khóa `volatile` để ép CPU luôn đọc lại giá trị mới nhất từ SRAM thay vì giữ bản sao cũ trong thanh ghi lõi khi bật tối ưu biên dịch (`-O2`/`-O3`). Đồng thời, trạng thái chuyển động của động cơ cổng được mô hình hóa tường minh bằng kiểu `enum` để đảm bảo tính loại trừ lẫn nhau giữa chiều Mở và chiều Đóng.
+
 ```c
 #include "main.h"
 #include <stdbool.h>
@@ -205,6 +207,8 @@ void Motor_CloseGate(void)
 
 #### 2. Trình Phục Vụ Ngắt Ngoài Callback ISR (Examples 7.1 & 7.3)
 
+**Cơ sở lý thuyết & thiết kế ISR thời gian thực:** Khi cảm biến vật cản hoặc nút dừng khẩn cấp tạo cạnh xung trên chân `EXTI`, bộ điều khiển `NVIC` lập tức chuyển ngữ cảnh vào hàm callback `HAL_GPIO_EXTI_Callback()`. Theo chuẩn kỹ thuật nhúng, ISR phải ngắn gọn tối đa: cắt ngay hai Relay động cơ để đảm bảo an toàn cơ điện trong vài micro-giây rồi đặt cờ `volatile` bàn giao phần xử lý tiếp theo cho vòng lặp chính.
+
 ```c
 /* Hàm callback do thư viện HAL gọi tự động khi xảy ra ngắt EXTI */
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
@@ -232,6 +236,8 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 ---
 
 #### 3. Máy Trạng Thái FSM Điều Khiển Cổng Không Chặn Thời Gian (Examples 7.2 & 7.4)
+
+**Cơ sở lý thuyết & cơ chế bảo vệ đảo chiều:** Hàm điều phối đọc các cờ ngắt từ công tắc hành trình, cảm biến PIR và nút dừng khẩn cấp, kết hợp bộ định thời không chặn `HAL_GetTick()` để chèn khoảng thời gian chết (*Dead-time*) giữa hai chiều quay, triệt tiêu dòng xung ngược và bảo vệ tiếp điểm Relay.
 
 ```c
 void Gate_StateMachine_Process(void)

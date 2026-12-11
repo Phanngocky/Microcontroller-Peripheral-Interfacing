@@ -110,6 +110,14 @@ $$
 
 ## 5. MÃ NGUỒN THỰC HÀNH TỪNG BƯỚC
 
+### 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Để xây dựng giao tiếp nối tiếp tin cậy giữa STM32F407 và máy tính (PC Console), chương trình dựa trên ba nguyên lý cơ bản của bộ truyền nhận bất đồng bộ `USART`:
+
+1. **Khung truyền bất đồng bộ 8N1 và đồng bộ tốc độ Baud:** Vì không có dây xung nhịp chung, bên phát và bên thu phải thống nhất tốc độ bit (`115200 bps`, chu kỳ bit T<sub>bit</sub> ≈ 8.68 µs). Mỗi ký tự bắt đầu bằng 1 bit `Start` (mức `0`), tiếp theo là 8 bit dữ liệu truyền theo thứ tự **LSB trước** (*Least Significant Bit first*), không dùng bit chẵn lẻ (`None`) và kết thúc bằng 1 bit `Stop` (mức `1`). Bộ thu STM32 lấy mẫu 16 lần mỗi bit (*Oversampling 16×*) và chọn 3 mẫu giữa để khử nhiễu đa số.
+2. **Tái định tuyến luồng xuất chuẩn (`_write` Syscall Retargeting):** Hàm `printf()` của thư viện chuẩn C (`newlib-nano`) mặc định xuất chuỗi ký tự qua lời gọi hệ thống cấp thấp `_write()`. Bằng cách định nghĩa lại `_write()` để gọi `HAL_UART_Transmit()`, toàn bộ chuỗi định dạng (`%d`, `%.2f`, `%s`) được đẩy trực tiếp ra thanh ghi dữ liệu `USART2->DR` mà không cần tự ghép chuỗi thủ công ở mỗi điểm in.
+3. **Nhận dữ liệu không chặn và máy phân tích lệnh (Non-blocking Command Parser):** Nếu dùng `HAL_UART_Receive()` với thời gian chờ vô hạn (`HAL_MAX_DELAY`), CPU sẽ bị treo hoàn toàn khi không có ký tự gửi tới. Việc đặt `timeout` ngắn (hoặc đọc cờ `RXNE` trong thanh ghi trạng thái `USART_SR`) cho phép vòng lặp chính vừa kiểm tra lệnh từ bàn phím PC vừa tiếp tục giám sát cảm biến an ninh.
+
 ### 5.1. Tái định tuyến `printf` sang `USART2`
 Thêm vào khối `/* USER CODE BEGIN 0 */` trong file `Core/Src/main.c`:
 

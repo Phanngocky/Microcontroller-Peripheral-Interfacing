@@ -118,6 +118,8 @@ Module BLE HC-08/HM-10 tích hợp sẵn vi điều khiển độc lập chạy 
 
 #### 1. Khởi Tạo Ngắt Nhận Ký Tự Không Chặn (Non-blocking UART RX)
 
+**Cơ sở lý thuyết & cơ chế đệm dòng bất đồng bộ:** Module BLE (`HM-10`/`HC-08`) chuyển đổi trong suốt gói tin GATT thành luồng UART nối vào `USART3`. Trình phục vụ ngắt `HAL_UART_RxCpltCallback()` nhận từng byte một mà không chặn CPU, tích lũy vào mảng đệm dòng `bleRxBuf[]` kèm kiểm tra giới hạn độ dài chống tràn bộ đệm, bật cờ `bleCmdReady` khi gặp ký tự kết thúc dòng (`'\n'`/`'\r'`) rồi lập tức gọi lại `HAL_UART_Receive_IT()` để duy trì trạng thái lắng nghe liên tục.
+
 ```c
 #include "main.h"
 #include <string.h>
@@ -175,6 +177,8 @@ void BLE_SendString(const char *msg)
 
 #### 2. Máy Phân Phối Lệnh Điều Khiển Đóng Mở Cổng (Example 10.1)
 
+**Cơ sở lý thuyết & phân tích giao thức lệnh văn bản:** Tầng ứng dụng trong `while (1)` tách rời hoàn toàn khỏi ISR: khi cờ `bleCmdReady` được bật, bộ phân phối so khớp chuỗi lệnh ASCII chuẩn hóa từ ứng dụng Smartphone (`OPEN`, `CLOSE`, `STATUS`, `RESET`), kích hoạt tương ứng máy trạng thái phần cứng và gửi bản tin xác nhận phản hồi về điện thoại.
+
 ```c
 void BLE_CommandDispatcher_Task(void)
 {
@@ -225,6 +229,8 @@ void BLE_CommandDispatcher_Task(void)
 ---
 
 #### 3. Báo Cáo Định Kỳ Trạng Thái Môi Trường Lên Smartphone (Example 10.2)
+
+**Cơ sở lý thuyết & quản lý băng thông BLE:** Nhằm tối ưu năng lượng và phù hợp chu kỳ *Connection Interval* của chuẩn BLE (tránh tràn gói MTU 20 byte trên GATT Characteristic `0xFFE1`), hàm sử dụng định thời không chặn `HAL_GetTick()` để gửi bản tin tổng hợp nhiệt độ, khí gas và trạng thái báo động theo chu kỳ hợp lý (1–2 giây/lần).
 
 ```c
 void BLE_PeriodicTelemetry_Task(void)

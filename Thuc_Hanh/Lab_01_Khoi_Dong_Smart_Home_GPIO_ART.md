@@ -98,6 +98,14 @@ $$
 
 ## 5. MÃ NGUỒN THỰC HÀNH TỪNG BƯỚC
 
+### 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Trước khi viết mã điều khiển vào/ra số trên STM32F407, cần nắm vững ba nền tảng phần cứng quyết định trực tiếp đến cấu trúc phần mềm trong bài thí nghiệm này:
+
+1. **Cơ chế ánh xạ thanh ghi GPIO (Memory-Mapped I/O):** Mọi cổng GPIO (`GPIOA`–`GPIOE`) nằm trên bus `AHB1` (168 MHz) và được điều khiển trực tiếp qua các thanh ghi 32-bit. Trong đó, `GPIOx->IDR` (*Input Data Register*) lưu đồng thời trạng thái logic của cả 16 chân ngõ vào trong một chu kỳ đọc; `GPIOx->BSRR` (*Bit Set/Reset Register*) cho phép đặt mức `1` (16 bit thấp) hoặc xóa về `0` (16 bit cao) một cách nguyên tử (*atomic*) chỉ bằng một lệnh ghi duy nhất mà không xảy ra tranh chấp Đọc–Sửa–Ghi như thanh ghi `ODR`.
+2. **Đọc tuần tự qua HAL vs. Đọc gom bit mặt nạ (Bit-Masking):** Lời gọi `HAL_GPIO_ReadPin()` giúp mã nguồn dễ đọc nhưng mỗi chân tiêu tốn một chu trình gọi hàm và đọc bus riêng biệt. Khi cần kiểm tra đồng thời tổ hợp nhiều cảm biến trên cùng một cổng (`PE2`–`PE5`), thao tác đọc một lần thanh ghi `GPIOE->IDR` rồi áp dụng phép AND mặt nạ bit (`& 0x003C`) đảm bảo trạng thái các chân được chốt tại đúng cùng một thời điểm lấy mẫu và rút ngắn đáng kể độ trễ đáp ứng.
+3. **Bộ tăng tốc Flash ART Accelerator (Adaptive Real-Time):** Bộ nhớ Flash của STM32F407 chỉ đạt tốc độ truy cập vật lý tối đa khoảng 30 MHz (tương ứng 5 chu kỳ chờ — *5 Wait States* ở xung nhịp 168 MHz). Bộ tăng tốc ART đọc song song mỗi lần 128 bit (4–8 lệnh Thumb-2) vào hàng đợi nạp trước (*Prefetch Queue*) kết hợp bộ đệm lệnh/dữ liệu nội (`ICache`/`DCache`), giúp CPU đạt hiệu năng tương đương 0 chu kỳ chờ (*0-Wait-State*).
+
 ### Nhiệm vụ 1: Lập trình kiểm tra điều kiện an toàn tuần tự (Mô phỏng Code 1.1 – 1.3)
 Mở tệp `Core/Src/main.c`. Tại vòng lặp `while (1)` trong `main()`, viết mã nguồn:
 

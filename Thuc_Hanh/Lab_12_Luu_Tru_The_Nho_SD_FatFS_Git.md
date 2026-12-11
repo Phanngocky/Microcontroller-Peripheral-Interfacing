@@ -74,7 +74,13 @@
 
 ---
 
-## 5. MÃ NGUỒN GHI NHẬT KÝ FATFS TỪNG BƯỚC
+## 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Việc ghi nhật ký sự cố lâu dài ra thẻ nhớ MicroSD đòi hỏi sự phối hợp giữa ba tầng phần mềm và một quy tắc an toàn dữ liệu sống còn:
+
+1. **Kiến trúc phân tầng lưu trữ (Application → FatFS Middleware → Disk I/O Driver → SPI/SDIO):** Thẻ nhớ MicroSD vật lý chỉ hiểu lệnh đọc/ghi theo từng khối **Sector 512 byte** thô. Tầng trung gian **FatFS** (`ff.c`) chuyển đổi các thao tác tệp tin mức cao (`f_mount`, `f_open`, `f_printf`, `f_read`, `f_close`) thành chuỗi yêu cầu đọc/ghi bảng phân bổ **FAT32** (*Boot Sector*, *FAT Table*, *Root Directory*, *Data Clusters*), sau đó tầng trình điều khiển cấp thấp (`user_diskio.c`) truyền lệnh `CMD0/CMD8/ACMD41/CMD17/CMD24` xuống thẻ qua bus SPI (hoặc SDIO).
+2. **Cơ chế bộ đệm Sector RAM và quy tắc đồng bộ (`f_sync` / `f_close`):** Để giảm số chu kỳ ghi–xóa làm chai bộ nhớ Flash NAND của thẻ nhớ, FatFS gom dữ liệu ghi nhỏ lẻ vào một bộ đệm tạm 512 byte nằm trong SRAM của STM32. Dữ liệu chỉ thực sự được ghi vật lý xuống thẻ nhớ và cập nhật kích thước tệp vào bảng FAT khi bộ đệm đầy hoặc khi phần mềm gọi `f_sync()` / `f_close()`. Nếu mất nguồn đột ngột khi tệp vẫn đang mở mà chưa đồng bộ, tệp nhật ký sẽ bị kích thước 0 byte hoặc hỏng cấu trúc hệ thống tệp.
+3. **Định dạng dữ liệu có cấu trúc CSV và quản lý phiên bản Git:** Lưu nhật ký theo chuẩn CSV (`Timestamp,Event,Temp,Gas`) cho phép mở trực tiếp trên Excel/Python phục vụ hậu kiểm. Song song đó, tệp `.gitignore` giúp kho Git chỉ theo dõi mã nguồn thật (`Core/`, `.ioc`), loại bỏ toàn bộ tệp nhị phân biên dịch (`Debug/`, `*.elf`, `*.o`).
 
 ### 5.1. Khởi tạo và ghi tệp nhật ký `alarm_log.csv`
 Trong file `Core/Src/main.c`:
@@ -151,6 +157,8 @@ void SD_DumpLogToConsole(void)
 ```
 
 ### 5.2. Tích hợp ghi thẻ nhớ khi xảy ra sự cố trong Smart Home
+
+**Nguyên lý vận hành:** Chỉ gọi hàm ghi nhật ký tại thời điểm phát hiện **sườn chuyển sự kiện** (từ bình thường sang báo động) để tránh ghi liên tục hàng nghìn dòng mỗi giây làm nghẽn bus SPI và giảm tuổi thọ thẻ nhớ; mỗi phiên ghi kết thúc bằng `f_close()` để chốt toàn bộ dữ liệu xuống bảng FAT32.
 
 ```c
 /* USER CODE BEGIN WHILE */

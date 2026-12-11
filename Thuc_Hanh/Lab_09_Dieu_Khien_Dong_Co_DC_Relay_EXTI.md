@@ -89,7 +89,13 @@ Mỗi Relay có 3 tiếp điểm: Thường hở (NO - Normally Open), Thường
 
 ---
 
-## 5. MÃ NGUỒN XỬ LÝ NGẮT VÀ ĐIỀU KHIỂN HOÀN CHỈNH
+## 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Hệ thống điều khiển động cơ cổng trượt tích hợp cảm biến an toàn đòi hỏi độ tin cậy thời gian thực cao và dựa trên ba cơ sở lý thuyết cốt lõi sau:
+
+1. **Cơ chế ngắt ngoài EXTI và bộ điều khiển ưu tiên NVIC:** Khối `EXTI` (*External Interrupt/Event Controller*) phát hiện tức thời sườn lên hoặc sườn xuống trên các chân GPIO (`PD3`, `PD4`, `PD5`, `PD6`) mà không cần CPU thăm dò (*Polling*). Khi có sự kiện dừng khẩn cấp, `NVIC` (*Nested Vectored Interrupt Controller*) lập tức tạm dừng vòng lặp chính, tự động cất ngữ cảnh thanh ghi vào ngăn xếp (*Stacking*) trong khoảng 12 chu kỳ xung nhịp (~71 ns ở 168 MHz) và nhảy thẳng vào trình phục vụ ngắt (`HAL_GPIO_EXTI_Callback`). Việc gán mức ưu tiên `Preemption Priority = 0` cho cảm biến vật cản và nút khẩn cấp đảm bảo mọi sự kiện nguy hiểm luôn có quyền chen ngang (*Preemption*) các tác vụ ưu tiên thấp hơn.
+2. **Quy tắc thiết kế ISR ngắn gọn và từ khóa `volatile`:** Trình phục vụ ngắt (ISR) tuyệt đối không được chứa `HAL_Delay()` hay vòng lặp chờ, mà chỉ làm hai việc tối giản: cắt nguồn tải ngay lập tức (nếu khẩn cấp) và bật cờ sự kiện chia sẻ. Mọi biến chia sẻ giữa ISR và `main()` bắt buộc khai báo kèm từ khóa `volatile` nhằm ngăn trình biên dịch GCC tối ưu hóa lưu giá trị biến vào thanh ghi lõi CPU làm vòng lặp chính không nhìn thấy sự thay đổi từ ngắt.
+3. **Nguyên lý cầu đảo chiều 2-Relay và thời gian chết (Dead-time):** Hai tiếp điểm `NC` nối chung mass ngoài, hai tiếp điểm `NO` nối chung `+5V/+12V` ngoài giúp tự động loại trừ nguy cơ ngắn mạch nguồn ở mọi tổ hợp trạng thái Relay. Khi đảo chiều quay động cơ đang chạy, phần mềm bắt buộc ngắt cả hai Relay trong khoảng thời gian chết (≥ 300–500 ms) để triệt tiêu dòng điện cảm kháng và quán tính cơ học, bảo vệ tiếp điểm Relay không bị hồ quang dính chặt.
 
 ### 5.1. Khai báo biến chia sẻ `volatile` và State Machine Động cơ
 Trong file `Core/Src/main.c`:
@@ -133,6 +139,8 @@ void Motor_CloseGate(void) {
 
 ### 5.2. Trình phục vụ ngắt ngoài (Callback ISR)
 
+**Nguyên lý xử lý:** Hàm `HAL_GPIO_EXTI_Callback()` được HAL gọi tự động sau khi xóa cờ ngắt phần cứng `EXTI->PR`. Tùy theo chân nguồn `GPIO_Pin`, ISR cắt ngay cả hai Relay khi phát hiện vật cản hoặc nút dừng khẩn cấp, đồng thời gán cờ `volatile` để máy trạng thái trong `main()` cập nhật chuyển trạng thái an toàn.
+
 ```c
 /* USER CODE BEGIN 4 */
 /* Hàm callback do thư viện HAL gọi khi có sự kiện ngắt trên chân EXTI */
@@ -159,6 +167,8 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 ```
 
 ### 5.3. Vòng lặp điều phối chính (Non-blocking State Machine)
+
+**Nguyên lý thuật toán:** Cấu trúc `switch (gateState)` quản lý vòng đời vận hành cổng (`CLOSED`, `OPENING`, `OPENED`, `CLOSING`, `EMERGENCY_STOP`), lồng ghép kiểm tra công tắc hành trình và khoảng thời gian chết *Dead-time* bằng `HAL_GetTick()` trước khi đảo chiều động cơ.
 
 ```c
 /* USER CODE BEGIN WHILE */

@@ -30,6 +30,8 @@
 ### 2. Điều khiển LCD 16x2 qua Bus I<sup>2</sup>C sử dụng vi mạch PCF8574 (Example 6.3)
 - **Chân kết nối STM32F407:** `PB6` (SCL), `PB7` (SDA) cấu hình Alternate Function AF4 (`I2C1`).
 - **Địa chỉ I2C:** Mặc định `0x27` (hoặc `0x3F`), dạng 8-bit dịch trái: `0x4E`.
+- **Nguyên lý truyền 4-bit qua PCF8574:** Mỗi byte gửi ra LCD được tách thành 4 bit cao (`data & 0xF0`) và 4 bit thấp (`(data << 4) & 0xF0`); mỗi nửa byte được truyền thành cặp gói I<sup>2</sup>C với bit `EN = 1` rồi `EN = 0` (kèm bit đèn nền `BL = 0x08` và bit chọn lệnh/dữ liệu `RS`) nhằm tạo cạnh xung chốt dữ liệu vào bộ điều khiển HD44780.
+
 ```c
 #include "main.h"
 

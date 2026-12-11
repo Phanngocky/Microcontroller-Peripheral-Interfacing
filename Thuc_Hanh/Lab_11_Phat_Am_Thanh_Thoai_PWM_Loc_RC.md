@@ -115,7 +115,15 @@ $$
 
 ---
 
-## 5. MÃ NGUỒN THỰC HÀNH TỪNG BƯỚC
+## 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Để tái tạo tín hiệu tiếng nói liên tục từ dữ liệu số lưu trong bộ nhớ Flash chỉ bằng một chân xung số PWM (không cần IC DAC chuyên dụng), hệ thống vận hành dựa trên ba nguyên lý xử lý tín hiệu số – tương tự:
+
+1. **Định lý lấy mẫu Nyquist–Shannon và lưu trữ âm thanh PCM 8-bit:** Phổ tần số chính của giọng nói con người tập trung dưới 3.4 kHz. Theo định lý Nyquist, tần số lấy mẫu phải thỏa mãn f<sub>s</sub> ≥ 2 · f<sub>max</sub> = 6.8 kHz; ta chọn chuẩn điện thoại **f<sub>s</sub> = 8 kHz** (chu kỳ cập nhật mẫu 125 µs). Mỗi mẫu âm thanh được lượng tử hóa 8-bit không dấu (`uint8_t`, dải `0..255`, giá trị tĩnh ở giữa là `128`) và khai báo với từ khóa `const` để trình liên kết đặt mảng dữ liệu vào bộ nhớ **Flash (512 KB)** thay vì chiếm dụng **SRAM (192 KB)**.
+2. **Kỹ thuật điều chế độ rộng xung sóng mang cao tần (Dual-Timer PWM DAC):** Hai bộ định thời hoạt động độc lập và phối hợp nhịp nhàng:
+   - `TIM1` (168 MHz, `PSC = 0`, `ARR = 1679`) phát xung sóng mang PWM tần số rất cao **f<sub>PWM</sub> = 100 kHz** (gấp hơn 12 lần tần số lấy mẫu 8 kHz) giúp đẩy toàn bộ năng lượng sóng hài sóng mang lên vùng tần số siêu âm xa dải nghe.
+   - `TIM6` phát ngắt định kỳ đúng **8 kHz** (125 µs/lần); mỗi lần vào ngắt, ISR đọc 1 byte mẫu từ mảng Flash, quy đổi tỷ lệ tuyến tính sang dải `0..1679` rồi ghi vào thanh ghi `TIM1->CCR1`.
+3. **Giải điều chế bằng mạch lọc thông thấp RC và tụ chặn DC:** Tín hiệu PWM sau chân `PA8` chứa thành phần âm tần cần lấy (< 3.4 kHz), thành phần một chiều tĩnh `V_DC = 1.65 V` và các sóng hài cao tần ≥ 100 kHz. Mạch lọc thông thấp RC với tần số cắt f<sub>c</sub> ≈ 1.59 kHz suy giảm mạnh sóng mang 100 kHz (~−36 dB) để khôi phục sóng âm mượt mà, trong khi tụ hóa nối tiếp `10 µF` chặn dòng một chiều tránh nóng cuộn dây loa.
 
 ### 5.1. Mảng dữ liệu âm thanh số PCM (Lưu trong Flash)
 Tạo file `Core/Inc/audio_sample.h` chứa chuỗi mẫu âm thanh dạng sóng còi hú cảnh báo:
@@ -191,6 +199,8 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 ```
 
 ### 5.3. Vòng lặp chính kích hoạt phát âm thanh khi có cháy
+
+**Nguyên lý điều phối:** Khi cảm biến phát hiện sự cố, vòng lặp chính đặt lại chỉ số mẫu `sampleIndex = 0`, bật cờ `isPlaying = 1` và khởi động ngắt `TIM6`; quá trình phát toàn bộ câu thoại diễn ra hoàn toàn trong nền qua ISR mà không làm chặn vòng lặp `while (1)`.
 
 ```c
 /* USER CODE BEGIN 2 */

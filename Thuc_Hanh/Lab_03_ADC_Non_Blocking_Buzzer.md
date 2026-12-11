@@ -85,6 +85,14 @@ $$
 
 ## 5. MÃ NGUỒN THỰC HÀNH TỪNG BƯỚC
 
+### 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Hai trụ cột kỹ thuật của bài thí nghiệm này là chuyển đổi tương tự–số chính xác bằng **SAR ADC 12-bit** và lập lịch đa tác vụ thời gian thực bằng **định thời không chặn (Non-blocking Timing)**:
+
+1. **Nguyên lý chuyển đổi SAR ADC 12-bit và lượng tử hóa:** Bộ ADC xấp xỉ liên tiếp (*Successive Approximation Register*) nạp điện áp ngõ vào V<sub>in</sub> lên tụ lấy mẫu C<sub>ADC</sub> trong thời gian lấy mẫu (`Sampling Time`), sau đó thực hiện tìm kiếm nhị phân 12 bước (mất 12 chu kỳ xung `ADCCLK`) để cho ra mã nguyên 12-bit `ADC_raw` ∈ `[0, 4095]`. Với điện áp tham chiếu V<sub>REF+</sub> = 3.3 V, mỗi bậc lượng tử có độ phân giải q = 3.3 / 4095 ≈ 0.806 mV. Để tránh méo điện áp khi trở kháng nguồn cảm biến cao, cần chọn thời gian lấy mẫu đủ dài (≥ 56 chu kỳ ADC) và lọc thông thấp RC trước chân ADC để loại nhiễu tần số cao gây chồng phổ (*Aliasing*).
+2. **Nguyên lý định thời không chặn dựa trên SysTick (`HAL_GetTick()`):** Hàm `HAL_Delay()` giữ CPU trong vòng lặp bận (*busy-wait*), làm tê liệt toàn bộ quá trình đọc cảm biến và phản hồi nút nhấn. Ngược lại, kỹ thuật so sánh hiệu thời gian `(HAL_GetTick() - lastTick) >= interval` chỉ chiếm vài chu kỳ máy mỗi vòng quét và an toàn tuyệt đối ngay cả khi bộ đếm 32-bit `uwTick` bị tràn vòng sau 49.7 ngày nhờ tính chất số học modulo 2<sup>32</sup> của kiểu số nguyên không dấu `uint32_t`.
+3. **Điều khiển tải công suất cảm kháng bằng tầng khóa bão hòa:** Còi Buzzer 5 V tiêu thụ dòng khoảng 30–50 mA (vượt giới hạn 25 mA/chân của STM32F407), nên chân GPIO chỉ đóng vai trò cấp dòng kích nền nhỏ (I<sub>B</sub> ≈ 2.6 mA) đưa Transistor NPN vào chế độ bão hòa, kết hợp Diode dập xung ngược bảo vệ cực C–E khi ngắt cuộn dây.
+
 ### 5.1. Hàm đọc kênh ADC độc lập
 Viết vào `Core/Src/main.c`:
 

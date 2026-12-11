@@ -153,6 +153,8 @@ int _write(int file, char *ptr, int len)
 
 #### 1. Hàm Phục Vụ Truyền Thông UART Không Chặn (Example 2.1 & 2.2)
 
+**Cơ sở lý thuyết & ý tưởng hiện thực:** Để máy tính truy vấn trạng thái cảm biến theo lệnh mà không làm nghẽn vòng lặp giám sát an ninh, hàm nhận sử dụng cơ chế kiểm tra cờ phần cứng `RXNE` (*Receive Data Register Not Empty*) trong thanh ghi trạng thái `USART_SR` thông qua `HAL_UART_Receive()` với `timeout` ngắn (hoặc đọc thanh ghi trực tiếp). Khi có ký tự hợp lệ, bộ phân tích lệnh (`switch-case`) lập tức phản hồi chuỗi định dạng qua hàm `printf()` đã tái định tuyến xuống `USART`.
+
 ```c
 /* Gửi chuỗi văn bản thuần túy */
 void UART_SendString(const char *str)
@@ -239,6 +241,8 @@ void UART_CommandTask(uint8_t *pAlarmState, char *pSystemPIN)
 ---
 
 #### 2. Vòng Lặp Chính Điều Khiển
+
+**Cơ sở lý thuyết & luồng điều phối:** Vòng lặp `while (1)` thực thi song song hai nhiệm vụ theo kiến trúc siêu vòng lặp hợp tác (*Cooperative Super-Loop*): (1) cập nhật trạng thái cảm biến số và chốt báo động an toàn như Chương 1; (2) gọi hàm phục vụ truyền thông PC không chặn để tiếp nhận lệnh từ bàn phím Terminal và xuất báo cáo định kỳ.
 
 ```c
 int main(void)

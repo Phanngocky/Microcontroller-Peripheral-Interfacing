@@ -81,7 +81,18 @@ $$
 
 ## 5. MÃ NGUỒN THỰC HÀNH TỪNG BƯỚC
 
+### 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Để điều khiển màn hình ký tự LCD 16×2 qua bộ mở rộng ngõ ra `PCF8574` trên bus I<sup>2</sup>C, mã nguồn phải thực hiện đúng cả hai lớp giao thức:
+
+1. **Giao thức tầng vật lý & khung truyền I<sup>2</sup>C:** Bus I<sup>2</sup>C gồm hai đường dây `SCL` (xung nhịp) và `SDA` (dữ liệu) hoạt động ở chế độ cực máng hở (**Open-Drain**) kèm điện trở kéo lên ngoài R<sub>p</sub> (4.7 kΩ). Mọi phiên truyền bắt đầu bằng điều kiện **START** (`SDA` chuyển `1 → 0` khi `SCL = 1`), tiếp theo là byte địa chỉ gồm 7 bit địa chỉ thiết bị dịch trái 1 bit kết hợp 1 bit hướng `R/W` (`0` = Ghi, ví dụ `0x27 << 1 = 0x4E`), rồi các byte dữ liệu; sau mỗi byte, thiết bị Slave kéo `SDA` xuống `0` ở xung thứ 9 để xác nhận **ACK**, và kết thúc bằng điều kiện **STOP** (`SDA` chuyển `0 → 1` khi `SCL = 1`).
+2. **Ánh xạ chân IC mở rộng PCF8574 sang chuẩn HD44780 chế độ 4-bit:** Vi mạch `PCF8574` chỉ có 8 chân ngõ ra (`P0`–`P7`) nên buộc phải điều khiển LCD HD44780 ở chế độ **4-bit** theo sơ đồ ánh xạ chuẩn: `P7..P4` nối tới `D7..D4`, `P3` điều khiển đèn nền (`BL`), `P2` nối chân chốt `EN`, `P1` nối `RW` (`0` = Ghi), `P0` nối `RS` (`0` = Lệnh, `1` = Dữ liệu ký tự).
+3. **Chu trình gửi 1 byte bằng 4 gói I<sup>2</sup>C:** Mỗi byte lệnh hoặc ký tự ASCII phải tách thành 2 nửa (*nibble*): 4 bit cao gửi trước, 4 bit thấp gửi sau. Với mỗi nibble, ta gửi 2 byte liên tiếp qua I<sup>2</sup>C — byte thứ nhất đặt `EN = 1`, byte thứ hai hạ `EN = 0` — nhằm tạo cạnh xuống trên chân `EN` giúp bộ điều khiển HD44780 chốt dữ liệu vào thanh ghi nội.
+
 ### 5.1. Thư viện Driver LCD I2C (`i2c_lcd.h` & `i2c_lcd.c`)
+
+**Ý tưởng hiện thực:** Tách thư viện điều khiển LCD thành cặp tệp `.h`/`.c` độc lập, đóng gói cơ chế tách 4-bit cao/thấp và tạo xung chốt `EN` vào hai hàm cơ sở `LCD_Send_Cmd()` và `LCD_Send_Data()`.
+
 Tệp `i2c_lcd.h`:
 
 ```c
@@ -102,7 +113,7 @@ void LCD_Clear(void);
 #endif
 ```
 
-Tệp `i2c_lcd.c`:
+Tệp triển khai `i2c_lcd.c` hiện thực hóa chuỗi khởi tạo 4-bit chuẩn HD44780 và hàm xuất chuỗi ký tự lên 2 dòng:
 
 ```c
 #include "i2c_lcd.h"

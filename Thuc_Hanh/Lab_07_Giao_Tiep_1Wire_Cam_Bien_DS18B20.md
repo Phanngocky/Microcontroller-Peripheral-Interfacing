@@ -70,6 +70,8 @@ Trên lõi ARM Cortex-M4, ta sử dụng thanh ghi **DWT->CYCCNT** đếm chu k�
 
 ### Khởi tạo DWT và hàm `DWT_Delay_us()`:
 
+**Nguyên lý:** Kích hoạt bit `TRCENA` trong thanh ghi `CoreDebug->DEMCR` và bit `CYCCNTENA` trong `DWT->CTRL` để bộ đếm chu kỳ 32-bit chạy liên tục ở 168 MHz. Phép trừ không dấu `(DWT->CYCCNT - startTick) < waitTicks` đảm bảo chính xác ngay cả khi thanh ghi đếm tràn vòng.
+
 ```c
 /* Khởi tạo thanh ghi DWT của Cortex-M4 */
 void DWT_Init(void)
@@ -92,6 +94,17 @@ void DWT_Delay_us(uint32_t us)
 
 ## 5. MÃ NGUỒN DRIVER 1-WIRE VÀ ĐỌC DS18B20 HOÀN CHỈNH
 
+### 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Chuẩn giao tiếp **1-Wire** của cảm biến nhiệt độ số `DS18B20` không dùng đường xung nhịp riêng mà đồng bộ hoàn toàn theo độ rộng xung ở thang **micro-giây (µs)**, đòi hỏi mã nguồn tuân thủ chính xác ba nguyên lý sau:
+
+1. **Cấu trúc đường dây Open-Drain một dây (DQ) và bộ đếm chu kỳ DWT:** Chân `DQ` phải cấu hình **Output Open-Drain** kèm điện trở kéo lên ngoài 4.7 kΩ để Master và Slave luân phiên kéo đường dây xuống mức `0` mà không bao giờ gây ngắn mạch nguồn. Vì `HAL_Delay()` chỉ đạt độ phân giải 1 ms (1000 µs), ta bắt buộc khai thác thanh ghi đếm chu kỳ phần cứng `DWT->CYCCNT` trong lõi ARM Cortex-M4 (tăng 168 nhịp mỗi micro-giây tại tần số lõi 168 MHz) để tạo độ trễ chính xác tới từng micro-giây.
+2. **Khung định thời bốn pha cơ bản của 1-Wire:**
+   - **Reset & Presence:** Master kéo `DQ = 0` trong 480 µs rồi thả nổi; nếu cảm biến hoạt động bình thường, nó sẽ kéo `DQ = 0` phản hồi sau 15–60 µs trong khoảng 60–240 µs.
+   - **Write 0 / Write 1:** Kéo `DQ = 0` dài 60 µs để ghi bit `0`; kéo ngắn 1–2 µs rồi thả nổi trong phần còn lại của khe 60 µs để ghi bit `1`.
+   - **Read Slot:** Master kéo `DQ = 0` trong 2 µs, thả nổi rồi lấy mẫu trạng thái chân tại thời điểm ~12–15 µs; dữ liệu truyền theo thứ tự **LSB trước**.
+3. **Trình tự lệnh ROM/Function và giải mã nhiệt độ bù hai 12-bit:** Trong cấu hình 1 cảm biến trên bus, Master gửi lệnh `0xCC` (*Skip ROM*) + `0x44` (*Convert T*) để khởi động chuyển đổi ADC nội (tối đa 750 ms ở độ phân giải 12-bit), sau đó gửi lại `Reset` + `0xCC` + `0xBE` (*Read Scratchpad*) để đọc 2 byte `Temp_LSB` và `Temp_MSB`. Giá trị ghép `int16_t raw = (Temp_MSB << 8) | Temp_LSB` là số nguyên có dấu dạng bù hai với độ phân giải 1/16 = 0.0625 °C/LSB, nên nhiệt độ thực tính bằng `raw / 16.0f`.
+
 ### 5.1. Khởi tạo GPIO Open-Drain
 Chân `PB12` được cấu hình là **GPIO Output Open-Drain**:
 - Khi ghi mức 0: Transistor bên trong kéo chân xuống mass (0V).
@@ -112,6 +125,8 @@ Chân `PB12` được cấu hình là **GPIO Output Open-Drain**:
 ```
 
 ### 5.2. Các hàm giao tiếp cấp thấp 1-Wire
+
+**Nguyên lý thuật toán:** Bốn hàm cơ sở (`DS18B20_Start`, `DS18B20_WriteBit`, `DS18B20_WriteByte`, `DS18B20_ReadByte`) bám sát giản đồ định thời ở Mục 5.0; mỗi byte được dịch từng bit từ LSB (`bit 0`) tới MSB (`bit 7`) thông qua phép dịch bit `>>` và mặt nạ `& 0x01`.
 
 ```c
 /* 1. Phát xung Reset và kiểm tra xung phản hồi Presence */
@@ -189,6 +204,8 @@ uint8_t DS18B20_ReadByte(void)
 ```
 
 ### 5.3. Hàm khởi động đo và chuyển đổi nhiệt độ thực tế
+
+**Nguyên lý thuật toán:** Gửi tuần tự lệnh `0xCC` (*Skip ROM*) + `0x44` (*Convert T*) để bắt đầu đo, chờ hoàn tất chuyển đổi, sau đó đọc 2 byte `Scratchpad` đầu tiên và ghép thành số nguyên có dấu `int16_t` chia cho `16.0f` để thu được nhiệt độ thực (°C).
 
 ```c
 float DS18B20_ReadTemperature(void)

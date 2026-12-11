@@ -60,7 +60,19 @@ Core/
 
 ## 3. MÃ NGUỒN CÁC MÔ-ĐUN CHI TIẾT
 
+### 3.0. Cơ sở lý thuyết trước khi tái cấu trúc mã nguồn
+
+Tái cấu trúc phần mềm nhúng từ tệp đơn `main.c` sang kiến trúc mô-đun chuẩn công nghiệp dựa trên bốn nguyên tắc nền tảng của ngôn ngữ C và kỹ nghệ phần mềm nhúng:
+
+1. **Chu trình biên dịch đa tệp (Preprocessor → Compiler → Linker):** Mỗi tệp `.c` được biên dịch độc lập thành một tệp đối tượng (`.o`) bởi trình biên dịch GCC (`arm-none-eabi-gcc`), sau đó bộ liên kết (*Linker*) ghép các ký hiệu hàm/biến giữa các tệp `.o` và ánh xạ vào vùng nhớ Flash (`.text`, `.rodata`) và SRAM (`.data`, `.bss`). Tệp tiêu đề `.h` đóng vai trò bản hợp đồng giao diện (*Public Interface*) khai báo nguyên mẫu hàm, hằng số và kiểu dữ liệu công khai, luôn phải có **Header Guard** (`#ifndef ... #define ... #endif`) để tránh lỗi định nghĩa lặp khi nhiều mô-đun cùng `#include`.
+2. **Đóng gói dữ liệu và kiểm soát phạm vi (`static` vs. `extern`):** Toàn bộ biến trạng thái nội bộ (ví dụ bộ đếm lỗi, cờ chốt báo động) và hàm phụ trợ của một mô-đun phải khai báo với từ khóa `static` bên trong tệp `.c`. Nhờ đó, các mô-đun khác không thể truy cập trực tiếp làm sai lệch trạng thái mà bắt buộc giao tiếp thông qua các hàm API công khai, giảm tối đa độ ghép nối (*Low Coupling*) và tăng độ kết dính chức năng (*High Cohesion*).
+3. **Kiến trúc phân tầng (Layered Architecture):** Phần mềm được tách làm 3 tầng rõ rệt: Tầng trình điều khiển thiết bị (`inputs`, `outputs`, `matrix_keypad`) che giấu chi tiết chân GPIO/cực tính phần cứng; Tầng nghiệp vụ lõi (`alarm_system`) chỉ xử lý logic trạng thái độc lập với phần cứng; Tầng điều phối (`main.c`) giữ vai trò khởi tạo và gọi chu kỳ cập nhật các mô-đun.
+4. **Quy tắc an toàn MISRA-C:2012:** Sử dụng kiểu nguyên tường minh độ rộng (`uint8_t`, `uint32_t`, `bool`), tránh biến toàn cục trôi nổi, luôn có nhánh `default` trong cấu trúc `switch`, và kiểm tra biên mảng trước khi ghi để ngăn tràn bộ nhớ đệm (*Buffer Overflow*).
+
 ### 3.1. Mô-đun Ngõ vào (`inputs.h` & `inputs.c`)
+
+**Nguyên lý thiết kế:** Tách biệt hoàn toàn tên chân phần cứng (`PE2`–`PE5`) khỏi logic ứng dụng; tệp `.h` chỉ công bố các hàm truy vấn trạng thái trả về kiểu `bool` giúp phần mềm lõi không phụ thuộc vào cực tính Active-HIGH/Active-LOW.
+
 Tệp `Core/App/Inc/inputs.h`:
 
 ```c
@@ -79,7 +91,7 @@ bool Inputs_IsButtonBPressed(void);
 #endif /* APP_INC_INPUTS_H_ */
 ```
 
-Tệp `Core/App/Src/inputs.c`:
+Tệp triển khai `Core/App/Src/inputs.c` đóng gói định nghĩa chân phần cứng cục bộ bên trong mô-đun:
 
 ```c
 #include "inputs.h"
@@ -114,6 +126,9 @@ bool Inputs_IsButtonBPressed(void) {
 ---
 
 ### 3.2. Mô-đun Ngõ ra (`outputs.h` & `outputs.c`)
+
+**Nguyên lý thiết kế:** Cung cấp tập lệnh điều khiển theo ngữ nghĩa thiết bị (`Outputs_SetAlarmLed`, `Outputs_SetBuzzer`) thay vì để tầng ứng dụng gọi trực tiếp `HAL_GPIO_WritePin()`, giúp dễ dàng thay đổi chân hoặc đảo cực tính Sink/Source tại duy nhất một nơi.
+
 Tệp `Core/App/Inc/outputs.h`:
 
 ```c
@@ -139,7 +154,7 @@ void Outputs_BuzzerBeepNonBlocking(uint32_t intervalMs);
 #endif /* APP_INC_OUTPUTS_H_ */
 ```
 
-Tệp `Core/App/Src/outputs.c`:
+Tệp triển khai `Core/App/Src/outputs.c` ánh xạ từng hàm điều khiển xuống thanh ghi chân tương ứng:
 
 ```c
 #include "outputs.h"
@@ -186,6 +201,9 @@ void Outputs_BuzzerBeepNonBlocking(uint32_t intervalMs) {
 ---
 
 ### 3.3. Mô-đun Hệ thống Báo động Lõi (`alarm_system.h` & `alarm_system.c`)
+
+**Nguyên lý thiết kế:** Tầng nghiệp vụ chỉ giao tiếp qua API của `inputs` và `outputs`, đóng gói toàn bộ trạng thái FSM bằng biến `static` trong tệp `.c` theo đúng quy tắc che giấu thông tin (*Encapsulation*).
+
 Tệp `Core/App/Inc/alarm_system.h`:
 
 ```c
@@ -211,7 +229,7 @@ void AlarmSystem_UpdatePIN(const char* newPIN);
 #endif /* APP_INC_ALARM_SYSTEM_H_ */
 ```
 
-Tệp `Core/App/Src/alarm_system.c`:
+Tệp triển khai `Core/App/Src/alarm_system.c` hiện thực hóa máy trạng thái chốt báo động và đếm sai mã:
 
 ```c
 #include "alarm_system.h"

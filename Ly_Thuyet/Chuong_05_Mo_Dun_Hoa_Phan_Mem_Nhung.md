@@ -84,7 +84,7 @@ Hệ thống mã nguồn sau khi mô-đun hóa quản lý toàn diện các châ
 ## 5.4. HIỆN THỰC HÓA CHI TIẾT MÃ NGUỒN CÁC MÔ-ĐUN
 
 ### 5.4.1. Mô-đun Ngõ Vào Cảm Biến (`inputs.h` & `inputs.c`)
-Tệp `Core/Inc/inputs.h`:
+**Nguyên lý đóng gói giao diện (Public Interface):** Tệp tiêu đề `Core/Inc/inputs.h` sử dụng *Header Guard* chuẩn và chỉ công bố các hàm truy vấn trạng thái logic, che giấu hoàn toàn cổng/chân vật lý khỏi các tầng trên:
 
 ```c
 #ifndef INC_INPUTS_H_
@@ -100,7 +100,7 @@ bool Inputs_IsOverTemp(void);
 #endif /* INC_INPUTS_H_ */
 ```
 
-Tệp `Core/Src/inputs.c`:
+**Nguyên lý triển khai ẩn thông tin:** Tệp `Core/Src/inputs.c` định nghĩa cục bộ các macro chân phần cứng và đọc trực tiếp từ STM32 HAL, đảm bảo khi thay đổi sơ đồ đấu dây chỉ cần hiệu chỉnh duy nhất tệp này:
 
 ```c
 #include "inputs.h"
@@ -134,7 +134,7 @@ bool Inputs_IsOverTemp(void)
 ---
 
 ### 5.4.2. Mô-đun Ngõ Ra Chấp Hành (`outputs.h` & `outputs.c`)
-Tệp `Core/Inc/outputs.h`:
+**Nguyên lý giao diện cơ cấu chấp hành:** Tệp `Core/Inc/outputs.h` chuẩn hóa tập hàm điều khiển đèn báo và còi theo ngữ nghĩa nghiệp vụ, loại bỏ sự phụ thuộc trực tiếp vào mức Active-LOW/Active-HIGH:
 
 ```c
 #ifndef INC_OUTPUTS_H_
@@ -159,7 +159,7 @@ void Outputs_BuzzerBeepNonBlocking(uint32_t intervalMs);
 #endif /* INC_OUTPUTS_H_ */
 ```
 
-Tệp `Core/Src/outputs.c`:
+**Nguyên lý ánh xạ phần cứng ngõ ra:** Tệp `Core/Src/outputs.c` chuyển đổi lệnh logic bậc cao sang thao tác `HAL_GPIO_WritePin()` đúng cực tính phần cứng của bo mạch:
 
 ```c
 #include "outputs.h"
@@ -221,7 +221,7 @@ void Outputs_BuzzerBeepNonBlocking(uint32_t intervalMs)
 ---
 
 ### 5.4.3. Mô-đun Hệ Thống Báo Động Lõi (`alarm_system.h` & `alarm_system.c`)
-Tệp `Core/Inc/alarm_system.h`:
+**Nguyên lý tách lớp nghiệp vụ (Application Layer):** Tệp `Core/Inc/alarm_system.h` chỉ công bố hai điểm vào chuẩn là khởi tạo (`Init`) và cập nhật định kỳ (`Update`), giúp vòng lặp `main.c` gọn sạch và dễ bảo trì:
 
 ```c
 #ifndef INC_ALARM_SYSTEM_H_
@@ -245,7 +245,7 @@ void AlarmSystem_UpdatePIN(const char *newPin);
 #endif /* INC_ALARM_SYSTEM_H_ */
 ```
 
-Tệp `Core/Src/alarm_system.c`:
+**Nguyên lý đóng gói trạng thái nội bộ (`static`):** Tệp `Core/Src/alarm_system.c` lưu toàn bộ biến trạng thái báo động bằng từ khóa `static` để bảo vệ dữ liệu theo chuẩn MISRA-C và điều phối toàn bộ logic qua giao diện của `inputs` và `outputs`:
 
 ```c
 #include "alarm_system.h"

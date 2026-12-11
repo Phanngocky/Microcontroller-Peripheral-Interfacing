@@ -67,7 +67,14 @@
 
 ---
 
-## 5. MÃ NGUỒN THỰC HÀNH TỪNG BƯỚC
+## 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Để điều khiển và giám sát hệ thống Smart Home không dây qua Smartphone bằng module Bluetooth Low Energy (`HM-10` / `HC-08`), mã nguồn triển khai trên ba nền tảng kỹ thuật sau:
+
+1. **Cầu nối trong suốt BLE GATT ↔ UART (Transparent UART Bridge):** Ở tầng vô tuyến 2.4 GHz, module BLE đóng vai trò thiết bị ngoại vi (**Peripheral** trong mô hình GAP) phát gói quảng bá (*Advertising*) chờ điện thoại (**Central**) kết nối. Khi đã ghép đôi, module cung cấp một dịch vụ chuẩn **GATT** (UUID `0xFFE0`) chứa đặc tính đọc/ghi/thông báo (`Characteristic 0xFFE1`). Mọi chuỗi văn bản gửi từ ứng dụng điện thoại vào đặc tính `0xFFE1` được chip BLE tự động đẩy ra chân `TXD` dưới dạng khung UART 9600 bps nối thẳng vào `USART3_RX` (`PB11`) của STM32, và ngược lại.
+2. **Nhận chuỗi lệnh bất đồng bộ bằng ngắt UART (`HAL_UART_Receive_IT`):** Thời điểm người dùng bấm nút trên điện thoại là hoàn toàn ngẫu nhiên. Nếu dùng hàm nhận chặn (*blocking*), hệ thống báo cháy sẽ bị treo khi chờ lệnh BLE. Cơ chế ngắt nhận từng byte (`HAL_UART_Receive_IT(&huart3, &rxByte, 1)`) chỉ đánh thức CPU trong vài micro-giây khi có đúng 1 ký tự mới tới, cất vào bộ đệm dòng `rxBuffer[]` cho tới khi gặp ký tự kết thúc dòng (`'
+'` hoặc `''`), sau đó bật cờ `cmdReady = 1` và **tái kích hoạt ngay** `HAL_UART_Receive_IT` cho byte tiếp theo.
+3. **Tách biệt tầng thu nhận (ISR) và tầng phân tích lệnh (Main Loop):** Trình ngắt `HAL_UART_RxCpltCallback` tuyệt đối không thực hiện so sánh chuỗi hay gửi phản hồi dài, mà chuyển giao cho hàm phân phối lệnh trong `while (1)` xử lý (`strcmp` / `strncmp`) nhằm tránh làm mất byte kế tiếp (lỗi *Overrun Error* `ORE`).
 
 ### 5.1. Khởi tạo ngắt nhận chuỗi lệnh BLE
 Trong file `Core/Src/main.c`:
@@ -128,6 +135,8 @@ void BLE_SendString(const char *str)
 ```
 
 ### 5.2. Máy phân tích lệnh điều khiển không dây (Ex 10.1 – 10.4)
+
+**Nguyên lý phân tích lệnh:** Khi cờ `bleCmdReady` được bật từ ngắt UART, vòng lặp chính kiểm tra chuỗi lệnh nhận được bằng `strncmp()` để thực thi lệnh điều khiển cổng/đèn/báo động, gửi chuỗi phản hồi xác nhận ngược lại Smartphone qua `USART3` rồi xóa cờ sẵn sàng cho gói tin kế tiếp.
 
 ```c
 /* USER CODE BEGIN 2 */

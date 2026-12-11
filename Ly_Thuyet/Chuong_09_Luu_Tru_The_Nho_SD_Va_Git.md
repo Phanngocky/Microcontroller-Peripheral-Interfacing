@@ -122,6 +122,8 @@ Mỗi lần biên dịch (Build Project), trình biên dịch GCC sinh ra hàng 
 
 #### 1. Tạo và Ghi Nối Tệp Nhật Ký Báo Động (Examples 9.1 & 9.2)
 
+**Cơ sở lý thuyết & chu trình thao tác FatFS:** Mọi phiên ghi an toàn lên thẻ nhớ FAT32 tuân thủ nghiêm ngặt 4 bước: gắn phân vùng (`f_mount`), mở tệp ở chế độ nối đuôi (`FA_OPEN_APPEND | FA_WRITE`) để không ghi đè nhật ký cũ, ghi dòng dữ liệu CSV có dấu thời gian (`f_printf`/`f_write`), và bắt buộc đóng tệp (`f_close`) để xả toàn bộ bộ đệm Sector 512 byte từ SRAM xuống Flash NAND thẻ nhớ.
+
 ```c
 #include "main.h"
 #include "fatfs.h"
@@ -176,6 +178,8 @@ bool SDCard_LogAlarmEvent(const char *timestamp, const char *sensorName, float m
 ---
 
 #### 2. Đọc Tệp Nhật Ký và Truyền Lên Máy Tính PC Qua UART (Examples 9.3 & 9.4)
+
+**Cơ sở lý thuyết & cơ chế đọc tuần tự theo khối:** Vì dung lượng tệp nhật ký có thể lớn hơn bộ đệm RAM tạm thời, chương trình mở tệp ở chế độ chỉ đọc (`FA_READ`), lặp đọc từng dòng hoặc từng khối byte nhỏ bằng `f_gets()`/`f_read()` cho tới khi gặp cờ kết thúc tệp (`f_eof`), đẩy từng phần ra cổng Console UART và giải phóng cấu trúc `FIL` bằng `f_close()`.
 
 ```c
 extern UART_HandleTypeDef huart2;

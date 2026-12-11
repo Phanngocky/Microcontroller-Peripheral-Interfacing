@@ -75,7 +75,13 @@ Khi phát sóng Wi-Fi công suất cao ở dải 2.4 GHz, vi mạch ESP8266 có 
 
 ---
 
-## 5. MÃ NGUỒN DRIVER ESP8266 VÀ MÁY CHỦ WEB EMBEDDED
+## 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Xây dựng máy chủ Web nhúng (*Embedded Web Server*) trên STM32F407 kết hợp module Wi-Fi `ESP8266` (chạy firmware tập lệnh AT) dựa trên ba nguyên lý mạng và giao tiếp nối tiếp:
+
+1. **Chồng giao thức TCP/IP rút gọn trên ESP8266 qua tập lệnh AT:** Toàn bộ các lớp mạng phức tạp (Wi-Fi 802.11, DHCP nhận IP, bắt tay 3 bước TCP, quản lý tối đa 5 kết nối đồng thời) được chạy sẵn bên trong chip `ESP8266`. STM32F407 chỉ cần điều khiển `ESP8266` qua `USART6` (`115200 bps`) bằng các chuỗi lệnh văn bản kết thúc bằng `\r\n`: `AT+CWMODE=1` (chế độ trạm Station), `AT+CWJAP` (kết nối router Wi-Fi), `AT+CIPMUX=1` (bật đa kết nối — điều kiện bắt buộc để mở server), và `AT+CIPSERVER=1,80` (lắng nghe cổng HTTP chuẩn 80).
+2. **Cấu trúc bản tin HTTP/1.1 (Request – Response) và gói tin `+IPD`:** Khi trình duyệt truy cập địa chỉ IP của ESP8266, module sẽ đẩy qua UART một chuỗi có tiền tố `+IPD,<link_id>,<len>:GET /<duong_dan> HTTP/1.1...`. STM32 trích xuất `link_id` (số hiệu kết nối `0..4`) và đường dẫn yêu cầu (`GET /led_on`, `GET /led_off`, hoặc `GET /`) để thực thi hành động phần cứng tương ứng.
+3. **Quy trình gửi phản hồi HTML 2 bước (`AT+CIPSEND`) và đóng phiên (`AT+CIPCLOSE`):** Để trình duyệt hiển thị trang giao diện hoàn chỉnh, STM32 tính trước chính xác độ dài byte của chuỗi phản hồi gồm **Header HTTP** (`HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n`) ghép với thân **HTML**, gửi lệnh `AT+CIPSEND=<id>,<tong_byte>\r\n`, chờ dấu nhắc `>`, rồi truyền toàn bộ nội dung và đóng socket bằng `AT+CIPCLOSE=<id>\r\n` để giải phóng bộ nhớ kết nối cho lượt truy cập tiếp theo.
 
 ### 5.1. Thư viện điều khiển Tập lệnh AT ESP8266
 Tạo file `Core/Src/esp8266_web.c`:
@@ -139,6 +145,8 @@ bool ESP_SendCommand(const char *cmd, const char *expectedResponse, uint32_t tim
 
 ### 5.2. Khởi tạo TCP Web Server trên Cổng 80
 
+**Trình tự thiết lập:** Lần lượt gửi chuỗi lệnh AT kiểm tra kết nối (`AT`), đặt chế độ Station (`AT+CWMODE=1`), gia nhập mạng Wi-Fi (`AT+CWJAP`), bật chế độ đa kết nối (`AT+CIPMUX=1`) và mở cổng lắng nghe TCP 80 (`AT+CIPSERVER=1,80`), kèm kiểm tra chuỗi phản hồi `OK` sau mỗi bước.
+
 ```c
 bool ESP_StartWebServer(const char *wifiSSID, const char *wifiPassword)
 {
@@ -175,6 +183,8 @@ bool ESP_StartWebServer(const char *wifiSSID, const char *wifiPassword)
 ```
 
 ### 5.3. Xử lý yêu cầu HTTP GET và Phục vụ Trang Dashboard HTML
+
+**Nguyên lý phân tách gói tin:** Tìm chuỗi tiền tố `+IPD,` trong bộ đệm vòng UART để trích xuất `link_id` của trình duyệt khách, kiểm tra đường dẫn `GET /...` nhằm cập nhật trạng thái thiết bị, sau đó dùng `snprintf()` dựng động trang HTML nhúng số liệu nhiệt độ/khí gas hiện hành và đẩy phản hồi qua `AT+CIPSEND` + `AT+CIPCLOSE`.
 
 ```c
 /* Gửi chuỗi phản hồi HTTP Response về cho trình duyệt Web */

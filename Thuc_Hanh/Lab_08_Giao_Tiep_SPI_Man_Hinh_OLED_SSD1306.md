@@ -72,7 +72,13 @@
 
 ---
 
-## 5. MÃ NGUỒN DRIVER OLED SSD1306 VÀ ĐỒ HỌA THỜI GIAN THỰC
+## 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Để điều khiển màn hình đồ họa OLED `SSD1306` đạt tốc độ làm tươi cao qua bus `SPI1`, người lập trình cần nắm rõ sự phối hợp giữa giao thức phần cứng SPI và kiến trúc bộ nhớ hiển thị GDDRAM:
+
+1. **Nguyên lý bus SPI đồng bộ 4 dây (Mode 0):** Giao tiếp SPI sử dụng xung nhịp chủ động `SCK` (lên tới 10.5 Mbits/s trên `SPI1` với bộ chia `/8` từ 84 MHz), đường truyền dữ liệu một chiều `MOSI`, chân chọn chip `/CS` (tích cực mức `0`) và chân phân biệt chế độ `D/C` (`0` = gửi byte lệnh cấu hình SSD1306, `1` = gửi byte dữ liệu điểm ảnh). Ở **SPI Mode 0** (`CPOL = 0`, `CPHA = 0`), đường `SCK` nghỉ ở mức thấp và dữ liệu được chốt tại cạnh lên đầu tiên của xung nhịp.
+2. **Tổ chức bộ nhớ hiển thị theo trang (Page Addressing Mode) và Frame Buffer 1 KB:** Màn hình 128×64 điểm ảnh đơn sắc được chia theo chiều dọc thành 8 trang (*Page 0 – Page 7*), mỗi trang gồm 128 cột (128 byte), trong đó mỗi byte biểu diễn 8 điểm ảnh xếp dọc (bit `0` là pixel trên cùng, bit `7` là pixel dưới cùng của trang). Vì giao diện SPI của module OLED thường chỉ hỗ trợ ghi (*Write-Only*), STM32F407 phải duy trì một mảng đệm khung hình cục bộ `uint8_t SSD1306_Buffer[1024]` trong SRAM; mọi thao tác vẽ điểm (`DrawPixel`), vẽ đường thẳng, viết chữ hay vẽ đồ thị đều thao tác bit trên RAM rồi truyền trọn gói 1024 byte qua SPI khi làm tươi màn hình.
+3. **Chuỗi lệnh khởi tạo phần cứng SSD1306:** Trước khi bật hiển thị (`0xAF`), vi điều khiển phải tắt màn hình (`0xAE`), thiết lập tỷ lệ quét đa hợp (`0xA8`, `0x3F`), bật bơm điện áp nội (`Charge Pump`: `0x8D`, `0x14`) để tạo áp kích thích lớp hữu cơ OLED (~7–9 V từ nguồn 3.3 V), và đặt chế độ định địa chỉ ngang/trang tương ứng với cách đẩy bộ đệm.
 
 ### 5.1. Cấu trúc Bộ đệm khung hình (Frame Buffer)
 Màn hình có độ phân giải 128 × 64 điểm ảnh:
@@ -89,6 +95,9 @@ $$
 $$
 
 ### 5.2. Mã nguồn Driver Đồ họa Căn bản
+
+**Nguyên lý thuật toán:** Hai hàm lõi `SSD1306_WriteCommand()` (`DC = 0`) và `SSD1306_UpdateScreen()` (`DC = 1`) điều phối bus SPI; hàm `SSD1306_DrawPixel(x, y)` ánh xạ tọa độ 2D vào chỉ số byte `x + (y / 8) * 128` và đặt bit tương ứng `1 << (y % 8)` trên `Frame Buffer`.
+
 Tệp `Core/Src/ssd1306_spi.c`:
 
 ```c
@@ -176,6 +185,8 @@ void SSD1306_UpdateScreen(void)
 ```
 
 ### 5.3. Ứng dụng: Vẽ biểu đồ nhiệt độ thời gian thực (Ex 6.4, 6.5)
+
+**Ý tưởng thuật toán:** Duy trì mảng cuộn 128 phần tử lưu lịch sử mẫu nhiệt độ theo trục ngang; mỗi lần có mẫu mới, dịch mảng sang trái 1 cột, quy đổi nhiệt độ sang tọa độ pixel trục tung (`0..63`), vẽ đường gấp khúc lên `Frame Buffer` rồi đẩy ra OLED.
 
 ```c
 /* USER CODE BEGIN WHILE */

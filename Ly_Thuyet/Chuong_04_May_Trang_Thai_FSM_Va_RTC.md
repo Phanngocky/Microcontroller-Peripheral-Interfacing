@@ -141,6 +141,8 @@ STM32F407 có một chân nguồn chuyên dụng `VBAT` (nối với pin cúc á
 
 ### 4.4.1. Mã Nguồn Quét Bàn Phím Ma Trận & Chống Rung Không Chặn
 
+**Cơ sở lý thuyết & thuật toán:** Hàm quét thực hiện tuần tự 4 bước: đưa toàn bộ 4 hàng (`PE7`–`PE10`) lên mức `1`, lần lượt kéo từng hàng `r` xuống mức `0`, đọc 4 chân cột (`PE11`–`PE14`, bật `Pull-Up` nội) để phát hiện cột `c` bị kéo xuống `0`, sau đó tra bảng ánh xạ `keyMap[r][c]`. Cơ chế chống rung không chặn dùng máy trạng thái nhỏ kèm bộ đếm trễ 20 ms (`HAL_GetTick()`) để lọc bỏ hoàn toàn xung dội cơ khí (*Contact Bouncing*) và chống lặp phím khi người dùng giữ tay.
+
 ```c
 #include "main.h"
 #include <stdio.h>
@@ -198,6 +200,8 @@ char Keypad_ScanNonBlocking(void)
 ---
 
 ### 4.4.2. Hiện Thực Hóa Máy Trạng Thái FSM An Ninh Smart Home (Examples 4.1 – 4.4)
+
+**Cơ sở lý thuyết & cấu trúc trạng thái:** Kiến trúc FSM Moore/Mealy được ánh xạ trực tiếp sang kiểu liệt kê `enum` các trạng thái rời rạc và khối điều phối `switch (currentState)`. Tại mỗi chu kỳ vòng lặp, hệ thống chỉ đánh giá các sự kiện hợp lệ của trạng thái hiện hành (nhập mã PIN 4 chữ số, kiểm tra cảm biến, đếm số lần sai, kích hoạt khóa cứng và ghi dấu thời gian thực từ khối phần cứng `RTC`), đảm bảo hành vi tất định và dễ kiểm chứng.
 
 ```c
 typedef enum {

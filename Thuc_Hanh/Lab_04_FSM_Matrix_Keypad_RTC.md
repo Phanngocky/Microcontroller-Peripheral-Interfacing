@@ -77,7 +77,13 @@
 
 ---
 
-## 5. MÃ NGUỒN THỰC HÀNH TỪNG BƯỚC
+## 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Trước khi hiện thực hóa thuật toán quét bàn phím và hệ thống an ninh đa trạng thái, cần nắm rõ ba mô hình nền tảng sau:
+
+1. **Mô hình quét ma trận 4×4 và khử rung tiếp điểm không chặn:** Thay vì tốn 16 chân GPIO độc lập cho 16 phím, bố trí ma trận 4 Hàng × 4 Cột chỉ sử dụng 8 chân (`PE7`–`PE14`). Các chân Cột bật điện trở kéo lên nội (`Pull-Up`) giữ mức `1` khi hở; vi điều khiển lần lượt kéo từng Hàng xuống mức `0` và đọc 4 Cột để suy ra tọa độ `(hàng, cột)` của phím đang nhấn. Do tiếp điểm cơ khí luôn bị rung (*Contact Bouncing*) trong 5–20 ms, thuật toán phải sử dụng máy trạng thái nhỏ kèm bộ đếm thời gian `HAL_GetTick()` để xác nhận phím ổn định và chỉ phát sinh đúng một sự kiện nhấn cho mỗi thao tác tay.
+2. **Mô hình Máy trạng thái hữu hạn (Finite State Machine — FSM):** Hệ thống an ninh được mô tả bởi tập trạng thái rời rạc (`DISARMED`, `ARMED`, `ALARM`, `SYSTEM_BLOCKED`), các sự kiện chuyển trạng thái (cảm biến kích hoạt, nhập đúng/sai mã PIN, đủ số lần sai) và hàm chuyển trạng thái thực thi bằng cấu trúc `switch (currentState)`. Cách thiết kế này loại bỏ hoàn toàn các chuỗi cờ `if/else` lồng ghép khó kiểm soát và đảm bảo tại mọi thời điểm hệ thống chỉ ở đúng một trạng thái xác định.
+3. **Đồng hồ thời gian thực RTC và định dạng mã BCD:** Khối `RTC` phần cứng chạy từ dao động thạch anh ngoài `LSE` = 32.768 Hz = 2<sup>15</sup> Hz, qua hai bộ chia đồng bộ/bất đồng bộ tạo xung chuẩn 1 Hz nuôi bộ đếm giờ–phút–giây–ngày–tháng–năm lưu dưới dạng mã BCD (*Binary-Coded Decimal*). Thư viện HAL cung cấp tùy chọn `RTC_FORMAT_BIN` để tự động chuyển đổi BCD ↔ thập phân khi ghi nhật ký sự kiện.
 
 ### 5.1. Mô-đun Quét bàn phím ma trận (Non-blocking Debounce)
 Thêm vào `Core/Src/main.c`:

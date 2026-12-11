@@ -143,6 +143,8 @@ SoC Wi-Fi ESP8266 tích hợp một bộ khuếch đại công suất cao tần 
 
 #### 1. Bộ Đệm Vòng Ngắt USART6 và Hàm Giao Tiếp Tập Lệnh AT
 
+**Cơ sở lý thuyết & cơ chế hàng đợi vòng (Ring Buffer):** Phản hồi từ module Wi-Fi `ESP8266` ở tốc độ `115200 bps` có chiều dài biến thiên và đến không đồng bộ (đặc biệt là các gói `+IPD` từ trình duyệt). Sử dụng bộ đệm vòng nhận qua ngắt `USART6` kết hợp hàm gửi lệnh chờ phản hồi theo chuỗi đích (`"OK"`, `">"`) kèm giới hạn thời gian `timeout` đảm bảo hệ thống không bao giờ bị treo vĩnh viễn khi mất sóng Wi-Fi.
+
 ```c
 #include "main.h"
 #include <stdio.h>
@@ -205,6 +207,8 @@ bool ESP_SendCommand(const char *cmd, const char *expectedResponse, uint32_t tim
 
 #### 2. Khởi Tạo Kết Nối Wi-Fi và Kích Hoạt Web Server Cổng 80 (Examples 11.1 & 11.2)
 
+**Cơ sở lý thuyết & trình tự cấu hình chồng TCP/IP trên ESP8266:** Hàm thực thi tuần tự các lệnh AT theo đúng phụ thuộc trạng thái: kiểm tra sống (`AT`), đặt chế độ trạm Station (`AT+CWMODE=1`), gia nhập điểm truy cập Wi-Fi (`AT+CWJAP`), bật chế độ đa kết nối (`AT+CIPMUX=1` — điều kiện bắt buộc trước khi lắng nghe socket) và mở máy chủ TCP trên cổng HTTP chuẩn 80 (`AT+CIPSERVER=1,80`).
+
 ```c
 bool ESP_StartWebServer(const char *ssid, const char *password)
 {
@@ -259,6 +263,8 @@ bool ESP_StartWebServer(const char *ssid, const char *password)
 ---
 
 #### 3. Xử Lý Yêu Cầu HTTP GET và Phục Vụ Trang Web Dashboard (Examples 11.3 & 11.4)
+
+**Cơ sở lý thuyết & chu trình HTTP Request–Response:** Khi trình duyệt gửi yêu cầu, ESP8266 đẩy bản tin dạng `+IPD,<link_id>,<len>:GET /<path> HTTP/1.1...`. Hàm phân tách `link_id` và đường dẫn URL để thực thi lệnh điều khiển phần cứng, dựng động chuỗi HTML phản hồi nhúng dữ liệu cảm biến hiện hành, tính chính xác độ dài byte cho lệnh `AT+CIPSEND=<id>,<len>`, truyền nội dung rồi đóng kết nối bằng `AT+CIPCLOSE=<id>` để giải phóng socket.
 
 ```c
 /* Gửi bản tin HTTP Response hoàn chỉnh về cho trình duyệt */

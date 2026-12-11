@@ -109,7 +109,13 @@ $$
 
 ---
 
-## 5. MÃ NGUỒN THỰC HÀNH TỪNG BƯỚC
+## 5.0. Cơ sở lý thuyết trước khi lập trình
+
+Bài thí nghiệm kết hợp điều chế độ rộng xung phần cứng bằng **Timer PWM** với lý thuyết **hệ thống điều khiển vòng kín hồi tiếp âm**:
+
+1. **Nguyên lý tạo xung PWM trên phần cứng Timer STM32 (`TIM4`):** Bộ đếm `CNT` tăng từ `0` đến `ARR` (`999`) theo xung nhịp đã chia bởi bộ chia trước `PSC` (`83`), tạo chu kỳ xung chính xác T<sub>PWM</sub> = 1 ms (f<sub>PWM</sub> = 1 kHz, vượt xa ngưỡng nhấp nháy ~60 Hz của mắt người). Tại mỗi chu kỳ đếm, bộ so sánh phần cứng đối chiếu `CNT` với thanh ghi so sánh `CCRx`: ở chế độ **PWM Mode 1**, ngõ ra giữ mức cao khi `CNT < CCRx` và xuống mức thấp khi `CNT >= CCRx`. Thay đổi giá trị `CCRx` trong dải `0..1000` làm biến thiên tuyến tính hệ số chu kỳ *Duty Cycle* (0%–100%) và công suất trung bình cấp cho từng kênh màu Đỏ–Lục–Lam của LED RGB mà không tốn tài nguyên CPU.
+2. **Đặc tuyến quang trở LDR và mạch phân áp đo sáng:** Quang trở (`LDR`) có điện trở giảm mạnh khi cường độ ánh sáng tăng (từ hàng trăm kΩ trong bóng tối xuống vài trăm Ω ngoài sáng). Khi mắc cầu phân áp `3.3V → LDR → PA2 (ADC) → R1 (10 kΩ) → GND`, điện áp đầu vào ADC tăng đồng biến với độ sáng môi trường, cho giá trị đo thực tế *Process Variable* (`PV` ∈ `0..4095`).
+3. **Thuật toán vòng điều khiển hồi tiếp âm tỷ lệ (Proportional Feedback Control):** Tại mỗi chu kỳ lấy mẫu cố định (20–50 ms), hệ thống tính sai lệch `e = SP - PV` giữa ngưỡng ánh sáng mục tiêu (`SP`) và giá trị đo được (`PV`), sau đó hiệu chỉnh mức sáng đèn `u(k) = u(k-1) + Kp * e` kết hợp **vùng chết (Deadband)** để tránh đèn nhấp nháy quanh điểm cân bằng và **khâu kẹp bão hòa (Clamping)** giữ `CCRx` nằm gọn trong `[0, 1000]`.
 
 ### 5.1. Khởi động các kênh Timer PWM và Macro điều khiển
 Thêm vào `Core/Src/main.c`:
@@ -142,6 +148,8 @@ uint32_t LDR_ReadRaw(void)
 ```
 
 ### 5.2. Vòng điều khiển hồi tiếp âm tự động ổn định ánh sáng (Ex 8.4, 8.5)
+
+**Nguyên lý thuật toán:** Cứ mỗi chu kỳ lấy mẫu `50 ms`, chương trình đọc giá trị quang trở `PV` từ `ADC1`, tính sai lệch `error = SP - PV`, kiểm tra vùng chết `|error| > DEADBAND`, cộng lượng điều chỉnh tỷ lệ `Kp * error` vào biến điều khiển và kẹp trong `[0, 1000]` trước khi nạp vào thanh ghi `CCR` của `TIM4`.
 
 ```c
 /* USER CODE BEGIN 2 */

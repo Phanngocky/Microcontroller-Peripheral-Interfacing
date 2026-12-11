@@ -273,6 +273,8 @@ Dòng điện này làm cuộn dây loa bị nung nóng cháy cuộn voice coil 
 
 #### 1. Điều khiển Pha Trộn Màu Sắc LED RGB (Examples 8.1 – 8.4)
 
+**Cơ sở lý thuyết & nguyên lý phần cứng:** Ba kênh độc lập của bộ định thời `TIM4` (`CH1`–`CH3` trên `PD12`–`PD14`) cùng chia sẻ bộ đếm `CNT` (tần số PWM 1 kHz, `ARR = 999`) nhưng sở hữu ba thanh ghi so sánh riêng biệt `CCR1`, `CCR2`, `CCR3`. Việc ghi giá trị từ `0` đến `1000` vào từng thanh ghi `CCR` thông qua macro `__HAL_TIM_SET_COMPARE()` điều biến trực tiếp tỷ số chu kỳ (*Duty Cycle*) của từng kênh màu Đỏ–Lục–Lam mà không tiêu tốn chu kỳ CPU.
+
 ```c
 #include "main.h"
 
@@ -319,6 +321,8 @@ void RGB_ShowPresets(void)
 ---
 
 #### 2. Vòng Điều Khiển Kín Hồi Tiếp Âm Độ Sáng Đèn (Example 8.5)
+
+**Cơ sở lý thuyết & luật điều khiển tỷ lệ (P-Control):** Tại mỗi chu kỳ trích mẫu cố định, hệ thống đo độ sáng thực tế y(t) từ mạch phân áp quang trở LDR qua `ADC1`, tính sai lệch e(t) = r(t) − y(t) so với ngưỡng đặt r(t), cập nhật biến điều khiển u(t) = u(t−1) + K<sub>p</sub> · e(t), áp dụng khâu kẹp bão hòa trong đoạn `[0, 999]` rồi nạp vào thanh ghi `CCR` của `TIM4` để tự động giữ ổn định ánh sáng phòng.
 
 ```c
 extern ADC_HandleTypeDef hadc1;
@@ -367,6 +371,8 @@ void ClosedLoop_LightingControl_Task(void)
 ---
 
 #### 3. Phát Âm Thanh Thoại Cảnh Báo Bằng Sóng Mang PWM 100kHz & Ngắt TIM6 (Example 8.6)
+
+**Cơ sở lý thuyết & kiến trúc Dual-Timer PWM DAC:** Mảng mẫu âm thanh PCM 8-bit (`const uint8_t[]`) được lưu cố định trong bộ nhớ Flash. Bộ định thời cơ bản `TIM6` kích phát ngắt định kỳ đúng tần số lấy mẫu 8 kHz (chu kỳ 125 µs); mỗi lần vào `HAL_TIM_PeriodElapsedCallback()`, ISR đọc một mẫu tiếp theo, quy đổi sang thang `0..1679` và ghi vào thanh ghi `TIM1->CCR1` đang phát sóng mang PWM 100 kHz, sau đó mạch lọc thông thấp RC và tụ chặn DC tái tạo lại sóng âm tương tự ra loa.
 
 ```c
 extern TIM_HandleTypeDef htim1;

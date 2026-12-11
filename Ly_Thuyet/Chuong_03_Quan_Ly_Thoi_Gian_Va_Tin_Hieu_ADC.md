@@ -169,6 +169,8 @@ So sánh giữa hai phương pháp lập trình điều phối thời gian:
 
 #### 1. Hàm Đọc Kênh ADC Độc Lập & Bộ Lọc Số Trung Bình Trượt
 
+**Cơ sở lý thuyết & thuật toán:** Khi chuyển đổi nhiều kênh Analog nối tiếp trên cùng bộ chuyển đổi `ADC1` (LM35, MQ-2, biến trở), hàm phải cấu hình lại kênh vào qua `HAL_ADC_ConfigChannel()` trước mỗi lần khởi động chuyển đổi (`HAL_ADC_Start` → `HAL_ADC_PollForConversion` → `HAL_ADC_GetValue`). Sau đó, giá trị thô 12-bit (`0..4095`) được đưa qua bộ lọc số trung bình trượt cửa sổ N = 8 mẫu (dùng phép dịch phải `>> 3` thay cho phép chia nhằm tối ưu tốc độ trên Cortex-M4) trước khi quy đổi sang điện áp và nhiệt độ (°C).
+
 ```c
 #include "main.h"
 #include <stdio.h>
@@ -214,6 +216,8 @@ float Filter_Temperature(float newSample)
 ---
 
 #### 2. Vòng Điều Khiển Non-Blocking & Báo Động Biến Thiên Chu Kỳ (Examples 3.3 – 3.5)
+
+**Cơ sở lý thuyết & thuật toán:** Thay vì gọi `HAL_Delay()` làm treo CPU, vòng lặp quản lý nhiều mốc thời gian độc lập bằng phép trừ không dấu `uint32_t` trên bộ đếm `HAL_GetTick()` (an toàn khi tràn vòng sau 49.7 ngày). Chu kỳ nhấp nháy LED và nhịp hú còi được điều biến trực tiếp theo mức độ nghiêm trọng đo từ cảm biến Analog mà không cản trở tác vụ đọc nút bấm hay gửi UART.
 
 ```c
 int main(void)
