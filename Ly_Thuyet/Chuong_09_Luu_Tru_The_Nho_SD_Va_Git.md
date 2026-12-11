@@ -6,12 +6,12 @@
 ## 9.1. MỤC TIÊU CỦA CHƯƠNG
 - **Bối cảnh kiến thức:** Sinh viên đã thành thạo giao thức nối tiếp SPI ở Chương 6; chương này nâng lên việc tích hợp một tầng phần mềm trung gian (Middleware) hoàn chỉnh: **Hệ thống tập tin FatFS** để đọc/ghi tệp tin trên Thẻ nhớ SD dung lượng lớn, xây dựng tính năng **Nhật ký Sự kiện Nhúng (Embedded Data Logging)**, đồng thời trang bị phương pháp luận quản trị phiên bản mã nguồn chuyên nghiệp bằng **Git CLI** trong các dự án kỹ thuật nhúng.
 - **Mục tiêu chi tiết:**
-  1. **Lý thuyết Thẻ nhớ & Chuẩn Giao tiếp SPI Mode:** Nắm vững cấu trúc vật lý của thẻ MicroSD (NAND Flash, Controller, Sector $512\text{ bytes}$), trình tự gửi lệnh khởi tạo chuẩn SD Card (`CMD0`, `CMD8`, `ACMD41`, `CMD58`), chuyển đổi linh hoạt tần số xung nhịp SPI từ thấp ($< 400\text{ kHz}$) sang cao ($10.5\text{ Mbps}$).
+  1. **Lý thuyết Thẻ nhớ & Chuẩn Giao tiếp SPI Mode:** Nắm vững cấu trúc vật lý của thẻ MicroSD (NAND Flash, Controller, Sector 512 bytes), trình tự gửi lệnh khởi tạo chuẩn SD Card (`CMD0`, `CMD8`, `ACMD41`, `CMD58`), chuyển đổi linh hoạt tần số xung nhịp SPI từ thấp (< 400 kHz) sang cao (10.5 Mbps).
   2. **Kiến trúc Hệ thống Tập tin FAT & Middleware FatFS:**
      - Phân tích cấu trúc phân vùng FAT32: Master Boot Record (MBR), Boot Sector, Bảng chỉ mục FAT1/FAT2, Thư mục gốc (Root Directory) và Cụm dữ liệu (Clusters).
      - Nắm vững kiến trúc phân tầng của thư viện FatFS (Tác giả ChaN): Tầng ứng dụng, tầng API tập tin (`ff.c`), và tầng điều khiển đĩa cấp thấp (`diskio.c`).
   3. **Thiết kế Mạch & Phân Bổ Chân Phần Cứng:** Ghép nối khe cắm thẻ MicroSD với vi điều khiển STM32F407 qua khối `SPI2` (`PB12` CS, `PB13` SCK, `PB14` MISO, `PB15` MOSI).
-  4. **Lập trình Ứng dụng Thực tế (Examples 9.1 $\div$ 9.4):**
+  4. **Lập trình Ứng dụng Thực tế (Examples 9.1 – 9.4):**
      - Tạo tệp nhật ký `alarm_log.csv` và ghi nối dữ liệu định dạng bảng tính khi phát hiện báo động.
      - Duyệt danh sách tệp tin trong thư mục và truyền tệp nhật ký lên máy tính PC qua UART.
   5. **Quản lý Phiên bản Phần mềm Nhúng Bằng Git:** Nắm vững quy trình làm việc cục bộ và từ xa với Git CLI, thiết lập `.gitignore` chuẩn cho STM32CubeIDE và chiến lược phân nhánh tính năng (Feature Branching).
@@ -53,12 +53,12 @@ Thẻ nhớ hỗ trợ hai chế độ giao tiếp:
 
 > [!IMPORTANT]
 > **Quy tắc chuyển đổi tần số xung nhịp SPI:**  
-> Trong quá trình khởi tạo (Bước 1 $\div$ 5), chuẩn kỹ thuật thẻ SD quy định xung nhịp Clock bắt buộc phải **$< 400\text{ kHz}$**. Sau khi thẻ phản hồi sẵn sàng, vi điều khiển mới được phép chuyển bộ chia Baudrate Prescaler của SPI lên tần số cao ($10.5\text{ MHz} \div 20\text{ MHz}$) để đạt thông lượng đọc ghi cao.
+> Trong quá trình khởi tạo (Bước 1 – 5), chuẩn kỹ thuật thẻ SD quy định xung nhịp Clock bắt buộc phải **< 400 kHz**. Sau khi thẻ phản hồi sẵn sàng, vi điều khiển mới được phép chuyển bộ chia Baudrate Prescaler của SPI lên tần số cao (10.5 MHz – 20 MHz) để đạt thông lượng đọc ghi cao.
 
 ---
 
 ### 9.2.2. Cấu Trúc Hệ Thống Tập Tin FAT32 (File Allocation Table)
-Khi thẻ nhớ có dung lượng từ $4\text{GB} \div 32\text{GB}$, định dạng tiêu chuẩn quốc tế là **FAT32**:
+Khi thẻ nhớ có dung lượng từ 4GB – 32GB, định dạng tiêu chuẩn quốc tế là **FAT32**:
 
 ```
 +----------------+-----------------+-------------------+-------------------+-------------------+
@@ -68,13 +68,13 @@ Khi thẻ nhớ có dung lượng từ $4\text{GB} \div 32\text{GB}$, định d�
 +----------------+-----------------+-------------------+-------------------+-------------------+
 ```
 
-1. **Sector vật lý (Physical Sector):** Đơn vị phần cứng nhỏ nhất có thể đọc/ghi trên thẻ nhớ, luôn cố định là **$512\text{ bytes}$**.
+1. **Sector vật lý (Physical Sector):** Đơn vị phần cứng nhỏ nhất có thể đọc/ghi trên thẻ nhớ, luôn cố định là **512 bytes**.
 2. **Cụm dữ liệu (Cluster / Allocation Unit):** Đơn vị cấp phát tệp tin nhỏ nhất của hệ điều hành, gồm một lũy thừa của 2 các Sector liên tiếp (ví dụ: $1\text{ Cluster} = 8\text{ Sectors} = 4096\text{ bytes} = 4\text{ KB}$).
 3. **Bảng FAT (File Allocation Table):** Là một mảng các phần tử 32-bit (trong đó 28-bit dùng đánh địa chỉ). Mỗi phần tử đại diện cho một Cluster tương ứng trên đĩa:
    - Giá trị `0x00000000`: Cluster đang rỗng.
-   - Giá trị `0x00000002` $\div$ `0x0FFFFFEF`: Số hiệu của Cluster kế tiếp trong tệp tin (Chuỗi liên kết Cluster Chain).
-   - Giá trị `0x0FFFFFF8` $\div$ `0x0FFFFFFF`: Đánh dấu kết thúc tệp tin (End of File - EOF).
-4. **Thư mục (Directory Entry):** Mỗi tệp tin hoặc thư mục con chiếm một khối $32\text{ bytes}$ mô tả: Tên tệp (8 ký tự), Phần mở rộng (3 ký tự), Thuộc tính (Read-only, Hidden, Directory), Thời gian tạo/sửa đổi (Mốc giờ RTC), Kích thước tệp (bytes), và Số hiệu Cluster bắt đầu.
+   - Giá trị `0x00000002` – `0x0FFFFFEF`: Số hiệu của Cluster kế tiếp trong tệp tin (Chuỗi liên kết Cluster Chain).
+   - Giá trị `0x0FFFFFF8` – `0x0FFFFFFF`: Đánh dấu kết thúc tệp tin (End of File - EOF).
+4. **Thư mục (Directory Entry):** Mỗi tệp tin hoặc thư mục con chiếm một khối 32 bytes mô tả: Tên tệp (8 ký tự), Phần mở rộng (3 ký tự), Thuộc tính (Read-only, Hidden, Directory), Thời gian tạo/sửa đổi (Mốc giờ RTC), Kích thước tệp (bytes), và Số hiệu Cluster bắt đầu.
 
 ---
 
@@ -86,25 +86,25 @@ flowchart TD
     APP["TẦNG ỨNG DỤNG NHÚNG (User Application Code)
     (Gọi các hàm: f_mount, f_open, f_printf, f_read, f_close)"] --> FATFS["TẦNG MIDDLEWARE FATFS (ff.c, ff.h)
     (Quản lý cấu trúc FAT32, Thư mục, Cluster Chain, Cắt sector 512B)"]
-    
+
     FATFS --> DISKIO["TẦNG TRỪU TƯỢNG HÓA PHẦN CỨNG ĐĨA (diskio.c, diskio.h)
     - disk_initialize()
     - disk_status()
     - disk_read()
     - disk_write()
     - disk_ioctl()"]
-    
+
     DISKIO --> SPI_DRV["TẦNG DRIVER NGOẠI VI (stm32f4xx_hal_spi.c)
     (Giao tiếp phần cứng SPI2 trên STM32F407)"]
-    
+
     SPI_DRV --> SDCARD["THẺ NHỚ VẬT LÝ MICROSD CARD"]
 ```
 
 #### Cơ chế bộ đệm Sector RAM và Nguy cơ Hỏng Tệp Tin:
-- Để tối ưu hóa tốc độ và giảm hao mòn Flash, thư viện FatFS sử dụng một vùng đệm tạm **Sector Buffer ($512\text{ bytes}$)** trong bộ nhớ SRAM của STM32F407.
+- Để tối ưu hóa tốc độ và giảm hao mòn Flash, thư viện FatFS sử dụng một vùng đệm tạm **Sector Buffer (512 bytes)** trong bộ nhớ SRAM của STM32F407.
 - Khi người dùng gọi hàm `f_printf()` hoặc `f_write()`, dữ liệu **chỉ mới được ghi vào bộ đệm RAM** của vi điều khiển chứ chưa được nạp vào thẻ nhớ vật lý.
-- Chỉ khi bộ đệm đầy $512\text{ bytes}$, hoặc khi chương trình gọi hàm `f_sync()` / `f_close()`, dữ liệu và bảng chỉ mục FAT mới được ghi thực sự xuống thẻ nhớ.
-- $\implies$ **Nếu người dùng rút thẻ nhớ đột ngột hoặc ngắt nguồn vi điều khiển khi chưa gọi `f_close()`, bảng FAT sẽ không được cập nhật, dẫn đến hiện tượng tệp tin có dung lượng 0-byte hoặc hỏng toàn bộ hệ thống tệp tin!**
+- Chỉ khi bộ đệm đầy 512 bytes, hoặc khi chương trình gọi hàm `f_sync()` / `f_close()`, dữ liệu và bảng chỉ mục FAT mới được ghi thực sự xuống thẻ nhớ.
+- → **Nếu người dùng rút thẻ nhớ đột ngột hoặc ngắt nguồn vi điều khiển khi chưa gọi `f_close()`, bảng FAT sẽ không được cập nhật, dẫn đến hiện tượng tệp tin có dung lượng 0-byte hoặc hỏng toàn bộ hệ thống tệp tin!**
 
 ---
 
@@ -119,7 +119,7 @@ Trong kỹ thuật phần mềm nhúng chuyên nghiệp, mã nguồn phải đư
 Mỗi lần biên dịch (Build Project), trình biên dịch GCC sinh ra hàng trăm tệp tin nhị phân trung gian: Tệp đối tượng (`.o`), tệp phụ thuộc (`.d`), tệp liên kết bản đồ (`.map`), tệp nhị phân thực thi (`.elf`, `.hex`, `.bin`).
 - Các tệp này chiếm dung lượng hàng chục Megabytes nhưng có thể tái tạo bất kỳ lúc nào chỉ bằng 1 nút nhấn Build.
 - Nếu đẩy các tệp nhị phân này lên Git, kho lưu trữ sẽ phình to nhanh chóng và thường xuyên gây xung đột mã nguồn (Merge Conflict) không thể giải quyết được.
-- $\implies$ Tệp `.gitignore` đóng vai trò người gác cổng, hướng dẫn Git chỉ theo dõi các tệp mã nguồn gốc (`.c`, `.h`, `.ioc`, `Makefile`, `.ld`) và bỏ qua toàn bộ các thư mục tạm `Debug/`, `Release/`.
+- → Tệp `.gitignore` đóng vai trò người gác cổng, hướng dẫn Git chỉ theo dõi các tệp mã nguồn gốc (`.c`, `.h`, `.ioc`, `Makefile`, `.ld`) và bỏ qua toàn bộ các thư mục tạm `Debug/`, `Release/`.
 
 ---
 
@@ -154,12 +154,12 @@ STM32F407                                                    Module Thẻ Nhớ 
 
 | Tên Chân STM32 | Tên Tín Hiệu | Chức Năng Phần Cứng / Alternate Function | Cấu Hình Trên STM32CubeMX | Kết Nối Chân Module Thẻ SD | Mức Điện Áp & Lưu Ý Kỹ Thuật |
 | :---: | :---: | :---: | :---: | :--- | :--- |
-| `PB12` | `SD_CS` | GPIO_Output | Output Push-Pull, Initial High, Very High Speed | Chân `CS` của khe cắm thẻ | $3.3\text{V}$, tích cực mức thấp (Active-LOW) |
-| `PB13` | `SPI2_SCK` | `SPI2_SCK` (AF5) | Alternate Function Push-Pull, Very High Speed | Chân `SCK` / `CLK` của thẻ | $3.3\text{V}$, xung nhịp đồng bộ truyền dữ liệu |
-| `PB14` | `SPI2_MISO` | `SPI2_MISO` (AF5) | Alternate Function, Bật **Pull-up** nội | Chân `MISO` / `DO` của thẻ | $3.3\text{V}$, cần trở kéo lên tránh thả nổi khi nhả thẻ |
-| `PB15` | `SPI2_MOSI` | `SPI2_MOSI` (AF5) | Alternate Function Push-Pull, Very High Speed | Chân `MOSI` / `DI` của thẻ | $3.3\text{V}$, đường dữ liệu phát từ STM32 |
-| `PA2` | `USART2_TX` | `USART2_TX` (AF7) | Alternate Function Push-Pull | Cổng nạp/gỡ lỗi nối tiếp lên PC | $115200\text{ bps}$, phục vụ truyền tệp nhật ký |
-| `3V3` | `VCC` | Nguồn $3.3\text{V}$ | Nguồn nuôi hệ thống | Chân `VCC` của module thẻ | Dòng tiêu thụ đỉnh của thẻ khi ghi có thể tới $100\text{mA}$ |
+| `PB12` | `SD_CS` | GPIO_Output | Output Push-Pull, Initial High, Very High Speed | Chân `CS` của khe cắm thẻ | 3.3V, tích cực mức thấp (Active-LOW) |
+| `PB13` | `SPI2_SCK` | `SPI2_SCK` (AF5) | Alternate Function Push-Pull, Very High Speed | Chân `SCK` / `CLK` của thẻ | 3.3V, xung nhịp đồng bộ truyền dữ liệu |
+| `PB14` | `SPI2_MISO` | `SPI2_MISO` (AF5) | Alternate Function, Bật **Pull-up** nội | Chân `MISO` / `DO` của thẻ | 3.3V, cần trở kéo lên tránh thả nổi khi nhả thẻ |
+| `PB15` | `SPI2_MOSI` | `SPI2_MOSI` (AF5) | Alternate Function Push-Pull, Very High Speed | Chân `MOSI` / `DI` của thẻ | 3.3V, đường dữ liệu phát từ STM32 |
+| `PA2` | `USART2_TX` | `USART2_TX` (AF7) | Alternate Function Push-Pull | Cổng nạp/gỡ lỗi nối tiếp lên PC | 115200 bps, phục vụ truyền tệp nhật ký |
+| `3V3` | `VCC` | Nguồn 3.3V | Nguồn nuôi hệ thống | Chân `VCC` của module thẻ | Dòng tiêu thụ đỉnh của thẻ khi ghi có thể tới 100mA |
 | `GND` | `GND` | Mass hệ thống | Mass chung | Chân `GND` của module thẻ | Bắt buộc chung mass |
 
 ---
@@ -168,13 +168,13 @@ STM32F407                                                    Module Thẻ Nhớ 
 
 ### 9.4.1. Cấu hình STM32CubeMX
 1. **Khối SPI2:**
-   - Vào *Connectivity* $\rightarrow$ *SPI2*.
+   - Vào *Connectivity* → *SPI2*.
    - Mode: **Full-Duplex Master**.
    - Data Size: **8 Bits**, First Bit: **MSB First**.
    - Clock Polarity (CPOL): **Low**, Clock Phase (CPHA): **1 Edge** (Mode 0).
-   - Prescaler: Khởi tạo ở **/64** ($656\text{ kHz}$) hoặc cấu hình tự động trong file driver.
+   - Prescaler: Khởi tạo ở **/64** (656 kHz) hoặc cấu hình tự động trong file driver.
 2. **Kích hoạt Middleware FATFS:**
-   - Vào *Middleware* $\rightarrow$ *FATFS* $\rightarrow$ Tích chọn **User-defined**.
+   - Vào *Middleware* → *FATFS* → Tích chọn **User-defined**.
    - Set `_USE_MKFS = 1` (Hỗ trợ định dạng), `_MAX_SS = 512` (Sector Size).
 
 ---
@@ -327,7 +327,7 @@ git push origin main
 
 ## 9.6. CÂU HỎI ÔN TẬP VÀ BÀI TẬP THIẾT KẾ CHƯƠNG 9
 
-1. **Câu hỏi 1 (Chuẩn giao tiếp thẻ SD):** *Tại sao ở giai đoạn gửi các lệnh khởi tạo (`CMD0`, `CMD8`, `ACMD41`), tần số xung nhịp SPI bắt buộc phải duy trì dưới $400\text{ kHz}$? Điều gì sẽ xảy ra nếu ta phát xung $10\text{ MHz}$ ngay từ đầu?*
+1. **Câu hỏi 1 (Chuẩn giao tiếp thẻ SD):** *Tại sao ở giai đoạn gửi các lệnh khởi tạo (`CMD0`, `CMD8`, `ACMD41`), tần số xung nhịp SPI bắt buộc phải duy trì dưới 400 kHz? Điều gì sẽ xảy ra nếu ta phát xung 10 MHz ngay từ đầu?*
 2. **Câu hỏi 2 (Cơ chế FatFS):** *Phân tích sự khác biệt giữa hai cờ mở tệp: `FA_CREATE_ALWAYS` và `FA_OPEN_APPEND`. Nếu một hệ thống Data Logger sử dụng nhầm cờ `FA_CREATE_ALWAYS` thì hiện tượng mất mát dữ liệu sẽ diễn ra như thế nào?*
 3. **Câu hỏi 3 (Quản trị Git):** *Tại sao các tệp nhị phân `.elf`, `.hex` tuyệt đối không nên đưa vào kho Git của dự án nhúng? Nêu 2 lý do kỹ thuật.*
-4. **Bài tập thiết kế hệ thống:** *Thiết kế một hộp đen ghi dữ liệu hành trình (Black Box Flight Recorder) cho xe ô tô: Sử dụng STM32F407, thẻ nhớ MicroSD qua SPI2, cảm biến gia tốc MPU6050 qua I2C1, ghi nhận gia tốc 3 trục với tần số lấy mẫu $50\text{ Hz}$ vào tệp `flight_data.bin` nhị phân để tiết kiệm bộ nhớ tối đa.*
+4. **Bài tập thiết kế hệ thống:** *Thiết kế một hộp đen ghi dữ liệu hành trình (Black Box Flight Recorder) cho xe ô tô: Sử dụng STM32F407, thẻ nhớ MicroSD qua SPI2, cảm biến gia tốc MPU6050 qua I2C1, ghi nhận gia tốc 3 trục với tần số lấy mẫu 50 Hz vào tệp `flight_data.bin` nhị phân để tiết kiệm bộ nhớ tối đa.*

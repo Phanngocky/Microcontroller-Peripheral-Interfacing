@@ -1,8 +1,8 @@
 # BÀI THỰC HÀNH SỐ 01: KHỞI ĐỘNG HỆ THỐNG SMART HOME - GPIO NÂNG CAO VÀ FLASH ART ACCELERATOR
 **Học phần:** Kỹ thuật điều khiển thiết bị ngoại vi (STM32F407)  
-**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết mạch $\rightarrow$ Cấu hình $\rightarrow$ Lập trình $\rightarrow$ Đo kiểm)  
+**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết mạch → Cấu hình → Lập trình → Đo kiểm)  
 **Chuẩn đầu ra học phần (CLO):** CLO 1 (Hiểu Bus Matrix & ART), CLO 2 (Tính mạch LED/Nút), CLO 3 (Lập trình I/O), CLO 5 (Đo kiểm logic)  
-**Căn cứ giáo trình:** *ARM Education - Chương 1: Introduction to Embedded Systems (Code 1.1 $\div$ 1.5)*
+**Căn cứ giáo trình:** *ARM Education - Chương 1: Introduction to Embedded Systems (Code 1.1 – 1.5)*
 
 ---
 
@@ -25,10 +25,10 @@
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Kit phát triển STM32F407 | STM32F407VGT6 (Discovery / Black Board) | 1 | Bo mạch điều khiển trung tâm |
 | 2 | Mạch nạp & Gỡ lỗi | ST-Link V2 tích hợp trên bo hoặc cắm rời | 1 | Nạp chương trình và Debug SWD |
-| 3 | LED đơn 5mm | Màu đỏ / xanh lục, $V_F \approx 2.0\text{V}, I_F \approx 5\text{mA}$ | 4 | Chỉ thị trạng thái báo động |
+| 3 | LED đơn 5mm | Màu đỏ / xanh lục, V<sub>F</sub> ≈ 2.0V, I<sub>F</sub> ≈ 5mA | 4 | Chỉ thị trạng thái báo động |
 | 4 | Nút bấm 4 chân | Nút nhấn nhả (Tactile Switch) 6x6mm | 2 | Nút A kích hoạt, Nút B vô hiệu |
 | 5 | Công tắc gạt logic (hoặc DIP Switch) | Công tắc 2 vị trí đóng/ngắt | 2 | Giả lập cảm biến Gas & Quá nhiệt |
-| 6 | Điện trở kim loại 0.25W | $330\Omega$ (hạn dòng LED), $10\text{ k}\Omega$ (Pull-down/Pull-up) | Mỗi loại 4 | Lắp mạch ngoại vi trên breadboard |
+| 6 | Điện trở kim loại 0.25W | 330Ω (hạn dòng LED), 10 kΩ (Pull-down/Pull-up) | Mỗi loại 4 | Lắp mạch ngoại vi trên breadboard |
 | 7 | Breadboard & Dây nối | Breadboard 830 lỗ, bộ dây cắm Breadboard đực-đực/đực-cái | 1 bộ | Đấu nối mạch thí nghiệm |
 | 8 | Thiết bị đo | Logic Analyzer (24MHz 8CH) hoặc Oscilloscope | 1 | Đo đáp ứng thời gian và bắt mức logic |
 
@@ -39,60 +39,64 @@
 ### 3.1. Tính toán trị số linh kiện
 1. **Điện trở hạn dòng LED báo động (`PD12`):**
    - Vi điều khiển STM32F407 cấp mức logic cao $V_{OH} = 3.3\text{V}$.
-   - LED xanh lục có điện áp phân cực thuận $V_F \approx 2.1\text{V}$, dòng định mức an toàn $I_F = 4\text{mA}$.
-   $$R_{LED} = \frac{V_{OH} - V_F}{I_F} = \frac{3.3\text{V} - 2.1\text{V}}{0.004\text{A}} = 300\Omega \implies \text{Chọn điện trở chuẩn } 330\Omega.$$
+   - LED xanh lục có điện áp phân cực thuận V<sub>F</sub> ≈ 2.1V, dòng định mức an toàn I<sub>F</sub> = 4mA.
+
+$$
+R_{LED} = \frac{V_{OH} - V_F}{I_F} = \frac{3.3\text{V} - 2.1\text{V}}{0.004\text{A}} = 300\Omega \implies \text{Chọn điện trở chuẩn } 330\Omega.
+$$
+
    *(Dòng điện $I_{LED} = 3.63\text{mA} < 25\text{mA}$, hoàn toàn nằm trong giới hạn chịu đựng của chân GPIO STM32F407).*
 
 2. **Mạch nút bấm và cảm biến logic ngõ vào (`PE2`, `PE3`, `PE4`, `PE5`):**
    - Sử dụng mạch nút bấm tích cực mức cao (Active-HIGH) kèm trở kéo xuống (Pull-down) ngoài $R_{pull} = 10\text{ k}\Omega$:
-   - Khi nút hở: Chân GPIO nhận mức $0\text{V}$ (Logic 0) qua điện trở kéo xuống.
+   - Khi nút hở: Chân GPIO nhận mức 0V (Logic 0) qua điện trở kéo xuống.
    - Khi nút đóng: Chân GPIO nối thẳng lên $V_{DD} = 3.3\text{V}$ (Logic 1), dòng rò qua trở kéo là $I = 3.3\text{V}/10\text{k}\Omega = 0.33\text{mA}$ (tiết kiệm điện năng).
 
 ### 3.2. Bảng đấu nối dây chi tiết
 | Chân STM32F407 | Ngoại vi kết nối | Chi tiết đấu nối trên Breadboard | Mức logic tác động |
 | :---: | :---: | :--- | :---: |
-| `PD12` | LED Báo động trung tâm | Anode qua trở $330\Omega \rightarrow$ `PD12`; Cathode $\rightarrow$ `GND` | Active-HIGH (Mức 1 = Sáng) |
-| `PD13` | LED Chỉ thị hệ thống ON | Anode qua trở $330\Omega \rightarrow$ `PD13`; Cathode $\rightarrow$ `GND` | Active-HIGH (Mức 1 = Sáng) |
-| `PE2` | Cảm biến Gas (Công tắc 1) | Đầu 1 $\rightarrow$ `3.3V`; Đầu 2 $\rightarrow$ `PE2` và trở $10\text{k}\Omega$ xuống `GND` | Active-HIGH (1 = Có rò rỉ Gas) |
-| `PE3` | Cảm biến Nhiệt (Công tắc 2) | Đầu 1 $\rightarrow$ `3.3V`; Đầu 2 $\rightarrow$ `PE3` và trở $10\text{k}\Omega$ xuống `GND` | Active-HIGH (1 = Quá nhiệt) |
-| `PE4` | Nút nhấn A (Kích hoạt) | Đầu 1 $\rightarrow$ `3.3V`; Đầu 2 $\rightarrow$ `PE4` và trở $10\text{k}\Omega$ xuống `GND` | Active-HIGH (1 = Đang nhấn) |
-| `PE5` | Nút nhấn B (Vô hiệu hóa) | Đầu 1 $\rightarrow$ `3.3V`; Đầu 2 $\rightarrow$ `PE5` và trở $10\text{k}\Omega$ xuống `GND` | Active-HIGH (1 = Đang nhấn) |
-| `3V3` | Nguồn cấp Breadboard | Nối vào thanh nguồn dương $(+)$ của Breadboard | Tuyệt đối không cắm nhầm 5V! |
-| `GND` | Mass hệ thống | Nối vào thanh nguồn âm $(-)$ của Breadboard | Chung mass giữa STM32 & Đo |
+| `PD12` | LED Báo động trung tâm | Anode qua trở 330 Ω → `PD12`; Cathode → `GND` | Active-HIGH (Mức 1 = Sáng) |
+| `PD13` | LED Chỉ thị hệ thống ON | Anode qua trở 330 Ω → `PD13`; Cathode → `GND` | Active-HIGH (Mức 1 = Sáng) |
+| `PE2` | Cảm biến Gas (Công tắc 1) | Đầu 1 → `3.3V`; Đầu 2 → `PE2` và trở 10kΩ xuống `GND` | Active-HIGH (1 = Có rò rỉ Gas) |
+| `PE3` | Cảm biến Nhiệt (Công tắc 2) | Đầu 1 → `3.3V`; Đầu 2 → `PE3` và trở 10kΩ xuống `GND` | Active-HIGH (1 = Quá nhiệt) |
+| `PE4` | Nút nhấn A (Kích hoạt) | Đầu 1 → `3.3V`; Đầu 2 → `PE4` và trở 10kΩ xuống `GND` | Active-HIGH (1 = Đang nhấn) |
+| `PE5` | Nút nhấn B (Vô hiệu hóa) | Đầu 1 → `3.3V`; Đầu 2 → `PE5` và trở 10kΩ xuống `GND` | Active-HIGH (1 = Đang nhấn) |
+| `3V3` | Nguồn cấp Breadboard | Nối vào thanh nguồn dương (+) của Breadboard | Tuyệt đối không cắm nhầm 5V! |
+| `GND` | Mass hệ thống | Nối vào thanh nguồn âm (-) của Breadboard | Chung mass giữa STM32 & Đo |
 
 > [!CAUTION]
-> Tuyệt đối không cấp nguồn $5\text{V}$ vào các chân GPIO của STM32F407 khi chân đó chưa được xác nhận là loại chịu điện áp 5V (5V-tolerant `FT`). Để đảm bảo an toàn tuyệt đối, toàn bộ tín hiệu ngoại vi trong bài Lab đều sử dụng chuẩn điện áp **$3.3\text{V}$**.
+> Tuyệt đối không cấp nguồn 5V vào các chân GPIO của STM32F407 khi chân đó chưa được xác nhận là loại chịu điện áp 5V (5V-tolerant `FT`). Để đảm bảo an toàn tuyệt đối, toàn bộ tín hiệu ngoại vi trong bài Lab đều sử dụng chuẩn điện áp **3.3V**.
 
 ---
 
 ## 4. QUY TRÌNH CẤU HÌNH TRÊN STM32CubeMX
 1. **Tạo Project mới:**
-   - Khởi động STM32CubeIDE $\rightarrow$ *File* $\rightarrow$ *New* $\rightarrow$ *STM32 Project*.
+   - Khởi động STM32CubeIDE → *File* → *New* → *STM32 Project*.
    - Nhập mã chip: `STM32F407VGTx`.
 2. **Cấu hình Xung nhịp hệ thống (RCC & Clock Tree):**
-   - Mục *System Core* $\rightarrow$ *RCC*: Tại `High Speed Clock (HSE)`, chọn **Crystal/Ceramic Resonator**.
+   - Mục *System Core* → *RCC*: Tại `High Speed Clock (HSE)`, chọn **Crystal/Ceramic Resonator**.
    - Chuyển sang tab *Clock Configuration*:
-     - Chọn nguồn `PLL Source Mux` là **HSE** ($8\text{ MHz}$).
-     - Cấu hình bộ nhân PLL: chia $M = 8$, nhân $N = 336$, chia $P = 2 \implies \text{SYSCLK} = 168\text{ MHz}$.
+     - Chọn nguồn `PLL Source Mux` là **HSE** (8 MHz).
+     - Cấu hình bộ nhân PLL: chia M = 8, nhân N = 336, chia P = 2 → SYSCLK = 168 MHz.
      - Bộ chia bus: `AHB Prescaler = /1` (168MHz), `APB1 Prescaler = /4` (42MHz), `APB2 Prescaler = /2` (84MHz).
 3. **Cấu hình GPIO:**
-   - Click chuột trái vào chân `PD12` $\rightarrow$ Chọn **GPIO_Output**.
-   - Click chuột trái vào chân `PD13` $\rightarrow$ Chọn **GPIO_Output**.
-   - Click chuột trái vào các chân `PE2`, `PE3`, `PE4`, `PE5` $\rightarrow$ Chọn **GPIO_Input**.
-   - Mở rộng rộng mục *System Core* $\rightarrow$ *GPIO*:
+   - Click chuột trái vào chân `PD12` → Chọn **GPIO_Output**.
+   - Click chuột trái vào chân `PD13` → Chọn **GPIO_Output**.
+   - Click chuột trái vào các chân `PE2`, `PE3`, `PE4`, `PE5` → Chọn **GPIO_Input**.
+   - Mở rộng rộng mục *System Core* → *GPIO*:
      - `PD12, PD13`: *GPIO Output Level* = **Low**, *GPIO mode* = **Output Push-Pull**, *Pull-up/Pull-down* = **No pull-up and no pull-down**, *Maximum output speed* = **Very High**.
-     - `PE2, PE3, PE4, PE5`: *GPIO mode* = **Input mode**, *Pull-up/Pull-down* = **No pull-up and no pull-down** (vì ta đã lắp trở $10\text{k}\Omega$ ngoài breadboard).
+     - `PE2, PE3, PE4, PE5`: *GPIO mode* = **Input mode**, *Pull-up/Pull-down* = **No pull-up and no pull-down** (vì ta đã lắp trở 10kΩ ngoài breadboard).
 4. **Cấu hình Flash ART Accelerator:**
-   - Mục *System Core* $\rightarrow$ *CORTEX_M4*: Đảm bảo đã tích chọn **ART Accelerator Instruction cache enabled** và **ART Accelerator Data cache enabled**.
+   - Mục *System Core* → *CORTEX_M4*: Đảm bảo đã tích chọn **ART Accelerator Instruction cache enabled** và **ART Accelerator Data cache enabled**.
 5. **Sinh mã nguồn (Generate Code):**
    - Đặt tên project: `Lab01_SmartHome_GPIO_F407`.
-   - Toolchain / IDE: chọn **STM32CubeIDE** $\rightarrow$ Nhấn **Finish**.
+   - Toolchain / IDE: chọn **STM32CubeIDE** → Nhấn **Finish**.
 
 ---
 
 ## 5. MÃ NGUỒN THỰC HÀNH TỪNG BƯỚC
 
-### Nhiệm vụ 1: Lập trình kiểm tra điều kiện an toàn tuần tự (Mô phỏng Code 1.1 $\div$ 1.3)
+### Nhiệm vụ 1: Lập trình kiểm tra điều kiện an toàn tuần tự (Mô phỏng Code 1.1 – 1.3)
 Mở tệp `Core/Src/main.c`. Tại vòng lặp `while (1)` trong `main()`, viết mã nguồn:
 
 ```c
@@ -177,14 +181,14 @@ while (1)
    - Source: **CH1**.
    - Slope: **Rising Edge** (Sườn lên).
    - Mode: **Normal** (hoặc Single).
-   - Mức điện áp kích hoạt Trigger Level: $1.65\text{V}$.
-   - Timebase: $50\text{ ns/div}$ hoặc $100\text{ ns/div}$.
+   - Mức điện áp kích hoạt Trigger Level: 1.65V.
+   - Timebase: 50 ns/div hoặc 100 ns/div.
 
 ### 6.2. Kiểm tra độ trễ đáp ứng (Propagation Latency)
 1. Giữ nút `PE3` (Nhiệt độ) ở mức cao. Bấm nút `PE2` (Gas) để tạo sườn lên kích hoạt báo động.
-2. Đo khoảng thời gian $\Delta t$ giữa lúc CH1 đạt $1.65\text{V}$ đến lúc CH2 đạt $1.65\text{V}$:
-   - Khi dùng hàm HAL tiêu chuẩn: $\Delta t_{HAL} \approx 450 \div 850\text{ ns}$.
-   - Khi dùng đọc thanh ghi trực tiếp `GPIOE->IDR`: $\Delta t_{Direct} \approx 60 \div 95\text{ ns}$ (chỉ khoảng 10-15 chu kỳ xung nhịp ở 168MHz).
+2. Đo khoảng thời gian Δ t giữa lúc CH1 đạt 1.65V đến lúc CH2 đạt 1.65V:
+   - Khi dùng hàm HAL tiêu chuẩn: Δ t<sub>HAL</sub> ≈ 450 – 850 ns.
+   - Khi dùng đọc thanh ghi trực tiếp `GPIOE->IDR`: Δ t<sub>Direct</sub> ≈ 60 – 95 ns (chỉ khoảng 10-15 chu kỳ xung nhịp ở 168MHz).
 
 ```
    CH1 (PE2 Input) : ______/‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
@@ -207,11 +211,11 @@ while (1)
 
 ## 7. XỬ LÝ SỰ CỐ THƯỜNG GẶP (TROUBLESHOOTING)
 1. **Hiện tượng LED không sáng khi bấm nút:**
-   - *Kiểm tra 1:* Dùng đồng hồ VOM đo điện áp tại chân `PE2`: Khi chưa nhấn phải là $0\text{V}$, khi nhấn phải là $3.3\text{V}$. Nếu luôn là $0\text{V}$, kiểm tra lại tiếp xúc chân nút bấm trên breadboard.
+   - *Kiểm tra 1:* Dùng đồng hồ VOM đo điện áp tại chân `PE2`: Khi chưa nhấn phải là 0V, khi nhấn phải là 3.3V. Nếu luôn là 0V, kiểm tra lại tiếp xúc chân nút bấm trên breadboard.
    - *Kiểm tra 2:* LED bị cắm ngược cực Anode - Cathode. Chân dài là Anode (nối vào trở hạn dòng), cạnh vát phẳng trên thân LED là Cathode (nối mass).
 2. **Hiện tượng vi điều khiển bị treo sau khi nạp code:**
    - *Nguyên nhân:* Cấu hình sai thạch anh HSE trong STM32CubeMX (chọn nhầm tần số thạch anh khác 8MHz, hoặc chọn HSE nhưng kit không hàn thạch anh ngoài).
-   - *Khắc phục:* Kiểm tra xem kit dùng thạch anh 8MHz hay 25MHz để cấu hình đúng bộ chia $M$ trong tab Clock Tree.
+   - *Khắc phục:* Kiểm tra xem kit dùng thạch anh 8MHz hay 25MHz để cấu hình đúng bộ chia M trong tab Clock Tree.
 
 ---
 
@@ -219,10 +223,10 @@ while (1)
 
 ### 8.1. Yêu cầu sản phẩm nộp của sinh viên
 1. Ảnh chụp sơ đồ mạch thực tế trên Breadboard nối với STM32F407.
-2. Ảnh chụp màn hình máy hiện sóng (Oscilloscope) hiển thị thời gian trễ đáp ứng $\Delta t$ giữa ngõ vào và ngõ ra.
+2. Ảnh chụp màn hình máy hiện sóng (Oscilloscope) hiển thị thời gian trễ đáp ứng Δ t giữa ngõ vào và ngõ ra.
 3. Mã nguồn `main.c` hoàn chỉnh được chú thích rõ ràng.
 
 ### 8.2. Câu hỏi đánh giá & Mở rộng (Vấn đáp cuối buổi)
-1. **Câu hỏi 1 (Lý thuyết mạch):** *Tại sao không nên nối trực tiếp ngõ ra `PD12` vào cực dương LED mà bắt buộc phải có điện trở hạn dòng $330\Omega$? Nếu nối thẳng thì hiện tượng vật lý gì sẽ xảy ra?*
+1. **Câu hỏi 1 (Lý thuyết mạch):** *Tại sao không nên nối trực tiếp ngõ ra `PD12` vào cực dương LED mà bắt buộc phải có điện trở hạn dòng 330Ω? Nếu nối thẳng thì hiện tượng vật lý gì sẽ xảy ra?*
 2. **Câu hỏi 2 (Thanh ghi):** *Sự khác biệt cốt lõi giữa việc ghi ra chân qua thanh ghi `ODR` và thanh ghi `BSRR` là gì? Tại sao trong hệ thống có nhiều luồng hoặc ngắt, ghi qua `BSRR` được coi là an toàn tuyệt đối (Atomic)?*
 3. **Câu hỏi 3 (Mở rộng):** *Viết một đoạn macro C kiểm tra xem trong 4 cảm biến (`PE2..PE5`), có ĐÚNG MỘT cảm biến tích cực (Parity check / One-hot check) để kích hoạt chế độ cảnh báo mức nhẹ.*

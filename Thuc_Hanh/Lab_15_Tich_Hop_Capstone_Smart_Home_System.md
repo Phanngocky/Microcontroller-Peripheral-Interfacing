@@ -1,8 +1,8 @@
 # BÀI THỰC HÀNH SỐ 15: TÍCH HỢP HỆ THỐNG NHÚNG CAPSTONE PROJECT - HỆ THỐNG NHÀ THÔNG MINH ĐA NGOẠI VI TRÊN STM32F407
 **Học phần:** Kỹ thuật điều khiển thiết bị ngoại vi (STM32F407)  
 **Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Nghiệm thu Đồ án Capstone & Báo cáo Phản biện)  
-**Chuẩn đầu ra học phần (CLO):** CLO 1 $\div$ CLO 6 (Đánh giá toàn diện kiến thức, thiết kế phần cứng, lập trình hệ thống, đo kiểm, làm việc nhóm và đạo đức nghề nghiệp)  
-**Căn cứ giáo trình:** *ARM Education - Chương 12: Design and Implementation of an Embedded System (Ex 12.1 $\div$ 12.10)*
+**Chuẩn đầu ra học phần (CLO):** CLO 1 – CLO 6 (Đánh giá toàn diện kiến thức, thiết kế phần cứng, lập trình hệ thống, đo kiểm, làm việc nhóm và đạo đức nghề nghiệp)  
+**Căn cứ giáo trình:** *ARM Education - Chương 12: Design and Implementation of an Embedded System (Ex 12.1 – 12.10)*
 
 ---
 
@@ -25,7 +25,7 @@ Hệ sinh thái ngoại vi tích hợp hoàn chỉnh không có bất kỳ chân
 ```mermaid
 graph TD
     MCU["STM32F407VGT6 (Cortex-M4 168MHz)"]
-    
+
     subgraph SENSORS["1. Cảm biến & Ngõ vào"]
         PE2["PE2: Gas Sensor (MQ-2 Digital)"]
         PE3["PE3: Over-Temperature Switch"]
@@ -70,14 +70,14 @@ Sinh viên phải trình diễn trước Hội đồng 5 kịch bản tích hợ
 
 ### Kịch bản 1: Giám sát Môi trường & Bù sáng Tự động (Environmental Adaptive)
 - Cảm biến DS18B20 (`PB12`) và LM35 (`PA2`) đo nhiệt độ định kỳ. Giá trị nhiệt độ hiển thị đồng thời lên:
-  - Dòng 1 màn hình LCD 16x2 $I^2C$.
-  - Biểu đồ sóng nhiệt độ thời gian thực trên màn hình đồ họa OLED SSD1306 $SPI$.
+  - Dòng 1 màn hình LCD 16x2 I<sup>2</sup>C.
+  - Biểu đồ sóng nhiệt độ thời gian thực trên màn hình đồ họa OLED SSD1306 SPI.
   - Trang Web Dashboard giám sát qua Wi-Fi ESP8266.
 - Quang trở LDR (`PA4`) liên tục giám sát ánh sáng phòng: Khi giảng viên che tối quang trở, đèn LED RGB tự động tăng độ sáng thông qua vòng hồi tiếp âm PWM `TIM4` để duy trì độ rọi ổn định.
 
 ### Kịch bản 2: Bảo vệ Nhà & Xác thực Mã PIN (Security & Access Control)
 - Hệ thống ở trạng thái `ARMED` (Bật phòng vệ). Khi có người bước vào vùng quét của cảm biến PIR (`PC4`), ngắt `EXTI4` kích hoạt đếm ngược 10 giây.
-- Người dùng tiếp cận bàn phím ma trận $4\times 4$, nhấn mã PIN `1234` kèm mốc thời gian RTC. Màn hình LCD hiển thị `PIN ACCEPTED`, hệ thống giải trừ về trạng thái an toàn `DISARMED`.
+- Người dùng tiếp cận bàn phím ma trận 4× 4, nhấn mã PIN `1234` kèm mốc thời gian RTC. Màn hình LCD hiển thị `PIN ACCEPTED`, hệ thống giải trừ về trạng thái an toàn `DISARMED`.
 - Nếu nhập sai mã PIN quá 3 lần: Kích hoạt còi hú báo động dồn dập và ghi ngay dòng sự cố vào tệp `alarm_log.csv` trên thẻ nhớ MicroSD.
 
 ### Kịch bản 3: Tự động hóa Cổng trượt & Ngắt bảo vệ An toàn (Safety Interlock)
@@ -107,11 +107,11 @@ Sinh viên in sẵn bảng này để Hội đồng kiểm tra và ký xác nh�
 | Mã Test | Tên bài kiểm tra | Thao tác kích hoạt | Kết quả mong đợi | Đạt / Không đạt |
 | :---: | :--- | :--- | :--- | :---: |
 | **TC-01** | Khởi động hệ thống | Cấp nguồn cho bo mạch | Tất cả các khối ngoại vi khởi tạo thành công, LCD hiển thị IP và trạng thái | [ ] ĐẠT |
-| **TC-02** | Đo nhiệt độ DS18B20 | Chạm tay vào đầu dò DS18B20 | Nhiệt độ trên LCD & OLED tăng mượt mà với độ phân giải $0.0625^\circ\text{C}$ | [ ] ĐẠT |
+| **TC-02** | Đo nhiệt độ DS18B20 | Chạm tay vào đầu dò DS18B20 | Nhiệt độ trên LCD & OLED tăng mượt mà với độ phân giải 0.0625°C | [ ] ĐẠT |
 | **TC-03** | Hồi tiếp âm PWM LDR | Che tối hoặc rọi đèn vào LDR | LED RGB thay đổi độ sáng tỷ lệ nghịch với ánh sáng môi trường | [ ] ĐẠT |
 | **TC-04** | Bàn phím ma trận 4x4 | Nhập mã PIN 4 chữ số | Nhận diện phím chính xác không rung, đổi trạng thái FSM an toàn | [ ] ĐẠT |
-| **TC-05** | Đảo chiều Động cơ | Kích hoạt PIR mở cổng | Relay 1 đóng $\rightarrow$ dừng $\rightarrow$ Relay 2 đóng, có cơ chế đảo chiều khi kẹt | [ ] ĐẠT |
-| **TC-06** | Ngắt khẩn cấp NVIC | Nhấn nút ngắt `PC5` khi motor chạy | Động cơ ngắt điện tức thì trong $< 1\mu s$ | [ ] ĐẠT |
+| **TC-05** | Đảo chiều Động cơ | Kích hoạt PIR mở cổng | Relay 1 đóng → dừng → Relay 2 đóng, có cơ chế đảo chiều khi kẹt | [ ] ĐẠT |
+| **TC-06** | Ngắt khẩn cấp NVIC | Nhấn nút ngắt `PC5` khi motor chạy | Động cơ ngắt điện tức thì trong < 1µ s | [ ] ĐẠT |
 | **TC-07** | Phát âm thanh PWM Audio | Kích hoạt báo động Gas | Loa phát ra câu thoại/tiếng còi hú rõ ràng, không bị rè méo sóng mang | [ ] ĐẠT |
 | **TC-08** | Ghi thẻ nhớ SD FatFS | Tạo sự kiện báo động | Tệp `alarm_log.csv` ghi nhận dòng mới với đầy đủ mốc thời gian RTC | [ ] ĐẠT |
 | **TC-09** | Không dây BLE | Gửi lệnh từ Smartphone | Nhận lệnh và phản hồi telemetry qua Bluetooth trong bán kính 5m | [ ] ĐẠT |
@@ -122,8 +122,8 @@ Sinh viên in sẵn bảng này để Hội đồng kiểm tra và ký xác nh�
 ## 5. THỰC HÀNH ĐO KIỂM BẢO VỆ ĐỒ ÁN TRƯỚC HỘI ĐỒNG
 Trong buổi nghiệm thu, mỗi nhóm sinh viên bốc thăm 1 trong 3 câu hỏi đo kiểm thực tế trên máy đo:
 1. **Thao tác đo kiểm 1:** Kết nối Logic Analyzer vào bus I2C (`PB6, PB7`) hoặc SPI (`PA5, PA7`), bắt và giải mã trực tiếp gói tin truyền trước màn hình của Hội đồng.
-2. **Thao tác đo kiểm 2:** Kết nối Oscilloscope vào chân PWM Audio `PE9` và chân sau lọc RC, chứng minh khả năng triệt tiêu sóng mang $100\text{ kHz}$ của mạch lọc.
-3. **Thao tác đo kiểm 3:** Bắt giản đồ xung 1-Wire trên máy hiện sóng, giải thích các khoảng định thời Reset $480\mu s$ và Presence $120\mu s$ của cảm biến DS18B20.
+2. **Thao tác đo kiểm 2:** Kết nối Oscilloscope vào chân PWM Audio `PE9` và chân sau lọc RC, chứng minh khả năng triệt tiêu sóng mang 100 kHz của mạch lọc.
+3. **Thao tác đo kiểm 3:** Bắt giản đồ xung 1-Wire trên máy hiện sóng, giải thích các khoảng định thời Reset 480µ s và Presence 120µ s của cảm biến DS18B20.
 
 ---
 

@@ -1,24 +1,24 @@
 # BÀI THỰC HÀNH SỐ 13: TRUYỀN THÔNG KHÔNG DÂY BLUETOOTH LOW ENERGY (BLE) VỚI ĐIỆN THOẠI THÔNG MINH
 **Học phần:** Kỹ thuật điều khiển thiết bị ngoại vi (STM32F407)  
-**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết GAP/GATT BLE $\rightarrow$ Cấu hình AT Commands $\rightarrow$ Lập trình Điều khiển $\rightarrow$ Thử nghiệm App Smartphone)  
+**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết GAP/GATT BLE → Cấu hình AT Commands → Lập trình Điều khiển → Thử nghiệm App Smartphone)  
 **Chuẩn đầu ra học phần (CLO):** CLO 1 (Kiến trúc BLE GAP/GATT), CLO 2 (Mạch BLE & UART3), CLO 3 (Lập trình truyền thông không dây), CLO 5 (Phân tích gói tin BLE)  
-**Căn cứ giáo trình:** *ARM Education - Chương 10: Wireless Bluetooth Low Energy (Ex 10.1 $\div$ 10.4)*
+**Căn cứ giáo trình:** *ARM Education - Chương 10: Wireless Bluetooth Low Energy (Ex 10.1 – 10.4)*
 
 ---
 
 ## 1. MỤC TIÊU BÀI THÍ NGHIỆM
 1. **Lý thuyết Truyền thông Vô tuyến Năng lượng Thấp (BLE):**
-   - Phân tích kiến trúc giao thức BLE (Bluetooth 4.0 / 4.2 / 5.0) trên dải tần số $2.4\text{ GHz}$ ISM: Phân tầng Controller, Host và Application.
+   - Phân tích kiến trúc giao thức BLE (Bluetooth 4.0 / 4.2 / 5.0) trên dải tần số 2.4 GHz ISM: Phân tầng Controller, Host và Application.
    - Nắm vững mô hình phân vai **GAP (Generic Access Profile)**: Chế độ Ngoại vi (Peripheral - Quảng bá gói tin Advertising) và Thiết bị Trung tâm (Central - Điện thoại quét và kết nối).
    - Nắm vững kiến trúc dữ liệu **GATT (Generic Attribute Profile)**: Máy chủ dữ liệu (GATT Server), Hồ sơ (Profile), Dịch vụ (Services), và Đặc tính (Characteristics) với định danh UUID 128-bit/16-bit.
    - Hiểu rõ cơ chế tiết kiệm năng lượng (Low-Power Duty Cycling): Thiết bị ngủ phần lớn thời gian và chỉ thức dậy phát xung vô tuyến trong vài mili-giây.
 2. **Kỹ thuật Lập trình:**
    - Cấu hình module BLE (HC-08 hoặc HM-10) bằng tập lệnh **AT Commands** qua `USART3` (`PB10` TX, `PB11` RX): Đổi tên thiết bị (`AT+NAMESmartHome`), đặt tốc độ Baudrate, cấu hình công suất phát.
    - Lập trình nhận chuỗi ký tự điều khiển từ xa gửi từ Smartphone: Đóng/Mở cổng trượt tự động ('O' / 'C'), Tắt báo động ('K').
-   - Lập trình gửi gói tin định kỳ cập nhật nhiệt độ và trạng thái cảm biến lên giao diện điện thoại thông minh (Ex 10.1 $\div$ 10.4).
+   - Lập trình gửi gói tin định kỳ cập nhật nhiệt độ và trạng thái cảm biến lên giao diện điện thoại thông minh (Ex 10.1 – 10.4).
 3. **Thực nghiệm Ứng dụng Di động:**
    - Cài đặt ứng dụng *Serial Bluetooth Terminal* hoặc *nRF Connect for Mobile* trên điện thoại Android/iOS.
-   - Quét sóng vô tuyến, kết nối GATT và thực nghiệm điều khiển hệ thống nhà thông minh trong bán kính $10\text{m}$.
+   - Quét sóng vô tuyến, kết nối GATT và thực nghiệm điều khiển hệ thống nhà thông minh trong bán kính 10m.
 
 ---
 
@@ -60,7 +60,7 @@
 ## 4. CẤU HÌNH TRÊN STM32CubeMX
 1. **Clock Tree:** SYSCLK 168MHz, APB1 42MHz.
 2. **Cấu hình USART3 (Kênh giao tiếp BLE):**
-   - Vào *Connectivity* $\rightarrow$ *USART3*.
+   - Vào *Connectivity* → *USART3*.
    - Mode: **Asynchronous**.
    - Parameter Settings:
      - Baud Rate: **9600 Bits/s** (Tốc độ mặc định của hầu hết module HC-08/HM-10 khi xuất xưởng; có thể nâng lên 115200 bằng lệnh AT).
@@ -133,7 +133,7 @@ void BLE_SendString(const char *str)
 /* USER CODE END 0 */
 ```
 
-### 5.2. Máy phân tích lệnh điều khiển không dây (Ex 10.1 $\div$ 10.4)
+### 5.2. Máy phân tích lệnh điều khiển không dây (Ex 10.1 – 10.4)
 ```c
 /* USER CODE BEGIN 2 */
 BLE_Init();
@@ -208,18 +208,18 @@ while (1)
 ### 6.1. Hướng dẫn thiết lập trên ứng dụng điện thoại
 1. Bật tính năng **Bluetooth** và **Vị trí (GPS)** trên điện thoại thông minh (bắt buộc theo quy định quét BLE của Android/iOS).
 2. Khởi động ứng dụng **Serial Bluetooth Terminal**:
-   - Vào menu $\rightarrow$ *Devices* $\rightarrow$ Chọn tab **Bluetooth LE**.
-   - Nhấn nút **Scan** $\rightarrow$ Tìm tên thiết bị (thường là `HC-08` hoặc `HMSoft`).
+   - Vào menu → *Devices* → Chọn tab **Bluetooth LE**.
+   - Nhấn nút **Scan** → Tìm tên thiết bị (thường là `HC-08` hoặc `HMSoft`).
    - Nhấn chọn thiết bị để tiến hành kết nối (Pairing).
 3. Sau khi kết nối thành công:
    - Đèn LED trên module BLE sẽ chuyển từ trạng thái **nhấp nháy** sang **sáng liên tục**.
-   - Chân `PE6` trên STM32F407 được kéo lên mức $3.3\text{V}$.
+   - Chân `PE6` trên STM32F407 được kéo lên mức 3.3V.
    - Màn hình điện thoại hiển thị thông báo `Connected`.
 
 ### 6.2. Kiểm thử kịch bản điều khiển không dây
-1. Gõ lệnh `OPEN` trên điện thoại và nhấn Send $\rightarrow$ Quan sát Relay 1 bật sáng, động cơ quay thuận mở cổng.
-2. Gõ lệnh `CLOSE` $\rightarrow$ Quan sát Relay 2 bật sáng, động cơ quay ngược đóng cổng.
-3. Gõ lệnh `GET_TEMP` $\rightarrow$ Quan sát màn hình điện thoại nhận về bản tin `TEMP: 29.8 C`.
+1. Gõ lệnh `OPEN` trên điện thoại và nhấn Send → Quan sát Relay 1 bật sáng, động cơ quay thuận mở cổng.
+2. Gõ lệnh `CLOSE` → Quan sát Relay 2 bật sáng, động cơ quay ngược đóng cổng.
+3. Gõ lệnh `GET_TEMP` → Quan sát màn hình điện thoại nhận về bản tin `TEMP: 29.8 C`.
 
 ---
 

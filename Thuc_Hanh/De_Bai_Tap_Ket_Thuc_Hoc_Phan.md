@@ -54,15 +54,15 @@ Sinh viên (theo nhóm 2–3 sinh viên) đóng gói và nộp lên hệ thống
 
 | Nội dung | Điểm tối đa |
 | :--- | :---: |
-| Sản phẩm Project ($P1$) | **10,0** |
-| Vấn đáp, bảo vệ sản phẩm cá nhân ($P2.1$) | **8,0** |
-| Sáng tạo, mở rộng và cải tiến ($P2.2$) | **2,0** |
-| **Điểm đánh giá cá nhân ($P2$)** | **10,0** |
+| Sản phẩm Project (P1) | **10,0** |
+| Vấn đáp, bảo vệ sản phẩm cá nhân (P2.1) | **8,0** |
+| Sáng tạo, mở rộng và cải tiến (P2.2) | **2,0** |
+| **Điểm đánh giá cá nhân (P2)** | **10,0** |
 
 Điểm cuối cùng:
 
 $$
-P = rac{P1 + P2}{2}
+P = \frac{P1 + P2}{2}
 $$
 
 Chi tiết các tiêu chí chấm điểm và thang mức độ xem tại [Rubric đánh giá Project cuối kỳ](README.md#rubric-đánh-giá-project-cuối-kỳ).

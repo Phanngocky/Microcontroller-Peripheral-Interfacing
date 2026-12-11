@@ -57,18 +57,42 @@
 ## Phụ lục C. Tổng hợp các công thức kỹ thuật cốt lõi trong giáo trình
 
 1. **Xung nhịp hệ thống PLL STM32F407 (`HSE = 8 MHz`, `PLLM = 8`, `PLLN = 336`, `PLLP = 2`):**
-   $$f_{	ext{SYSCLK}} = rac{f_{	ext{HSE}}}{PLLM} 	imes rac{PLLN}{PLLP} = 168	ext{ MHz}, \qquad f_{	ext{APB1}} = 42	ext{ MHz}, \qquad f_{	ext{APB2}} = 84	ext{ MHz}$$
+
+$$
+f_{\text{SYSCLK}} = \frac{f_{\text{HSE}}}{PLLM} \times \frac{PLLN}{PLLP} = 168\text{ MHz}, \qquad f_{\text{APB1}} = 42\text{ MHz}, \qquad f_{\text{APB2}} = 84\text{ MHz}
+$$
+
 2. **Điện trở hạn dòng LED (`V_DD = 3.3 V`):**
-   $$R_{	ext{LED}} = rac{V_{	ext{DD}} - V_F - V_{	ext{drop}}}{I_F}$$
-3. **Điều kiện bão hòa Transistor NPN lái tải còi / cuộn hút Relay (`k = 5 ÷ 10`):**
-   $$I_B \ge k \cdot rac{I_{C,\max}}{eta_{\min}} \implies R_B = rac{V_{OH} - V_{BE(	ext{sat})}}{I_B}$$
+
+$$
+R_{\text{LED}} = \frac{V_{\text{DD}} - V_F - V_{\text{drop}}}{I_F}
+$$
+
+3. **Điều kiện bão hòa Transistor NPN lái tải còi / cuộn hút Relay (hệ số an toàn `k = 5 – 10`):**
+
+$$
+I_B \ge k \cdot \frac{I_{C,\max}}{\beta_{\min}} \implies R_B = \frac{V_{OH} - V_{BE(\text{sat})}}{I_B}
+$$
+
 4. **Thanh ghi tốc độ Baud `USART_BRR` (lấy mẫu 16x, `OVER8 = 0`):**
-   $$	ext{USARTDIV} = rac{f_{	ext{PCLK}}}{16 	imes 	ext{Baudrate}}$$
-   *(Với `USART1` trên APB2 `84 MHz` ở `115200 bps`: `USARTDIV = 45.5729` → `BRR = 0x02D9`; với `USART3` trên APB1 `42 MHz`: `USARTDIV = 22.786` → `BRR = 0x016D`.)*
+
+$$
+\text{USARTDIV} = \frac{f_{\text{PCLK}}}{16 \times \text{Baudrate}}
+$$
+
+*(Với `USART1` trên APB2 `84 MHz` ở `115200 bps`: `USARTDIV = 45.5729` → `BRR = 0x02D9`; với `USART3` trên APB1 `42 MHz`: `USARTDIV = 22.786` → `BRR = 0x016D`.)*
+
 5. **Quy đổi điện áp `ADC` 12-bit (`V_REF+ = 3.3 V`) và cảm biến `LM35` (`10 mV/°C`):**
-   $$V_{	ext{in}} = rac{	ext{ADC\_RAW}}{4095} 	imes 3.3	ext{ V}, \qquad T\ (^\circ	ext{C}) = rac{V_{	ext{in}}}{0.010}$$
+
+$$
+V_{\text{in}} = \frac{\text{ADC}_{\text{raw}}}{4095} \times 3.3\text{ V}, \qquad T\ (^\circ\text{C}) = \frac{V_{\text{in}}}{0.010}
+$$
+
 6. **Tần số PWM Timer và tần số cắt mạch lọc thông thấp `RC` giải điều chế PWM Audio:**
-   $$f_{	ext{PWM}} = rac{f_{	ext{TIM\_CLK}}}{(PSC + 1)(ARR + 1)}, \qquad f_c = rac{1}{2\pi R C}$$
+
+$$
+f_{\text{PWM}} = \frac{f_{\text{TIM}}}{(PSC + 1)(ARR + 1)}, \qquad f_c = \frac{1}{2\pi R C}
+$$
 
 ---
 

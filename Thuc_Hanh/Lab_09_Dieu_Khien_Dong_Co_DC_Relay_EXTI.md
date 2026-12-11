@@ -1,8 +1,8 @@
 # BÀI THỰC HÀNH SỐ 09: ĐIỀU KHIỂN ĐỘNG CƠ DC ĐẢO CHIỀU QUA RELAY VÀ CƠ CHẾ NGẮT NGOÀI EXTI (NVIC)
 **Học phần:** Kỹ thuật điều khiển thiết bị ngoại vi (STM32F407)  
-**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết mạch cảm kháng $\rightarrow$ Cấu hình NVIC $\rightarrow$ Lập trình ISR $\rightarrow$ Đo kiểm bắt ngắt)  
+**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết mạch cảm kháng → Cấu hình NVIC → Lập trình ISR → Đo kiểm bắt ngắt)  
 **Chuẩn đầu ra học phần (CLO):** CLO 1 (Kiến trúc NVIC Cortex-M4), CLO 2 (Mạch Relay & Diode dập xung), CLO 3 (Lập trình ISR & Biến volatile), CLO 5 (Đo kiểm xung ngắt)  
-**Căn cứ giáo trình:** *ARM Education - Chương 7: Direct Current Motors and Interrupts (Ex 7.1 $\div$ 7.4)*
+**Căn cứ giáo trình:** *ARM Education - Chương 7: Direct Current Motors and Interrupts (Ex 7.1 – 7.4)*
 
 ---
 
@@ -17,8 +17,8 @@
    - Hiểu rõ bản chất từ khóa `volatile` trong C để ngăn chặn trình biên dịch tối ưu hóa sai lệch giá trị biến chia sẻ giữa ngắt và chương trình chính.
 3. **Kỹ thuật Lập trình:**
    - Ghép nối cảm biến chuyển động hồng ngoại PIR (`PC4`) kích hoạt ngắt `EXTI4` phát hiện có người đến gần cổng.
-   - Lập trình chu trình tự động hóa cửa cổng thông minh: Mở cổng (Relay 1 ON) $\rightarrow$ Dừng chờ $\rightarrow$ Đóng cổng (Relay 2 ON).
-   - Thiết lập ngắt bảo vệ khẩn cấp quá dòng / kẹt cổng (`PC5`) kích hoạt ngắt ưu tiên cao nhất `EXTI9_5_IRQHandler` dừng tức thời động cơ trong vòng micro-giây (Ex 7.1 $\div$ 7.4).
+   - Lập trình chu trình tự động hóa cửa cổng thông minh: Mở cổng (Relay 1 ON) → Dừng chờ → Đóng cổng (Relay 2 ON).
+   - Thiết lập ngắt bảo vệ khẩn cấp quá dòng / kẹt cổng (`PC5`) kích hoạt ngắt ưu tiên cao nhất `EXTI9_5_IRQHandler` dừng tức thời động cơ trong vòng micro-giây (Ex 7.1 – 7.4).
 
 ---
 
@@ -30,7 +30,7 @@
 | 3 | Động cơ DC kèm hộp giảm tốc | Động cơ giảm tốc vàng 3V - 6V DC | 1 | Giả lập cổng trượt tự động |
 | 4 | Cảm biến chuyển động PIR | Module HC-SR501 | 1 | Tín hiệu ngõ ra mức logic 3.3V |
 | 5 | Nút bấm ngắt khẩn cấp | Nút nhấn nhả có nắp bảo vệ | 1 | Giả lập cảm biến kẹt cửa |
-| 6 | Nguồn ngoài cấp cho Động cơ | Bộ nguồn $5\text{V} / 2\text{A}$ độc lập | 1 | Không dùng nguồn 3.3V của STM32 |
+| 6 | Nguồn ngoài cấp cho Động cơ | Bộ nguồn 5V / 2A độc lập | 1 | Không dùng nguồn 3.3V của STM32 |
 | 7 | Thiết bị đo | Oscilloscope 2CH & Logic Analyzer | 1 | Bắt xung kích ngắt và đo độ trễ |
 
 ---
@@ -39,18 +39,18 @@
 
 ### 3.1. Sơ đồ mạch cầu đảo chiều bằng 2 Relay SPDT
 Mỗi Relay có 3 tiếp điểm: Thường hở (NO - Normally Open), Thường đóng (NC - Normally Closed), và Chung (COM - Common).
-- Tiếp điểm **NC** của cả 2 Relay nối vào cực âm nguồn ngoài ($GND_{EXT}$).
-- Tiếp điểm **NO** của cả 2 Relay nối vào cực dương nguồn ngoài ($+5V_{EXT}$).
+- Tiếp điểm **NC** của cả 2 Relay nối vào cực âm nguồn ngoài (GND<sub>EXT</sub>).
+- Tiếp điểm **NO** của cả 2 Relay nối vào cực dương nguồn ngoài (+5V<sub>EXT</sub>).
 - Tiếp điểm **COM** của Relay 1 nối vào Cực 1 của động cơ DC.
 - Tiếp điểm **COM** của Relay 2 nối vào Cực 2 của động cơ DC.
 
 **Bảng trạng thái điều khiển động cơ:**
 | Relay 1 (PC8) | Relay 2 (PC9) | Điện áp Cực 1 | Điện áp Cực 2 | Trạng thái Động cơ |
 | :---: | :---: | :---: | :---: | :--- |
-| TẮT (0) | TẮT (0) | $GND$ | $GND$ | **DỪNG (Phanh điện từ)** |
-| **BẬT (1)** | TẮT (0) | $+5\text{V}$ | $GND$ | **QUAY THUẬN (MỞ CỔNG)** |
-| TẮT (0) | **BẬT (1)** | $GND$ | $+5\text{V}$ | **QUAY NGHỊCH (ĐÓNG CỔNG)** |
-| BẬT (1) | BẬT (1) | $+5\text{V}$ | $+5\text{V}$ | **DỪNG (Phanh an toàn - Tuyệt đối không chập mạch)** |
+| TẮT (0) | TẮT (0) | GND | GND | **DỪNG (Phanh điện từ)** |
+| **BẬT (1)** | TẮT (0) | +5V | GND | **QUAY THUẬN (MỞ CỔNG)** |
+| TẮT (0) | **BẬT (1)** | GND | +5V | **QUAY NGHỊCH (ĐÓNG CỔNG)** |
+| BẬT (1) | BẬT (1) | +5V | +5V | **DỪNG (Phanh an toàn - Tuyệt đối không chập mạch)** |
 
 ### 3.2. Bảng đấu nối chân hệ thống
 | Chân STM32F407 | Ngoại vi / Module | Chức năng | Chế độ cấu hình CubeMX |
@@ -62,7 +62,7 @@ Mỗi Relay có 3 tiếp điểm: Thường hở (NO - Normally Open), Thường
 | `GND` | Module Relay & PIR | Mass chung tín hiệu logic | Chung mass với STM32 |
 
 > [!CAUTION]
-> Dòng khởi động và xung nhiễu của động cơ DC có thể làm sập nguồn vi điều khiển. Bắt buộc phải cấp nguồn động cơ từ bộ đổi nguồn ngoài $5\text{V}$ riêng biệt, chỉ nối chung cực âm mass ($GND$) với bo mạch STM32F407.
+> Dòng khởi động và xung nhiễu của động cơ DC có thể làm sập nguồn vi điều khiển. Bắt buộc phải cấp nguồn động cơ từ bộ đổi nguồn ngoài 5V riêng biệt, chỉ nối chung cực âm mass (GND) với bo mạch STM32F407.
 
 ---
 
@@ -75,7 +75,7 @@ Mỗi Relay có 3 tiếp điểm: Thường hở (NO - Normally Open), Thường
      - GPIO mode: **External Interrupt Mode with Falling edge trigger detection** (Kích hoạt ngắt khi nhấn nút khẩn cấp - sườn xuống).
      - Pull-up/Pull-down: **Pull-up** (Kéo lên mức cao nội).
 2. **Cấu hình NVIC (Mức độ ưu tiên ngắt):**
-   - Vào mục *System Core* $\rightarrow$ *NVIC*.
+   - Vào mục *System Core* → *NVIC*.
    - Priority Group: **4 bits for pre-emption priority, 0 bits for sub-priority**.
    - Tìm dòng `EXTI line4 interrupt`:
      - Enabled: **Tích chọn**.
@@ -243,10 +243,10 @@ while (1)
 3. Thiết lập Trigger: Falling Edge trên CH1, Single trigger.
 
 ### 6.2. Đo thời gian trễ đáp ứng của NVIC
-1. Bấm nút dừng khẩn cấp: CH1 sụt từ $3.3\text{V}$ xuống $0\text{V}$.
-2. Quan sát khoảng thời gian cho đến khi CH2 sụt từ $3.3\text{V}$ về $0\text{V}$:
-   - Thời gian đáp ứng phần cứng NVIC của Cortex-M4 (Stacking 8 thanh ghi $R0 \div R3, R12, LR, PC, xPSR$): Đúng **12 chu kỳ xung nhịp** ($12 \times 5.95\text{ ns} \approx 71.4\text{ ns}$).
-   - Thời gian thực thi hàm ngắt: Tổng độ trễ chưa đầy $1\mu s$.
+1. Bấm nút dừng khẩn cấp: CH1 sụt từ 3.3V xuống 0V.
+2. Quan sát khoảng thời gian cho đến khi CH2 sụt từ 3.3V về 0V:
+   - Thời gian đáp ứng phần cứng NVIC của Cortex-M4 (Stacking 8 thanh ghi R0 – R3, R12, LR, PC, xPSR): Đúng **12 chu kỳ xung nhịp** (12 × 5.95 ns ≈ 71.4 ns).
+   - Thời gian thực thi hàm ngắt: Tổng độ trễ chưa đầy 1µ s.
    - Điều này chứng minh ngắt phần cứng bảo vệ an toàn gấp hàng trăm lần so với việc dùng vòng lặp `while` quét tuần tự.
 
 ---

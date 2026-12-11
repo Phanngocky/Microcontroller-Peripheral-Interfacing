@@ -7,10 +7,10 @@
 - **Bối cảnh kiến thức:** Sinh viên đã hoàn thành toàn bộ 11 chương lý thuyết và thực hành từng khối ngoại vi riêng lẻ; chương này là **Đồ án Đỉnh cao (Capstone Project)** giúp sinh viên tổng hợp toàn bộ kiến thức để tự tay thiết kế, chế tạo phần cứng, lập trình kiến trúc mô-đun phân tầng và đo kiểm nghiệm thu một sản phẩm nhúng hoàn chỉnh đạt chuẩn kỹ thuật công nghiệp.
 - **Mục tiêu chi tiết:**
   1. **Quy Trình Thiết Kế Kỹ Thuật Chuẩn V-Model:** Nắm vững quy trình 10 bước hiện thực hóa sản phẩm nhúng chuyên nghiệp (từ khảo sát yêu cầu, đặc tả chức năng, phân tích sơ đồ khối, thiết kế nguyên lý Schematic, tính toán BOM, kiến trúc phần mềm, tích hợp hệ thống, kiểm thử dạng sóng, đến hoàn thiện tài liệu kỹ thuật).
-  2. **Thiết Kế Mạch Nguồn & Cân Đối Công Suất (Power Budget):** Phân tích và tính toán dòng điện tiêu thụ cho 3 đường nguồn độc lập: Đường logic số $3.3\text{V}$, đường phụ trợ $5\text{V}$, và đường động lực công suất $12\text{V}$. Thiết kế mạch bảo vệ chống cắm ngược cực, cầu chì tự phục hồi PTC, mạch lọc gợn sóng nhiễu nguồn (Decoupling Capacitors) và kỹ thuật phân tách điểm tiếp địa (Star Grounding / Ground Plane).
+  2. **Thiết Kế Mạch Nguồn & Cân Đối Công Suất (Power Budget):** Phân tích và tính toán dòng điện tiêu thụ cho 3 đường nguồn độc lập: Đường logic số 3.3V, đường phụ trợ 5V, và đường động lực công suất 12V. Thiết kế mạch bảo vệ chống cắm ngược cực, cầu chì tự phục hồi PTC, mạch lọc gợn sóng nhiễu nguồn (Decoupling Capacitors) và kỹ thuật phân tách điểm tiếp địa (Star Grounding / Ground Plane).
   3. **Lập Bảng Phân Bổ Chân Phần Cứng Không Xung Đột (Master Pinout):** Tích hợp đồng thời **10 khối ngoại vi** trên một vi điều khiển STM32F407 duy nhất (GPIO, ADC, 1-Wire, I2C, SPI OLED, SPI SD Card, NVIC EXTI Motor, TIM PWM RGB, TIM PWM Audio 100kHz, BLE USART3, Wi-Fi USART6, PC Console USART2).
   4. **Kiến Trúc Phần Mềm Phân Tầng Siêu Vòng Lặp Không Chặn (Non-blocking Layered Architecture):** Xây dựng siêu vòng lặp điều phối (Super Loop Dispatcher) kết hợp máy trạng thái FSM lõi, phân tách trách nhiệm hoàn toàn giữa tầng Trình điều khiển phần cứng (Hardware Drivers), tầng Dịch vụ (Services) và tầng Ứng dụng (Application).
-  5. **Kiểm Thử Đo Kiểm & Nghiệm Thu (Acceptance Test Matrix):** Xây dựng ma trận kiểm thử 10 kịch bản thực tế (TC-01 $\div$ TC-10), thao tác đo kiểm trên máy hiện sóng / Logic Analyzer và đánh giá sản phẩm theo bộ tiêu chuẩn Rubric CDIO / ABET.
+  5. **Kiểm Thử Đo Kiểm & Nghiệm Thu (Acceptance Test Matrix):** Xây dựng ma trận kiểm thử 10 kịch bản thực tế (TC-01 – TC-10), thao tác đo kiểm trên máy hiện sóng / Logic Analyzer và đánh giá sản phẩm theo bộ tiêu chuẩn Rubric CDIO / ABET.
 
 ---
 
@@ -31,12 +31,12 @@ Yêu cầu Khách hàng / Đề tài                        Nghiệm thu Sản p
                  ---> HIỆN THỰC HÓA MÃ NGUỒN C <---
 ```
 
-#### Quy trình 10 bước chuẩn mực (Examples 12.1 $\div$ 12.10):
+#### Quy trình 10 bước chuẩn mực (Examples 12.1 – 12.10):
 1. **Bước 1 (Ex 12.1 - Problem Selection):** Lựa chọn bài toán thực tế (Hệ Thống Nhà Thông Minh Đa Năng Smart Home System).
 2. **Bước 2 (Ex 12.2 - Requirement Specification):** Xác định các ca sử dụng (Use Cases), chuẩn đầu ra, điều kiện môi trường hoạt động và ngân sách chi phí linh kiện (BOM Cost).
 3. **Bước 3 (Ex 12.3 - Hardware Architecture):** Phân tích sơ đồ khối, lựa chọn chip vi điều khiển (STM32F407VGT6 Cortex-M4 168MHz), lập bảng phân bổ chân không xung đột, vẽ sơ đồ nguyên lý Schematic và tính toán linh kiện.
 4. **Bước 4 (Ex 12.4 - Software Architecture):** Phân rã phần mềm thành 4 tầng kiến trúc (Application, Services, Device Drivers, BSP).
-5. **Bước 5 (Ex 12.5 - User Interface):** Hiện thực hóa giao tiếp bàn phím ma trận $4\times 4$ và màn hình LCD 16x2 $I^2C$.
+5. **Bước 5 (Ex 12.5 - User Interface):** Hiện thực hóa giao tiếp bàn phím ma trận 4× 4 và màn hình LCD 16x2 I<sup>2</sup>C.
 6. **Bước 6 (Ex 12.6 - Sensor Acquisition):** Hiện thực hóa đo đạc cảm biến Gas, cảm biến quá nhiệt, cảm biến ánh sáng LDR và cảm biến số 1-Wire DS18B20 kèm thuật toán lọc số.
 7. **Bước 7 (Ex 12.7 - Actuation & Communication):** Hiện thực hóa mạch cầu Relay đảo chiều động cơ, ngắt NVIC, băm xung PWM đổi màu LED, phát âm thanh cảnh báo PCM, lưu trữ tệp thẻ nhớ SD FatFS, kết nối BLE Smartphone và Web Server Wi-Fi.
 8. **Bước 8 (Ex 12.8 - System Integration):** Tích hợp toàn diện các mô-đun vào máy trạng thái hữu hạn FSM lõi trong siêu vòng lặp không chặn.
@@ -52,22 +52,22 @@ Yêu cầu Khách hàng / Đề tài                        Nghiệm thu Sản p
 
 | Khối Chức Năng / Ngoại Vi | Điện Áp Hoạt Động | Dòng Tiêu Thụ Trung Bình | Dòng Tiêu Thụ Đỉnh (Peak) | Ghi Chú Kỹ Thuật |
 | :--- | :---: | :---: | :---: | :--- |
-| **Lõi STM32F407 (168MHz)** | $3.3\text{V}$ | $60\text{mA}$ | $90\text{mA}$ | Bật ART Accelerator, PLL xung nhịp tối đa |
-| **Hệ thống LED chỉ báo & RGB** | $3.3\text{V}$ | $15\text{mA}$ | $25\text{mA}$ | Đèn báo trạng thái + 3 kênh PWM LED |
-| **Cảm biến Analog (LM35, LDR, Biến trở)** | $3.3\text{V}$ | $2\text{mA}$ | $5\text{mA}$ | Tiêu thụ rất nhỏ |
-| **Cảm biến số 1-Wire DS18B20** | $3.3\text{V}$ | $1\text{mA}$ | $1.5\text{mA}$ | Khi đang chuyển đổi nhiệt độ |
-| **Module Màn hình LCD 16x2 (I2C)** | $5.0\text{V}$ | $25\text{mA}$ | $40\text{mA}$ | Kèm dòng đèn nền Backlight LED |
-| **Màn hình đồ họa OLED SSD1306 (SPI)** | $3.3\text{V}$ | $15\text{mA}$ | $25\text{mA}$ | Khi sáng toàn bộ điểm ảnh |
-| **Thẻ nhớ MicroSD Card (SPI2)** | $3.3\text{V}$ | $20\text{mA}$ | $80\text{mA}$ | **Dòng đỉnh khi ghi khối Flash NAND** |
-| **Module Không dây BLE HC-08** | $3.3\text{V}$ | $0.5\text{mA}$ | $15\text{mA}$ | Dòng đỉnh khi phát gói quảng bá RF |
-| **Module Wi-Fi ESP8266** | $3.3\text{V}$ | $70\text{mA}$ | **$250 \div 300\text{mA}$** | **Dòng đỉnh phát sóng Wi-Fi công suất cao** |
-| **2 Cuộn hút Relay 5VDC** | $5.0\text{V}$ | $0\text{mA}$ | **$140\text{mA}$** | Khi cả 2 rơ-le cùng đóng tiếp điểm |
-| **Động cơ DC Cổng Trượt** | $12.0\text{V}$ | $300\text{mA}$ | **$1.2 \div 1.8\text{A}$** | **Dòng khởi động tải nặng hoặc khi kẹt cửa** |
+| **Lõi STM32F407 (168MHz)** | 3.3V | 60mA | 90mA | Bật ART Accelerator, PLL xung nhịp tối đa |
+| **Hệ thống LED chỉ báo & RGB** | 3.3V | 15mA | 25mA | Đèn báo trạng thái + 3 kênh PWM LED |
+| **Cảm biến Analog (LM35, LDR, Biến trở)** | 3.3V | 2mA | 5mA | Tiêu thụ rất nhỏ |
+| **Cảm biến số 1-Wire DS18B20** | 3.3V | 1mA | 1.5mA | Khi đang chuyển đổi nhiệt độ |
+| **Module Màn hình LCD 16x2 (I2C)** | 5.0V | 25mA | 40mA | Kèm dòng đèn nền Backlight LED |
+| **Màn hình đồ họa OLED SSD1306 (SPI)** | 3.3V | 15mA | 25mA | Khi sáng toàn bộ điểm ảnh |
+| **Thẻ nhớ MicroSD Card (SPI2)** | 3.3V | 20mA | 80mA | **Dòng đỉnh khi ghi khối Flash NAND** |
+| **Module Không dây BLE HC-08** | 3.3V | 0.5mA | 15mA | Dòng đỉnh khi phát gói quảng bá RF |
+| **Module Wi-Fi ESP8266** | 3.3V | 70mA | **250 – 300mA** | **Dòng đỉnh phát sóng Wi-Fi công suất cao** |
+| **2 Cuộn hút Relay 5VDC** | 5.0V | 0mA | **140mA** | Khi cả 2 rơ-le cùng đóng tiếp điểm |
+| **Động cơ DC Cổng Trượt** | 12.0V | 300mA | **1.2 – 1.8A** | **Dòng khởi động tải nặng hoặc khi kẹt cửa** |
 
 #### 2. Phân tích thiết kế hệ thống nguồn đa tầng:
-1. **Nguồn Động Lực ($12\text{VDC} / 2\text{A}$):** Cấp riêng cho động cơ DC qua tiếp điểm Relay. Tuyệt đối không đi chung đường mạch nguồn với vi điều khiển.
-2. **Nguồn Phụ Trợ ($5\text{VDC} / 2\text{A}$):** Lấy từ bộ đổi nguồn Adapter xung hoặc hạ áp switching LM2596 từ 12V xuống 5V (hiệu suất $> 85\%$). Dùng nuôi cuộn hút Relay và đèn nền màn hình LCD 1602.
-3. **Nguồn Logic Số Ổn Định ($3.3\text{VDC} / 1\text{A}$):** Sử dụng IC ổn áp tuyến tính chất lượng cao **AMS1117-3.3V** hạ áp từ 5V xuống 3.3V. Cung cấp cho vi điều khiển STM32F407, thẻ nhớ SD, OLED, BLE và ESP8266.
+1. **Nguồn Động Lực (12VDC / 2A):** Cấp riêng cho động cơ DC qua tiếp điểm Relay. Tuyệt đối không đi chung đường mạch nguồn với vi điều khiển.
+2. **Nguồn Phụ Trợ (5VDC / 2A):** Lấy từ bộ đổi nguồn Adapter xung hoặc hạ áp switching LM2596 từ 12V xuống 5V (hiệu suất > 85%). Dùng nuôi cuộn hút Relay và đèn nền màn hình LCD 1602.
+3. **Nguồn Logic Số Ổn Định (3.3VDC / 1A):** Sử dụng IC ổn áp tuyến tính chất lượng cao **AMS1117-3.3V** hạ áp từ 5V xuống 3.3V. Cung cấp cho vi điều khiển STM32F407, thẻ nhớ SD, OLED, BLE và ESP8266.
 
 ```
        Nguồn Adapter Ngoài 12V/2A
@@ -142,36 +142,36 @@ Bảng phân bổ này đã được tính toán tối ưu, bảo đảm **100% 
 
 | STT | Chân STM32F407 | Tên Tín Hiệu | Chức Năng Phần Cứng / Alternate Function | Cấu Hình CubeMX | Thiết Bị Ngoại Vi Kết Nối | Mức Điện Áp An Toàn |
 | :---: | :---: | :---: | :---: | :--- | :--- | :--- |
-| 1 | `PA1` | `ADC_POT` | `ADC1_IN1` | Analog Mode | Chân giữa biến trở chỉnh ngưỡng an toàn | $0 \div 3.3\text{V}$ |
-| 2 | `PA2` | `ADC_LM35` | `ADC1_IN2` | Analog Mode | Chân Vout cảm biến nhiệt độ tương tự LM35 | $0 \div 1.5\text{V}$ |
-| 3 | `PA4` | `ADC_LDR` | `ADC1_IN4` | Analog Mode | Điểm giữa cầu phân áp quang trở LDR ($10\text{k}\Omega$) | $0 \div 3.0\text{V}$ |
-| 4 | `PA5` | `OLED_SCK` | `SPI1_SCK` (AF5) | Alternate Function Push-Pull | Chân CLK màn hình đồ họa OLED SSD1306 | $3.3\text{V}$, tốc độ $10.5\text{ Mbps}$ |
-| 5 | `PA7` | `OLED_MOSI`| `SPI1_MOSI` (AF5)| Alternate Function Push-Pull | Chân DIN / MOSI màn hình OLED SSD1306 | $3.3\text{V}$, tốc độ $10.5\text{ Mbps}$ |
-| 6 | `PB0` | `OLED_CS` | GPIO_Output | Output Push-Pull, High Speed | Chân chọn chip $\overline{CS}$ màn hình OLED | $3.3\text{V}$, tích cực mức thấp (0) |
-| 7 | `PB1` | `OLED_DC` | GPIO_Output | Output Push-Pull, High Speed | Chân chọn Lệnh/Dữ liệu ($D/\overline{C}$) của OLED | $3.3\text{V}$ (0 = Lệnh, 1 = Data) |
-| 8 | `PB6` | `I2C1_SCL` | `I2C1_SCL` (AF4) | Alternate Function Open-Drain | Xung nhịp SCL bus I2C (LCD 16x2 PCF8574) | Kéo trở $4.7\text{k}\Omega$ lên 5V (Chân FT) |
-| 9 | `PB7` | `I2C1_SDA` | `I2C1_SDA` (AF4) | Alternate Function Open-Drain | Dữ liệu SDA bus I2C (LCD 16x2 PCF8574) | Kéo trở $4.7\text{k}\Omega$ lên 5V (Chân FT) |
-| 10 | `PB10`| `BLE_TX` | `USART3_TX` (AF7)| Alternate Function Push-Pull | Chân RXD của module Bluetooth BLE HC-08 | Mức logic $3.3\text{V}$ ($9600\text{ bps}$) |
-| 11 | `PB11`| `BLE_RX` | `USART3_RX` (AF7)| Alternate Function Push-Pull | Chân TXD của module Bluetooth BLE HC-08 | Mức logic $3.3\text{V}$, ngắt nhận NVIC |
-| 12 | `PB12`| `ONEWIRE_DQ`| GPIO_Output | Output Open-Drain, Very High | Dây tín hiệu 1-Wire cảm biến số DS18B20 | Mức logic $3.3\text{V}$ kèm trở kéo $4.7\text{k}\Omega$ |
-| 13 | `PB13`| `SD_SCK` | `SPI2_SCK` (AF5) | Alternate Function Push-Pull | Xung nhịp SCK khe cắm thẻ MicroSD | Mức logic $3.3\text{V}$ ($10.5\text{ Mbps}$) |
-| 14 | `PB14`| `SD_MISO` | `SPI2_MISO` (AF5)| Alternate Function, Pull-up nội | Đường dữ liệu DO từ thẻ MicroSD gửi về | Mức logic $3.3\text{V}$ |
-| 15 | `PB15`| `SD_MOSI` | `SPI2_MOSI` (AF5)| Alternate Function Push-Pull | Đường dữ liệu DI vi điều khiển gửi xuống thẻ | Mức logic $3.3\text{V}$ |
-| 16 | `PC4` | `PIR_EXTI` | `GPIO_EXTI4` | External Interrupt Rising Edge | Tín hiệu ngõ ra cảm biến chuyển động PIR | Mức logic $3.3\text{V}$, ưu tiên ngắt mức 2 |
-| 17 | `PC5` | `EMG_EXTI` | `GPIO_EXTI5` | External Interrupt Falling Edge| Nút dừng khẩn cấp / Cảm biến kẹt cửa | Mức logic $3.3\text{V}$, **ưu tiên ngắt mức 0** |
-| 18 | `PC6` | `WIFI_TX` | `USART6_TX` (AF8)| Alternate Function Push-Pull | Chân RXD của module Wi-Fi ESP8266 | Mức logic $3.3\text{V}$ ($115200\text{ bps}$) |
-| 19 | `PC7` | `WIFI_RX` | `USART6_RX` (AF8)| Alternate Function Push-Pull | Chân TXD của module Wi-Fi ESP8266 | Mức logic $3.3\text{V}$, ngắt nhận NVIC |
-| 20 | `PC8` | `RELAY_OPEN`| GPIO_Output | Output Push-Pull, High Speed | Lệnh mở cổng qua Relay 1 (Cực COM1 nối motor) | Mức logic $3.3\text{V}$ qua Opto PC817 |
-| 21 | `PC9` | `RELAY_CLOSE`| GPIO_Output| Output Push-Pull, High Speed | Lệnh đóng cổng qua Relay 2 (Cực COM2 nối motor) | Mức logic $3.3\text{V}$ qua Opto PC817 |
-| 22 | `PD12`| `PWM_RED` | `TIM4_CH1` (AF2) | Alternate Function Push-Pull | Kênh Đỏ đèn LED RGB (qua trở hạn dòng $330\Omega$)| Tần số $1\text{ kHz}$, Duty $0 \div 100\%$ |
-| 23 | `PD13`| `PWM_GREEN`| `TIM4_CH2` (AF2) | Alternate Function Push-Pull | Kênh Lục đèn LED RGB (qua trở hạn dòng $120\Omega$)| Tần số $1\text{ kHz}$, Duty $0 \div 100\%$ |
-| 24 | `PD14`| `LED_ALARM`| GPIO_Output | Output Push-Pull | Đèn LED đỏ báo động trung tâm trên kit | Mức logic $3.3\text{V}$ |
-| 25 | `PD15`| `PWM_BLUE` | `TIM4_CH4` (AF2) | Alternate Function Push-Pull | Kênh Lam đèn LED RGB (qua trở hạn dòng $120\Omega$)| Tần số $1\text{ kHz}$, Duty $0 \div 100\%$ |
-| 26 | `PE2` | `GAS_DIGITAL`| GPIO_Input | Input Mode, Pull-down | Tín hiệu số cảm biến khí gas MQ-2 | Mức logic $3.3\text{V}$ (1 = Có rò rỉ Gas) |
-| 27 | `PE3` | `TEMP_SWITCH`| GPIO_Input | Input Mode, Pull-down | Tín hiệu công tắc nhiệt độ lưỡng kim bảo vệ | Mức logic $3.3\text{V}$ (1 = Quá nhiệt) |
-| 28 | `PE7..10`| `KEY_ROW0..3`| GPIO_Output | Output Push-Pull, High Speed | 4 chân Hàng quét bàn phím ma trận $4\times 4$ | Mức logic $3.3\text{V}$ |
-| 29 | `PE11..14`|`KEY_COL0..3`| GPIO_Input | Input Mode, Bật **Pull-up** nội | 4 chân Cột đọc bàn phím ma trận $4\times 4$ | Mức logic $3.3\text{V}$ |
-| 30 | `PE9` | `AUDIO_PWM`| `TIM1_CH1` (AF1) | Alternate Function Push-Pull | Ngõ ra xung PWM mang âm thanh thoại $100\text{ kHz}$ | Nối mạch lọc RC ($1\text{k}\Omega+100\text{nF}$) ra Loa |
+| 1 | `PA1` | `ADC_POT` | `ADC1_IN1` | Analog Mode | Chân giữa biến trở chỉnh ngưỡng an toàn | 0 – 3.3V |
+| 2 | `PA2` | `ADC_LM35` | `ADC1_IN2` | Analog Mode | Chân Vout cảm biến nhiệt độ tương tự LM35 | 0 – 1.5V |
+| 3 | `PA4` | `ADC_LDR` | `ADC1_IN4` | Analog Mode | Điểm giữa cầu phân áp quang trở LDR (10kΩ) | 0 – 3.0V |
+| 4 | `PA5` | `OLED_SCK` | `SPI1_SCK` (AF5) | Alternate Function Push-Pull | Chân CLK màn hình đồ họa OLED SSD1306 | 3.3V, tốc độ 10.5 Mbps |
+| 5 | `PA7` | `OLED_MOSI`| `SPI1_MOSI` (AF5)| Alternate Function Push-Pull | Chân DIN / MOSI màn hình OLED SSD1306 | 3.3V, tốc độ 10.5 Mbps |
+| 6 | `PB0` | `OLED_CS` | GPIO_Output | Output Push-Pull, High Speed | Chân chọn chip \overlineCS màn hình OLED | 3.3V, tích cực mức thấp (0) |
+| 7 | `PB1` | `OLED_DC` | GPIO_Output | Output Push-Pull, High Speed | Chân chọn Lệnh/Dữ liệu (D/\overlineC) của OLED | 3.3V (0 = Lệnh, 1 = Data) |
+| 8 | `PB6` | `I2C1_SCL` | `I2C1_SCL` (AF4) | Alternate Function Open-Drain | Xung nhịp SCL bus I2C (LCD 16x2 PCF8574) | Kéo trở 4.7kΩ lên 5V (Chân FT) |
+| 9 | `PB7` | `I2C1_SDA` | `I2C1_SDA` (AF4) | Alternate Function Open-Drain | Dữ liệu SDA bus I2C (LCD 16x2 PCF8574) | Kéo trở 4.7kΩ lên 5V (Chân FT) |
+| 10 | `PB10`| `BLE_TX` | `USART3_TX` (AF7)| Alternate Function Push-Pull | Chân RXD của module Bluetooth BLE HC-08 | Mức logic 3.3V (9600 bps) |
+| 11 | `PB11`| `BLE_RX` | `USART3_RX` (AF7)| Alternate Function Push-Pull | Chân TXD của module Bluetooth BLE HC-08 | Mức logic 3.3V, ngắt nhận NVIC |
+| 12 | `PB12`| `ONEWIRE_DQ`| GPIO_Output | Output Open-Drain, Very High | Dây tín hiệu 1-Wire cảm biến số DS18B20 | Mức logic 3.3V kèm trở kéo 4.7kΩ |
+| 13 | `PB13`| `SD_SCK` | `SPI2_SCK` (AF5) | Alternate Function Push-Pull | Xung nhịp SCK khe cắm thẻ MicroSD | Mức logic 3.3V (10.5 Mbps) |
+| 14 | `PB14`| `SD_MISO` | `SPI2_MISO` (AF5)| Alternate Function, Pull-up nội | Đường dữ liệu DO từ thẻ MicroSD gửi về | Mức logic 3.3V |
+| 15 | `PB15`| `SD_MOSI` | `SPI2_MOSI` (AF5)| Alternate Function Push-Pull | Đường dữ liệu DI vi điều khiển gửi xuống thẻ | Mức logic 3.3V |
+| 16 | `PC4` | `PIR_EXTI` | `GPIO_EXTI4` | External Interrupt Rising Edge | Tín hiệu ngõ ra cảm biến chuyển động PIR | Mức logic 3.3V, ưu tiên ngắt mức 2 |
+| 17 | `PC5` | `EMG_EXTI` | `GPIO_EXTI5` | External Interrupt Falling Edge| Nút dừng khẩn cấp / Cảm biến kẹt cửa | Mức logic 3.3V, **ưu tiên ngắt mức 0** |
+| 18 | `PC6` | `WIFI_TX` | `USART6_TX` (AF8)| Alternate Function Push-Pull | Chân RXD của module Wi-Fi ESP8266 | Mức logic 3.3V (115200 bps) |
+| 19 | `PC7` | `WIFI_RX` | `USART6_RX` (AF8)| Alternate Function Push-Pull | Chân TXD của module Wi-Fi ESP8266 | Mức logic 3.3V, ngắt nhận NVIC |
+| 20 | `PC8` | `RELAY_OPEN`| GPIO_Output | Output Push-Pull, High Speed | Lệnh mở cổng qua Relay 1 (Cực COM1 nối motor) | Mức logic 3.3V qua Opto PC817 |
+| 21 | `PC9` | `RELAY_CLOSE`| GPIO_Output| Output Push-Pull, High Speed | Lệnh đóng cổng qua Relay 2 (Cực COM2 nối motor) | Mức logic 3.3V qua Opto PC817 |
+| 22 | `PD12`| `PWM_RED` | `TIM4_CH1` (AF2) | Alternate Function Push-Pull | Kênh Đỏ đèn LED RGB (qua trở hạn dòng 330Ω)| Tần số 1 kHz, Duty 0 – 100% |
+| 23 | `PD13`| `PWM_GREEN`| `TIM4_CH2` (AF2) | Alternate Function Push-Pull | Kênh Lục đèn LED RGB (qua trở hạn dòng 120Ω)| Tần số 1 kHz, Duty 0 – 100% |
+| 24 | `PD14`| `LED_ALARM`| GPIO_Output | Output Push-Pull | Đèn LED đỏ báo động trung tâm trên kit | Mức logic 3.3V |
+| 25 | `PD15`| `PWM_BLUE` | `TIM4_CH4` (AF2) | Alternate Function Push-Pull | Kênh Lam đèn LED RGB (qua trở hạn dòng 120Ω)| Tần số 1 kHz, Duty 0 – 100% |
+| 26 | `PE2` | `GAS_DIGITAL`| GPIO_Input | Input Mode, Pull-down | Tín hiệu số cảm biến khí gas MQ-2 | Mức logic 3.3V (1 = Có rò rỉ Gas) |
+| 27 | `PE3` | `TEMP_SWITCH`| GPIO_Input | Input Mode, Pull-down | Tín hiệu công tắc nhiệt độ lưỡng kim bảo vệ | Mức logic 3.3V (1 = Quá nhiệt) |
+| 28 | `PE7..10`| `KEY_ROW0..3`| GPIO_Output | Output Push-Pull, High Speed | 4 chân Hàng quét bàn phím ma trận 4× 4 | Mức logic 3.3V |
+| 29 | `PE11..14`|`KEY_COL0..3`| GPIO_Input | Input Mode, Bật **Pull-up** nội | 4 chân Cột đọc bàn phím ma trận 4× 4 | Mức logic 3.3V |
+| 30 | `PE9` | `AUDIO_PWM`| `TIM1_CH1` (AF1) | Alternate Function Push-Pull | Ngõ ra xung PWM mang âm thanh thoại 100 kHz | Nối mạch lọc RC (1kΩ+100nF) ra Loa |
 
 ---
 
@@ -264,13 +264,13 @@ Sinh viên in sẵn bảng ma trận kiểm thử này để Hội đồng đán
 
 | Mã Test | Hạng Mục Kiểm Thử | Thao Tác Kích Hoạt | Hiện Tượng & Kết Quả Mong Đợi | Đánh Giá Hội Đồng |
 | :---: | :--- | :--- | :--- | :---: |
-| **TC-01** | Kiểm tra Nguồn điện & Khởi động | Bật công tắc nguồn $12\text{V}$ | Đo VOM: Nguồn 5V và 3.3V ổn định. Màn hình LCD và OLED sáng, hiển thị thông điệp khởi động. | [ ] ĐẠT |
-| **TC-02** | Đo nhiệt độ số 1-Wire DS18B20 | Chạm ngón tay vào đầu dò DS18B20 | Nhiệt độ tăng đều trên LCD 1602 với độ phân giải $0.0625^\circ\text{C}$, biểu đồ OLED cuộn mượt mà. | [ ] ĐẠT |
+| **TC-01** | Kiểm tra Nguồn điện & Khởi động | Bật công tắc nguồn 12V | Đo VOM: Nguồn 5V và 3.3V ổn định. Màn hình LCD và OLED sáng, hiển thị thông điệp khởi động. | [ ] ĐẠT |
+| **TC-02** | Đo nhiệt độ số 1-Wire DS18B20 | Chạm ngón tay vào đầu dò DS18B20 | Nhiệt độ tăng đều trên LCD 1602 với độ phân giải 0.0625°C, biểu đồ OLED cuộn mượt mà. | [ ] ĐẠT |
 | **TC-03** | Vòng hồi tiếp âm PWM LDR | Dùng tay che tối quang trở LDR | Đèn LED RGB tự động tăng độ sáng mượt mà để bù sáng; khi rọi đèn flash, LED RGB tự động tắt. | [ ] ĐẠT |
 | **TC-04** | Bàn phím ma trận 4x4 & FSM | Nhấn chuỗi PIN `1234#` | Phím nhận diện nhạy, không rung phím. Hệ thống giải trừ `DISARMED`, phát tiếng bíp xác nhận. | [ ] ĐẠT |
-| **TC-05** | Chu trình Động cơ Cổng & Relay | Kích hoạt cảm biến PIR `PC4` | Relay 1 đóng $\rightarrow$ động cơ mở cổng 4s $\rightarrow$ dừng chờ 5s $\rightarrow$ Relay 2 đóng cổng 4s. | [ ] ĐẠT |
-| **TC-06** | Ngắt dừng khẩn cấp NVIC | Nhấn nút ngắt `PC5` khi motor chạy | Khối NVIC lập tức ngắt điện động cơ trong $< 1\mu s$. Đèn LED đỏ báo nguy nhấp nháy. | [ ] ĐẠT |
-| **TC-07** | Báo động Âm thanh Thoại PWM | Giả lập rò rỉ khí Gas `PE2` | Loa phát ra câu thoại rõ ràng: *"Warning! Fire detected!"* bằng kỹ thuật PWM $100\text{ kHz}$ qua lọc RC. | [ ] ĐẠT |
+| **TC-05** | Chu trình Động cơ Cổng & Relay | Kích hoạt cảm biến PIR `PC4` | Relay 1 đóng → động cơ mở cổng 4s → dừng chờ 5s → Relay 2 đóng cổng 4s. | [ ] ĐẠT |
+| **TC-06** | Ngắt dừng khẩn cấp NVIC | Nhấn nút ngắt `PC5` khi motor chạy | Khối NVIC lập tức ngắt điện động cơ trong < 1µ s. Đèn LED đỏ báo nguy nhấp nháy. | [ ] ĐẠT |
+| **TC-07** | Báo động Âm thanh Thoại PWM | Giả lập rò rỉ khí Gas `PE2` | Loa phát ra câu thoại rõ ràng: *"Warning! Fire detected!"* bằng kỹ thuật PWM 100 kHz qua lọc RC. | [ ] ĐẠT |
 | **TC-08** | Ghi nhật ký Thẻ nhớ SD FatFS | Tạo sự kiện báo động hỏa hoạn | Tháo thẻ nhớ cắm máy tính: Tệp `alarm_log.csv` ghi nhận bản ghi mới có đầy đủ mốc giờ và cảm biến. | [ ] ĐẠT |
 | **TC-09** | Điều khiển Không dây BLE | Mở app điện thoại, gửi `OPEN` | Module nhận lệnh qua `USART3`, kích hoạt Relay mở cổng và phản hồi trạng thái về màn hình điện thoại. | [ ] ĐẠT |
 | **TC-10** | Máy chủ Web Nhúng Wi-Fi | Gõ IP của STM32 trên trình duyệt | Dashboard HTML hiện ra đẹp mắt, nhấn nút "BẬT ĐÈN" trên trình duyệt, đèn LED phòng khách bật sáng tức thì. | [ ] ĐẠT |

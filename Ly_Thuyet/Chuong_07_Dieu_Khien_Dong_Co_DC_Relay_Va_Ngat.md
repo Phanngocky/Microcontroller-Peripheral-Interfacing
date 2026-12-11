@@ -12,7 +12,7 @@
   4. **Ghép nối Ngoại vi & Cảm biến:**
      - Ghép nối cảm biến chuyển động hồng ngoại thụ động PIR (HC-SR501 trên chân `PC4`) kích hoạt ngắt ngoài `EXTI4`.
      - Ghép nối cảm biến phát hiện sự cố kẹt cửa / quá dòng động cơ (`PC5`) kích hoạt ngắt bảo vệ khẩn cấp ưu tiên cao nhất `EXTI9_5`.
-  5. **Lập trình Hệ thống (Examples 7.1 $\div$ 7.4):** Hiện thực hóa chu trình đóng/dừng/mở cổng tự động thông minh bằng máy trạng thái FSM không chặn thời gian (Non-blocking timing).
+  5. **Lập trình Hệ thống (Examples 7.1 – 7.4):** Hiện thực hóa chu trình đóng/dừng/mở cổng tự động thông minh bằng máy trạng thái FSM không chặn thời gian (Non-blocking timing).
 
 ---
 
@@ -20,7 +20,11 @@
 
 ### 7.2.1. Hiện Tượng Cảm Kháng và Mạch Bảo Vệ Tải Cuộn Dây (Inductive Kickback)
 Cuộn hút của Relay và cuộn dây phần ứng của động cơ điện một chiều (DC Motor) là các phần tử tích lũy năng lượng dưới dạng từ trường theo định luật Faraday:
-$$\mathcal{E} = -L \frac{di}{dt}$$
+
+$$
+\mathcal{E} = -L \frac{di}{dt}
+$$
+
 - Khi cấp điện: Dòng điện qua cuộn dây tăng dần đều theo thời gian, năng lượng từ trường tích lũy là $W = \frac{1}{2} L I^2$.
 - Khi ngắt điện đột ngột: Dòng điện bị triệt tiêu tức thời ($dt \to 0 \implies \frac{di}{dt} \to -\infty$), cuộn cảm sinh ra một xung điện áp cảm ứng ngược cực tính (Back-EMF) có biên độ lên tới **hàng trăm đến hàng nghìn Volt**.
 - Xung điện áp cao này phóng tia lửa điện phá hủy tiếp điểm cơ khí, đánh thủng mối nối bán dẫn của Transistor điều khiển và truyền xung gai nhiễu cao tần làm treo (Latch-up) vi điều khiển STM32F407.
@@ -49,13 +53,20 @@ $$\mathcal{E} = -L \frac{di}{dt}$$
 - Mắc song song ngược cực tính với cuộn cảm (Cathode nối vào cực dương nguồn, Anode nối vào cực góp Collector của Transistor).
 - Ở trạng thái bình thường: Diode bị phân cực ngược, không dẫn điện.
 - Khi Transistor ngắt: Xung điện áp cảm ứng ngược làm Diode phân cực thuận, tạo thành một mạch vòng kín (Closed loop) xả năng lượng từ trường an toàn qua điện trở nội của cuộn dây:
-  $$i(t) = I_0 e^{-\frac{R}{L} t}$$
+
+$$
+i(t) = I_0 e^{-\frac{R}{L} t}
+$$
+
 - Nhờ đó, điện áp trên cực Collector của Transistor được ghim an toàn ở mức:
-  $$V_{C,\max} = V_{Supply} + V_{F,Diode} \approx V_{Supply} + 0.7\text{V}.$$
+
+$$
+V_{C,\max} = V_{Supply} + V_{F,Diode} \approx V_{Supply} + 0.7\text{V}.
+$$
 
 #### Vai trò của Mạch Cách Ly Quang (Optocoupler PC817):
-- Để ngăn chặn hoàn toàn xung nhiễu công nghiệp và sự chênh lệch thế đất giữa mạch số $3.3\text{V}$ và mạch công suất động cơ $12\text{V} / 24\text{V}$, ta sử dụng bộ cách ly quang PC817:
-  - Tầng phát: Diode hồng ngoại ($V_F \approx 1.2\text{V}, I_F \approx 5 \div 10\text{mA}$).
+- Để ngăn chặn hoàn toàn xung nhiễu công nghiệp và sự chênh lệch thế đất giữa mạch số 3.3V và mạch công suất động cơ 12V / 24V, ta sử dụng bộ cách ly quang PC817:
+  - Tầng phát: Diode hồng ngoại (V<sub>F</sub> ≈ 1.2V, I<sub>F</sub> ≈ 5 – 10mA).
   - Tầng thu: Phototransistor có điện áp cách ly lên tới $V_{iso} = 5000\text{V}_{rms}$.
   - Không có bất kỳ kết nối dây dẫn điện trực tiếp nào giữa vi điều khiển và mạch động lực!
 
@@ -63,8 +74,8 @@ $$\mathcal{E} = -L \frac{di}{dt}$$
 
 ### 7.2.2. Mạch Cầu Đảo Chiều Động Cơ DC Bằng 2 Relay SPDT (Single Pole Double Throw)
 Mỗi rơ-le SPDT gồm 3 tiếp điểm: Thường đóng (NC - Normally Closed), Thường hở (NO - Normally Open), và Cực chung (COM - Common):
-- Nối cực **NC** của cả 2 Relay về cực âm nguồn công suất ($GND_{Motor}$).
-- Nối cực **NO** của cả 2 Relay lên cực dương nguồn công suất ($+V_{Motor}$).
+- Nối cực **NC** của cả 2 Relay về cực âm nguồn công suất (GND<sub>Motor</sub>).
+- Nối cực **NO** của cả 2 Relay lên cực dương nguồn công suất (+V<sub>Motor</sub>).
 - Nối 2 cực của động cơ DC vào 2 tiếp điểm **COM** của Relay 1 và Relay 2.
 
 ```
@@ -85,15 +96,15 @@ Mỗi rơ-le SPDT gồm 3 tiếp điểm: Thường đóng (NC - Normally Closed
 ```
 
 #### Bảng chân trị trạng thái điều khiển động cơ:
-| Relay 1 (PC8) | Relay 2 (PC9) | Điện áp Cực 1 ($COM_1$) | Điện áp Cực 2 ($COM_2$) | Chênh lệch thế ($V_1 - V_2$) | Trạng thái Động cơ |
+| Relay 1 (PC8) | Relay 2 (PC9) | Điện áp Cực 1 (COM<sub>1</sub>) | Điện áp Cực 2 (COM<sub>2</sub>) | Chênh lệch thế (V<sub>1</sub> - V<sub>2</sub>) | Trạng thái Động cơ |
 | :---: | :---: | :---: | :---: | :---: | :--- |
-| **0 (OFF)** | **0 (OFF)** | $GND$ | $GND$ | $0\text{V}$ | **DỪNG (Phanh điện từ ngắn mạch)** |
-| **1 (ON)** | **0 (OFF)** | $+V$ | $GND$ | $+V$ | **QUAY THUẬN (MỞ CỔNG)** |
-| **0 (OFF)** | **1 (ON)** | $GND$ | $+V$ | $-V$ | **QUAY NGHỊCH (ĐÓNG CỔNG)** |
-| **1 (ON)** | **1 (ON)** | $+V$ | $+V$ | $0\text{V}$ | **DỪNG (Phanh an toàn - KHÔNG BAO GIỜ CHẬP NGUỒN)** |
+| **0 (OFF)** | **0 (OFF)** | GND | GND | 0V | **DỪNG (Phanh điện từ ngắn mạch)** |
+| **1 (ON)** | **0 (OFF)** | +V | GND | +V | **QUAY THUẬN (MỞ CỔNG)** |
+| **0 (OFF)** | **1 (ON)** | GND | +V | -V | **QUAY NGHỊCH (ĐÓNG CỔNG)** |
+| **1 (ON)** | **1 (ON)** | +V | +V | 0V | **DỪNG (Phanh an toàn - KHÔNG BAO GIỜ CHẬP NGUỒN)** |
 
 > [!TIP]
-> Ưu điểm vượt trội của mạch cầu 2 Relay SPDT so với mạch cầu H dùng Transistor/MOSFET là: **Không bao giờ xảy ra hiện tượng chập nguồn (Shoot-through fault)** ngay cả khi cả 2 tín hiệu điều khiển cùng ở mức cao do lỗi phần mềm, vì khi đó cả 2 đầu động cơ đều nối lên $+V$, động cơ dừng phanh an toàn tuyệt đối!
+> Ưu điểm vượt trội của mạch cầu 2 Relay SPDT so với mạch cầu H dùng Transistor/MOSFET là: **Không bao giờ xảy ra hiện tượng chập nguồn (Shoot-through fault)** ngay cả khi cả 2 tín hiệu điều khiển cùng ở mức cao do lỗi phần mềm, vì khi đó cả 2 đầu động cơ đều nối lên +V, động cơ dừng phanh an toàn tuyệt đối!
 
 ---
 
@@ -101,7 +112,7 @@ Mỗi rơ-le SPDT gồm 3 tiếp điểm: Thường đóng (NC - Normally Closed
 
 #### 1. Bộ điều khiển NVIC (Nested Vectored Interrupt Controller):
 - Tích hợp sâu bên trong lõi ARM Cortex-M4, hỗ trợ tới 82 kênh ngắt có thể cấu hình được trên STM32F407.
-- **Tự động lưu ngữ cảnh phần cứng (Hardware Stacking):** Khi một ngắt được chấp nhận, phần cứng NVIC tự động đẩy 8 thanh ghi thiết yếu ($R0 \div R3, R12, LR, PC, xPSR$) vào ngăn xếp (Stack) chỉ trong đúng **12 chu kỳ xung nhịp** ($71.4\text{ ns}$ ở 168MHz) mà không cần can thiệp bằng phần mềm.
+- **Tự động lưu ngữ cảnh phần cứng (Hardware Stacking):** Khi một ngắt được chấp nhận, phần cứng NVIC tự động đẩy 8 thanh ghi thiết yếu (R0 – R3, R12, LR, PC, xPSR) vào ngăn xếp (Stack) chỉ trong đúng **12 chu kỳ xung nhịp** (71.4 ns ở 168MHz) mà không cần can thiệp bằng phần mềm.
 - **Kỹ thuật Tail-Chaining:** Khi một ngắt mới đến đúng lúc ngắt cũ vừa kết thúc, NVIC không phục hồi rồi cất lại ngữ cảnh mà nhảy trực tiếp sang ngắt mới, giảm độ trễ ngắt kế tiếp xuống chỉ còn **6 chu kỳ clock**!
 
 #### 2. Phân cấp mức độ ưu tiên ngắt (Preemption Priority vs Sub-priority):
@@ -128,7 +139,7 @@ Khi một biến được chia sẻ giữa chương trình phục vụ ngắt (I
 ```c
 volatile uint8_t motionDetectedFlag = 0;
 ```
-- Nếu **KHÔNG CÓ** `volatile`: Trình biên dịch GCC khi bật cờ tối ưu hóa (`-O2` / `-O3`) sẽ thấy trong vòng lặp `while(1)` không có lệnh nào ghi vào biến này, nên nó tải biến vào thanh ghi CPU $R4$ một lần duy nhất và đọc mãi giá trị cũ từ thanh ghi $R4$. Dù ngắt có xảy ra và ghi vào biến trong RAM, vòng lặp chính cũng không bao giờ nhận biết được $\rightarrow$ **Chương trình bị treo vĩnh viễn!**
+- Nếu **KHÔNG CÓ** `volatile`: Trình biên dịch GCC khi bật cờ tối ưu hóa (`-O2` / `-O3`) sẽ thấy trong vòng lặp `while(1)` không có lệnh nào ghi vào biến này, nên nó tải biến vào thanh ghi CPU R4 một lần duy nhất và đọc mãi giá trị cũ từ thanh ghi R4. Dù ngắt có xảy ra và ghi vào biến trong RAM, vòng lặp chính cũng không bao giờ nhận biết được → **Chương trình bị treo vĩnh viễn!**
 - Khi **CÓ** `volatile`: Ép trình biên dịch bắt buộc phải sinh lệnh truy xuất trực tiếp vào ô nhớ RAM mỗi khi đọc/ghi biến này.
 
 ---
@@ -151,7 +162,6 @@ STM32F407           R_in = 330 Ohm         +5V_EXT
                                             GND_EXT
 (Tương tự chân PC9 điều khiển qua Opto thứ 2 lái Cuộn hút Relay 2)
 
-
 =============================================================================================
 2. MẠCH CẢM BIẾN CHUYỂN ĐỘNG HỒNG NGOẠI PIR (HC-SR501)
 =============================================================================================
@@ -163,7 +173,6 @@ STM32F407           R_in = 330 Ohm         +5V_EXT
      |                   |              |           |
      | GND (Mass)        |--------------| GND       |
      +-------------------+              +-----------+
-
 
 =============================================================================================
 3. MẠCH NÚT NGẮT DỪNG KHẨN CẤP / CẢM BIẾN KẸT CỬA (ACTIVE-LOW)
@@ -182,13 +191,13 @@ STM32F407           R_in = 330 Ohm         +5V_EXT
 
 | Tên Chân STM32 | Tên Tín Hiệu | Chức Năng Phần Cứng / Ngắt | Cấu Hình Trên STM32CubeMX | Kết Nối Linh Kiện Ngoại Vi | Mức Điện Áp & Lưu Ý Kỹ Thuật |
 | :---: | :---: | :---: | :---: | :--- | :--- |
-| `PC4` | `PIR_TRIG` | `GPIO_EXTI4` | External Interrupt Mode with Rising edge trigger | Nối vào chân OUT của cảm biến chuyển động PIR HC-SR501 | Mức logic $3.3\text{V}$, không cần trở kéo ngoài |
-| `PC5` | `EMG_STOP` | `GPIO_EXTI5` | External Interrupt Mode with Falling edge trigger | Nối vào nút dừng khẩn cấp / cảm biến dòng kẹt cửa | Mức logic $3.3\text{V}$, bật điện trở kéo lên nội (`PULLUP`) |
-| `PC8` | `RELAY_FWD` | GPIO_Output | Output Push-Pull, High Speed | Nối vào chân IN1 của module 2 Relay (Lệnh mở cổng) | $3.3\text{V}$, cách ly quang qua Opto PC817 |
-| `PC9` | `RELAY_REV` | GPIO_Output | Output Push-Pull, High Speed | Nối vào chân IN2 của module 2 Relay (Lệnh đóng cổng) | $3.3\text{V}$, cách ly quang qua Opto PC817 |
-| `PD12` | `LED_GREEN` | GPIO_Output | Output Push-Pull | Đèn báo cổng đang mở an toàn | Mức logic 3.3V qua trở hạn dòng $330\Omega$ |
-| `PD14` | `LED_RED` | GPIO_Output | Output Push-Pull | Đèn báo cổng đang đóng hoặc có sự cố khẩn cấp | Mức logic 3.3V qua trở hạn dòng $330\Omega$ |
-| `5V` | `VCC_PIR` | Nguồn $5\text{V}$ | Nguồn nuôi cảm biến | Cấp cho chân VCC của module PIR HC-SR501 | Lấy từ chân 5V của mạch nạp USB |
+| `PC4` | `PIR_TRIG` | `GPIO_EXTI4` | External Interrupt Mode with Rising edge trigger | Nối vào chân OUT của cảm biến chuyển động PIR HC-SR501 | Mức logic 3.3V, không cần trở kéo ngoài |
+| `PC5` | `EMG_STOP` | `GPIO_EXTI5` | External Interrupt Mode with Falling edge trigger | Nối vào nút dừng khẩn cấp / cảm biến dòng kẹt cửa | Mức logic 3.3V, bật điện trở kéo lên nội (`PULLUP`) |
+| `PC8` | `RELAY_FWD` | GPIO_Output | Output Push-Pull, High Speed | Nối vào chân IN1 của module 2 Relay (Lệnh mở cổng) | 3.3V, cách ly quang qua Opto PC817 |
+| `PC9` | `RELAY_REV` | GPIO_Output | Output Push-Pull, High Speed | Nối vào chân IN2 của module 2 Relay (Lệnh đóng cổng) | 3.3V, cách ly quang qua Opto PC817 |
+| `PD12` | `LED_GREEN` | GPIO_Output | Output Push-Pull | Đèn báo cổng đang mở an toàn | Mức logic 3.3V qua trở hạn dòng 330Ω |
+| `PD14` | `LED_RED` | GPIO_Output | Output Push-Pull | Đèn báo cổng đang đóng hoặc có sự cố khẩn cấp | Mức logic 3.3V qua trở hạn dòng 330Ω |
+| `5V` | `VCC_PIR` | Nguồn 5V | Nguồn nuôi cảm biến | Cấp cho chân VCC của module PIR HC-SR501 | Lấy từ chân 5V của mạch nạp USB |
 | `GND` | `GND` | Mass hệ thống | Mass chung | Nối chung mass STM32 và mass PIR | **Nguồn ngoài động cơ chỉ nối chung mass** |
 
 ---
@@ -375,10 +384,18 @@ void Gate_StateMachine_Process(void)
 ### 7.5.1. Under the Hood (7.3.1): Phân Tích Độ Trễ Ngắt (Interrupt Latency) Của NVIC
 - **Độ trễ ngắt (Interrupt Latency):** Là khoảng thời gian tính từ khi tín hiệu ngắt xuất hiện trên chân vật lý cho đến khi câu lệnh đầu tiên trong hàm phục vụ ngắt (ISR) bắt đầu được thực thi.
 - Trên lõi ARM Cortex-M4 của STM32F407:
-  $$\text{Độ trễ phần cứng NVIC} = 12 \text{ chu kỳ xung nhịp}$$
-  Với xung nhịp $f_{CPU} = 168\text{ MHz}$ ($T_{clk} \approx 5.95\text{ ns}$):
-  $$t_{latency} = 12 \times 5.95\text{ ns} \approx 71.4\text{ ns}!$$
-- So sánh với giải pháp Polling tuần tự (vòng lặp `while` quét chân): Nếu vòng lặp chính bận gọi một hàm mất $50\text{ms}$, thời gian đáp ứng sự cố có thể trễ tới $50\text{ms} = 50{,}000{,}000\text{ ns}$ (chậm hơn gần **$700{,}000$ lần** so với ngắt phần cứng, hoàn toàn không thể bảo vệ an toàn khi kẹt người).
+
+$$
+\text{Độ trễ phần cứng NVIC} = 12 \text{ chu kỳ xung nhịp}
+$$
+
+  Với xung nhịp f<sub>CPU</sub> = 168 MHz (T<sub>clk</sub> ≈ 5.95 ns):
+
+$$
+t_{latency} = 12 \times 5.95\text{ ns} \approx 71.4\text{ ns}!
+$$
+
+- So sánh với giải pháp Polling tuần tự (vòng lặp `while` quét chân): Nếu vòng lặp chính bận gọi một hàm mất 50ms, thời gian đáp ứng sự cố có thể trễ tới 50ms = 50,000,000 ns (chậm hơn gần **700,000 lần** so với ngắt phần cứng, hoàn toàn không thể bảo vệ an toàn khi kẹt người).
 
 ### 7.5.2. Case Study (7.4.1): Hệ Thống Cửa Trượt Tự Động Trung Tâm Thương Mại (Commercial Sliding Doors)
 - **Yêu cầu kỹ thuật:** Cửa trượt tại các sân bay và siêu thị phục vụ hàng nghìn lượt người mỗi giờ, bắt buộc phải tuân thủ chuẩn an toàn quốc tế EN 16005:
@@ -393,4 +410,4 @@ void Gate_StateMachine_Process(void)
 1. **Câu hỏi 1 (Lý thuyết mạch cảm kháng):** *Hãy giải thích tại sao khi ngắt dòng qua cuộn cảm, điện áp sinh ra lại có cực tính ngược với điện áp cấp ban đầu? Nếu lắp ngược chiều Diode dập xung (Anode lên cực dương nguồn, Cathode nối Collector) thì điều gì sẽ xảy ra khi Transistor bật dẫn?*
 2. **Câu hỏi 2 (Kiến trúc NVIC):** *Phân biệt sự khác nhau giữa Preemption Priority và Sub-priority trong khối NVIC của ARM Cortex-M4. Cho ví dụ cụ thể về trường hợp hai ngắt cùng xảy ra đồng thời.*
 3. **Câu hỏi 3 (Lập trình nhúng C):** *Giải thích tại sao một biến dùng trong hàm ngắt bắt buộc phải có từ khóa `volatile`. Nếu không có `volatile`, trình biên dịch sẽ tối ưu hóa mã nguồn như thế nào và gây ra hậu quả gì?*
-4. **Bài tập thiết kế mạch:** *Thiết kế sơ đồ nguyên lý mạch cầu H đảo chiều động cơ DC $24\text{V} / 2\text{A}$ sử dụng 2 Relay SPDT $24\text{V}$, có cách ly quang bằng IC PC817, có đèn LED chỉ thị chiều quay và nút bấm dừng khẩn cấp. Tính toán đầy đủ giá trị các linh kiện.*
+4. **Bài tập thiết kế mạch:** *Thiết kế sơ đồ nguyên lý mạch cầu H đảo chiều động cơ DC 24V / 2A sử dụng 2 Relay SPDT 24V, có cách ly quang bằng IC PC817, có đèn LED chỉ thị chiều quay và nút bấm dừng khẩn cấp. Tính toán đầy đủ giá trị các linh kiện.*

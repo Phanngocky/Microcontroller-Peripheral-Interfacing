@@ -1,8 +1,8 @@
 # BÀI THỰC HÀNH SỐ 02: TRUYỀN THÔNG UART NÂNG CAO VÀ GIAO TIẾP MÁY TÍNH PC
 **Học phần:** Kỹ thuật điều khiển thiết bị ngoại vi (STM32F407)  
-**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết giao thức $\rightarrow$ Cấu hình $\rightarrow$ Lập trình $\rightarrow$ Đo kiểm)  
+**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết giao thức → Cấu hình → Lập trình → Đo kiểm)  
 **Chuẩn đầu ra học phần (CLO):** CLO 1 (Hiểu UART/BRR), CLO 2 (Tính Baudrate APB1), CLO 3 (Lập trình Console), CLO 5 (Bắt dạng sóng Logic Analyzer)  
-**Căn cứ giáo trình:** *ARM Education - Chương 2: Serial Communication (Ex 2.1 $\div$ 2.5)*
+**Căn cứ giáo trình:** *ARM Education - Chương 2: Serial Communication (Ex 2.1 – 2.5)*
 
 ---
 
@@ -14,7 +14,7 @@
 2. **Kỹ thuật Lập trình:**
    - Cấu hình khối `USART2` (`PA2` TX, `PA3` RX) kết nối máy tính PC qua module chuyển đổi USB-to-UART.
    - Tái định tuyến hàm `printf()` chuẩn trong thư viện C `stdio.h` sang kênh UART của vi điều khiển STM32F407.
-   - Xây dựng máy phân tích gói lệnh (Command Parser) nhận lệnh từ Terminal máy tính: Báo cáo trạng thái ('s'), kích hoạt báo động ('a'), tắt báo động ('c'), và đổi mật mã hệ thống gồm chuỗi 4 chữ số (Ex 2.1 $\div$ 2.5).
+   - Xây dựng máy phân tích gói lệnh (Command Parser) nhận lệnh từ Terminal máy tính: Báo cáo trạng thái ('s'), kích hoạt báo động ('a'), tắt báo động ('c'), và đổi mật mã hệ thống gồm chuỗi 4 chữ số (Ex 2.1 – 2.5).
 3. **Đo kiểm Thực tế:**
    - Dùng thiết bị phân tích logic (Logic Analyzer) bắt dạng sóng đường truyền TX và RX.
    - Giải mã (Decode) từng bit tín hiệu thực tế trên phần mềm và so sánh với lý thuyết.
@@ -26,7 +26,7 @@
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
 | 2 | Mạch chuyển đổi USB-to-UART | Chip CH340G / CP2102 / FT232RL | 1 | Giao tiếp với cổng USB máy tính |
-| 3 | LED chỉ thị | LED 5mm xanh/đỏ + điện trở $330\Omega$ | 2 | Chỉ thị trạng thái Báo động (`PD12`) |
+| 3 | LED chỉ thị | LED 5mm xanh/đỏ + điện trở 330Ω | 2 | Chỉ thị trạng thái Báo động (`PD12`) |
 | 4 | Phần mềm Terminal trên PC | Hercules Setup, Tera Term, hoặc PuTTY | 1 | Cấu hình 115200 bps, 8N1 |
 | 5 | Thiết bị đo | Logic Analyzer 8CH 24MHz (PulseView) | 1 | Bắt dạng sóng và giải mã UART |
 
@@ -37,30 +37,51 @@
 ### 3.1. Tính toán giá trị thanh ghi `USART_BRR` (Baud Rate Register)
 Trên STM32F407, khối `USART2` nằm trên bus ngoại vi **APB1** với tần số xung nhịp $f_{PCLK1} = 42\text{ MHz}$.  
 Công thức tính hệ số chia `USARTDIV` trong chế độ lấy mẫu 16 lần (`OVER8 = 0`):
-$$\text{USARTDIV} = \frac{f_{PCLK1}}{16 \times \text{BaudRate}} = \frac{42{,}000{,}000}{16 \times 115{,}200} = \frac{42{,}000{,}000}{1{,}843{,}200} \approx 22.786458$$
+
+$$
+\text{USARTDIV} = \frac{f_{PCLK1}}{16 \times \text{BaudRate}} = \frac{42{,}000{,}000}{16 \times 115{,}200} = \frac{42{,}000{,}000}{1{,}843{,}200} \approx 22.786458
+$$
 
 Tách phần nguyên và phần phân số của `USARTDIV`:
 - **Phần nguyên (Mantissa):**
-  $$\text{DIV\_Mantissa} = \lfloor 22.786458 \rfloor = 22 = 0x16$$
+
+$$
+\text{DIV-Mantissa} = \lfloor 22.786458 \rfloor = 22 = 0x16
+$$
+
 - **Phần phân số (Fraction):**
-  $$\text{DIV\_Fraction} = \text{round}(0.786458 \times 16) = \text{round}(12.5833) = 13 = 0x0D$$
+
+$$
+\text{DIV-Fraction} = \text{round}(0.786458 \times 16) = \text{round}(12.5833) = 13 = 0x0D
+$$
+
 - **Giá trị ghi vào thanh ghi `USART2->BRR`:**
-  $$\text{USART\_BRR} = (0x16 \ll 4) \mid 0x0D = 0x016D$$
+
+$$
+\text{USART-BRR} = (0x16 \ll 4) \mid 0x0D = 0x016D
+$$
 
 **Tính sai số thực tế:**
-$$\text{BaudRate}_{\text{Actual}} = \frac{42{,}000{,}000}{16 \times (22 + \frac{13}{16})} = \frac{42{,}000{,}000}{365} \approx 115{,}068.5\text{ bps}$$
-$$\text{Sai số} = \frac{|115{,}068.5 - 115{,}200|}{115{,}200} \times 100\% = 0.114\%$$
-*(Sai số $0.114\% \ll 2.5\%$ cho phép, đường truyền đạt độ tin cậy tuyệt đối).*
+
+$$
+\text{BaudRate}_{\text{Actual}} = \frac{42{,}000{,}000}{16 \times (22 + \frac{13}{16})} = \frac{42{,}000{,}000}{365} \approx 115{,}068.5\text{ bps}
+$$
+
+$$
+\text{Sai số} = \frac{|115{,}068.5 - 115{,}200|}{115{,}200} \times 100\% = 0.114\%
+$$
+
+*(Sai số 0.114% ≪ 2.5% cho phép, đường truyền đạt độ tin cậy tuyệt đối).*
 
 ---
 
 ### 3.2. Bảng đấu nối dây chi tiết
 | Chân STM32F407 | Chân Module USB-UART | Chức năng tín hiệu | Lưu ý an toàn |
 | :---: | :---: | :--- | :--- |
-| `PA2` (USART2_TX) | `RXD` | Vi điều khiển truyền dữ liệu lên PC | Đấu chéo TX $\rightarrow$ RX |
-| `PA3` (USART2_RX) | `TXD` | Máy tính gửi dữ liệu xuống vi điều khiển | Đấu chéo RX $\leftarrow$ TX |
+| `PA2` (USART2_TX) | `RXD` | Vi điều khiển truyền dữ liệu lên PC | Đấu chéo TX → RX |
+| `PA3` (USART2_RX) | `TXD` | Máy tính gửi dữ liệu xuống vi điều khiển | Đấu chéo RX ← TX |
 | `GND` | `GND` | Nối chung mass hệ thống | **Bắt buộc nối chung mass!** |
-| `PD12` | Anode LED đỏ | Đèn chỉ thị trạng thái Báo động | Qua trở hạn dòng $330\Omega$ |
+| `PD12` | Anode LED đỏ | Đèn chỉ thị trạng thái Báo động | Qua trở hạn dòng 330Ω |
 
 > [!WARNING]
 > Tuyệt đối **KHÔNG NỐI** chân `5V` hoặc `VCC` của module USB-UART vào chân `3V3` của kit STM32F407 để tránh gây xung đột điện áp và phá hỏng vi điều khiển! Chỉ kết nối 3 đường tín hiệu: **TX, RX, và GND**.
@@ -68,9 +89,9 @@ $$\text{Sai số} = \frac{|115{,}068.5 - 115{,}200|}{115{,}200} \times 100\% = 0
 ---
 
 ## 4. QUY TRÌNH CẤU HÌNH TRÊN STM32CubeMX
-1. **Clock Configuration:** Cấu hình HSE $8\text{ MHz}$, SYSCLK $168\text{ MHz}$, APB1 $42\text{ MHz}$.
+1. **Clock Configuration:** Cấu hình HSE 8 MHz, SYSCLK 168 MHz, APB1 42 MHz.
 2. **Cấu hình USART2:**
-   - Vào mục *Connectivity* $\rightarrow$ *USART2*.
+   - Vào mục *Connectivity* → *USART2*.
    - Mode: **Asynchronous** (Không đồng bộ).
    - Parameter Settings:
      - Baud Rate: **115200 Bits/s**.
@@ -106,7 +127,7 @@ int __io_putchar(int ch)
 /* USER CODE END 0 */
 ```
 
-### 5.2. Lập trình máy phân tích lệnh (Command Parser - Ex 2.1 $\div$ 2.5)
+### 5.2. Lập trình máy phân tích lệnh (Command Parser - Ex 2.1 – 2.5)
 Tại vòng lặp chính `main.c`:
 
 ```c
@@ -130,7 +151,7 @@ printf("Nhap lua chon cua ban: ");
 while (1)
 {
     uint8_t rxCommand;
-    
+
     /* Chờ nhận 1 ký tự lệnh từ PC với thời gian chờ 500ms */
     if (HAL_UART_Receive(&huart2, &rxCommand, 1, 500) == HAL_OK)
     {
@@ -198,15 +219,15 @@ while (1)
 2. Cắm kênh `CH1` của Logic Analyzer vào chân `PA3` (STM32 RX).
 3. Kẹp kẹp mass của Logic Analyzer vào chân `GND` của STM32F407.
 4. Mở phần mềm PulseView:
-   - Thêm bộ giải mã giao thức (Add Protocol Decoder) $\rightarrow$ Chọn **UART**.
+   - Thêm bộ giải mã giao thức (Add Protocol Decoder) → Chọn **UART**.
    - Cấu hình decoder cho CH0: Baud rate = **115200**, Data bits = **8**, Parity = **None**, Stop bits = **1**, Bit order = **LSB-first**.
 
-### 6.2. Phân tích khung truyền ký tự 'A' (Mã ASCII $0x41$)
+### 6.2. Phân tích khung truyền ký tự 'A' (Mã ASCII 0x41)
 1. Khi máy tính gửi ký tự 'A' ($0x41 = 01000001_2$):
-   - Mức logic nghỉ (Idle) của đường truyền: Mức cao $3.3\text{V}$ (Logic 1).
+   - Mức logic nghỉ (Idle) của đường truyền: Mức cao 3.3V (Logic 1).
    - **Start bit:** Sườn xuống về mức 0 trong đúng 1 chu kỳ bit ($T_{bit} = 1/115200 \approx 8.68\mu s$).
    - **Data bits (LSB trước):**
-     - Bit 0: `1` ($8.68\mu s$)
+     - Bit 0: `1` (8.68µ s)
      - Bit 1: `0`
      - Bit 2: `0`
      - Bit 3: `0`
@@ -214,7 +235,7 @@ while (1)
      - Bit 5: `0`
      - Bit 6: `1`
      - Bit 7: `0`
-   - **Stop bit:** Kéo lên mức cao $3.3\text{V}$ tối thiểu $8.68\mu s$.
+   - **Stop bit:** Kéo lên mức cao 3.3V tối thiểu 8.68µ s.
 
 ```
          Start   B0  B1  B2  B3  B4  B5  B6  B7   Stop

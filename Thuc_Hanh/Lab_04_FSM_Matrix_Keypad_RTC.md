@@ -1,21 +1,21 @@
 # BÀI THỰC HÀNH SỐ 04: MÁY TRẠNG THÁI HỮU HẠN (FSM), BÀN PHÍM MA TRẬN 4x4 VÀ ĐỒNG HỒ THỜI GIAN THỰC (RTC)
 **Học phần:** Kỹ thuật điều khiển thiết bị ngoại vi (STM32F407)  
-**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết FSM $\rightarrow$ Quét ma trận $\rightarrow$ Lập trình $\rightarrow$ Đo kiểm)  
+**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết FSM → Quét ma trận → Lập trình → Đo kiểm)  
 **Chuẩn đầu ra học phần (CLO):** CLO 1 (Mô hình FSM Mealy/Moore), CLO 2 (Mạch ma trận phím), CLO 3 (Lập trình FSM & RTC), CLO 5 (Đo kiểm xung quét)  
-**Căn cứ giáo trình:** *ARM Education - Chương 4: Finite State Machines and Keypads (Ex 4.1 $\div$ 4.4)*
+**Căn cứ giáo trình:** *ARM Education - Chương 4: Finite State Machines and Keypads (Ex 4.1 – 4.4)*
 
 ---
 
 ## 1. MỤC TIÊU BÀI THÍ NGHIỆM
 1. **Lý thuyết Máy trạng thái (FSM) & Giao tiếp Phím ma trận:**
    - Nắm vững phương pháp luận thiết kế phần mềm nhúng theo mô hình **Máy trạng thái hữu hạn (Finite State Machine - FSM)** kiểu Moore và Mealy; loại bỏ hoàn toàn cấu trúc mã nguồn rườm rà (Spaghetti code).
-   - Phân tích nguyên lý ghép nối và thuật toán quét ma trận phím $4\times 4$: 4 chân Hàng (Outputs) và 4 chân Cột (Inputs kèm trở kéo lên Pull-up).
+   - Phân tích nguyên lý ghép nối và thuật toán quét ma trận phím 4× 4: 4 chân Hàng (Outputs) và 4 chân Cột (Inputs kèm trở kéo lên Pull-up).
    - Nắm vững cơ chế chống rung phím số (Software Debounce) và bắt sự kiện nhấn đúp (Double-press detection).
-   - Tìm hiểu khối ngoại vi RTC (Real-Time Clock) tích hợp của STM32F407 chạy với thạch anh ngoài $32.768\text{ kHz}$ (LSE).
+   - Tìm hiểu khối ngoại vi RTC (Real-Time Clock) tích hợp của STM32F407 chạy với thạch anh ngoài 32.768 kHz (LSE).
 2. **Kỹ thuật Lập trình:**
    - Xây dựng FSM quản lý bàn phím nhận diện từng phím bấm mà không làm trễ CPU.
    - Hiện thực hóa FSM Quản lý Bảo mật Nhà Thông minh (Trạng thái: `DISARMED`, `ARMING`, `ARMED`, `ALARM`, `PIN_ENTRY`).
-   - Ghi nhận và xuất nhật ký sự kiện có gắn tem thời gian thực RTC (Timestamp: Giờ:Phút:Giây) lên cổng nối tiếp PC (Ex 4.1 $\div$ 4.4).
+   - Ghi nhận và xuất nhật ký sự kiện có gắn tem thời gian thực RTC (Timestamp: Giờ:Phút:Giây) lên cổng nối tiếp PC (Ex 4.1 – 4.4).
 3. **Đo kiểm & Bắt dạng sóng:**
    - Dùng Logic Analyzer bắt xung quét tuần tự trên 4 chân Hàng và phát hiện sườn tín hiệu trên các chân Cột khi một nút được bấm.
 
@@ -25,7 +25,7 @@
 | STT | Thiết bị / Module | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
-| 2 | Bàn phím ma trận $4\times 4$ | Loại màng mỏng (Membrane) hoặc nút cơ | 1 | 16 phím: $0 \div 9, A, B, C, D, *, \#$ |
+| 2 | Bàn phím ma trận 4× 4 | Loại màng mỏng (Membrane) hoặc nút cơ | 1 | 16 phím: 0 – 9, A, B, C, D, *, \# |
 | 3 | Mạch USB-to-UART | CP2102 / CH340G | 1 | Kết nối PC xem nhật ký sự kiện |
 | 4 | Còi Buzzer & LED | Buzzer 5V + Transistor NPN + LED đỏ/xanh | 1 bộ | Báo trạng thái FSM |
 | 5 | Thiết bị đo | Logic Analyzer 8CH 24MHz | 1 | Bắt dạng sóng quét ma trận |
@@ -34,13 +34,13 @@
 
 ## 3. NGUYÊN LÝ HOẠT ĐỘNG VÀ SƠ ĐỒ ĐẤU NỐI MẠCH
 
-### 3.1. Thuật toán quét bàn phím ma trận $4\times 4$
+### 3.1. Thuật toán quét bàn phím ma trận 4× 4
 - **Cấu hình phần cứng:**
   - 4 chân Hàng (`ROW0..ROW3`): Cấu hình là **Output Open-Drain** (hoặc Output Push-Pull).
-  - 4 chân Cột (`COL0..COL3`): Cấu hình là **Input Pull-Up** (bên trong STM32 kéo lên $3.3\text{V}$).
+  - 4 chân Cột (`COL0..COL3`): Cấu hình là **Input Pull-Up** (bên trong STM32 kéo lên 3.3V).
 - **Trình tự quét tuần tự:**
   - Ở trạng thái bình thường, kéo cả 4 Hàng xuống mức 0. Nếu không có phím nào được bấm, cả 4 Cột đều đọc được mức 1 nhờ trở kéo lên.
-  - Khi có một phím tại vị trí $(Hàng_i, Cột_j)$ được nhấn, chân $Cột_j$ sẽ bị kéo tụt xuống mức 0.
+  - Khi có một phím tại vị trí (Hàng<sub>i</sub>, Cột<sub>j</sub>) được nhấn, chân Cột<sub>j</sub> sẽ bị kéo tụt xuống mức 0.
   - Để xác định chính xác phím nào được bấm, vi điều khiển kích hoạt lần lượt từng hàng: Đặt $Hàng_i = 0$ và 3 hàng còn lại $= 1$. Sau đó đọc trạng thái 4 cột. Cột nào có mức 0 chính là phím đang được tác động.
 
 ```
@@ -74,9 +74,9 @@ ROW3 (PE10) --[*]----------[0]----------[#]----------[D]--
 ## 4. CẤU HÌNH TRÊN STM32CubeMX
 1. **System Core & Clock Tree:** Cấu hình thạch anh ngoài HSE 8MHz lên 168MHz.
 2. **Khối RTC (Real-Time Clock):**
-   - Vào mục *Timers* $\rightarrow$ *RTC*.
+   - Vào mục *Timers* → *RTC*.
    - Tích chọn **Activate Clock Source** và **Activate Calendar**.
-   - Tại *Clock Configuration*: Chọn nguồn xung cho RTC là **LSE** ($32.768\text{ kHz}$) hoặc **LSI** ($32\text{ kHz}$).
+   - Tại *Clock Configuration*: Chọn nguồn xung cho RTC là **LSE** (32.768 kHz) hoặc **LSI** (32 kHz).
    - Trong thẻ *Parameter Settings*: Đặt giờ khởi tạo ban đầu (ví dụ: `12:00:00`, Thứ 2, `16/11/2026`).
 3. **Cấu hình GPIO Port E:**
    - Chân `PE7..PE10`: Cấu hình Output, Initial state = High.
@@ -143,7 +143,7 @@ char Keypad_Scan(void)
 /* USER CODE END 0 */
 ```
 
-### 5.2. Hiện thực hóa Máy trạng thái FSM Hệ thống Báo động (Ex 4.1 $\div$ 4.4)
+### 5.2. Hiện thực hóa Máy trạng thái FSM Hệ thống Báo động (Ex 4.1 – 4.4)
 Định nghĩa FSM và vòng lặp vận hành:
 
 ```c
@@ -183,7 +183,7 @@ while (1)
         case STATE_DISARMED:
             HAL_GPIO_WritePin(GPIOD, GPIO_PIN_12, GPIO_PIN_SET);   /* LED xanh SÁNG */
             HAL_GPIO_WritePin(GPIOD, GPIO_PIN_14, GPIO_PIN_RESET); /* LED đỏ TẮT */
-            
+
             if (key == 'A') /* Nhấn phím 'A' để Kích hoạt hệ thống phòng vệ */
             {
                 currentState = STATE_ARMED;
@@ -279,7 +279,7 @@ while (1)
 ### 6.2. Phân tích kết quả đo
 1. Khi không bấm phím:
    - Các chân Hàng liên tục nhận các xung mức thấp tuần tự xoay vòng (Scanning pulses).
-   - Các chân Cột duy trì mức cao $3.3\text{V}$ ổn định không đổi.
+   - Các chân Cột duy trì mức cao 3.3V ổn định không đổi.
 2. Khi nhấn giữ phím số '1' (Giao điểm giữa `Row 0` và `Col 0`):
    - Chân `Col 0` xuất hiện các xung mức thấp đồng bộ hoàn hảo với các xung tích cực mức thấp của `Row 0`.
    - Các kênh Cột khác vẫn giữ nguyên mức cao.
@@ -296,4 +296,4 @@ while (1)
 ### 7.2. Câu hỏi đánh giá
 1. *FSM trong bài Lab thuộc loại Moore hay Mealy? Tại sao?*
 2. *Nếu người dùng nhấn đồng thời 3 phím trên cùng một cột thì hiện tượng "bóng ma phím" (Key Ghosting) xảy ra như thế nào? Cần lắp thêm linh kiện gì vào bàn phím để triệt tiêu?*
-3. *Tại sao thạch anh ngoài của khối RTC luôn có giá trị đặc thù là $32.768\text{ kHz}$?*
+3. *Tại sao thạch anh ngoài của khối RTC luôn có giá trị đặc thù là 32.768 kHz?*

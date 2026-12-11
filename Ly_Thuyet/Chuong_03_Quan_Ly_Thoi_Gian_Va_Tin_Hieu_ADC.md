@@ -6,13 +6,13 @@
 ## 3.1. MỤC TIÊU CỦA CHƯƠNG
 - **Bối cảnh kiến thức:** Sinh viên đã thành thạo thao tác với các tín hiệu số logic 0/1 ở Chương 1; chương này mở rộng sang thế giới tín hiệu liên tục trong thực tế thông qua **Bộ chuyển đổi Tương tự - Số (SAR ADC 12-bit)** của vi điều khiển STM32F407, kết hợp với phương pháp luận **Quản lý thời gian không chặn (Non-blocking Timing)** bằng bộ đếm thời gian hệ thống SysTick.
 - **Mục tiêu chi tiết:**
-  1. **Lý thuyết Bộ Chuyển Đổi SAR ADC:** Nắm vững nguyên lý xấp xỉ liên tiếp (Successive Approximation Register), điện áp tham chiếu $V_{REF+} = 3.3\text{V}$, bước lượng tử hóa $q = \text{LSB} \approx 0.80566\text{ mV}$, sai số lượng tử hóa $\pm \frac{1}{2}\text{LSB}$, và thời gian lấy mẫu nạp tụ (Sampling Time).
+  1. **Lý thuyết Bộ Chuyển Đổi SAR ADC:** Nắm vững nguyên lý xấp xỉ liên tiếp (Successive Approximation Register), điện áp tham chiếu V<sub>REF+</sub> = 3.3V, bước lượng tử hóa q = LSB ≈ 0.80566 mV, sai số lượng tử hóa $\pm \frac{1}{2}\text{LSB}$, và thời gian lấy mẫu nạp tụ (Sampling Time).
   2. **Thiết Kế Mạch Lọc & Đệm Tín Hiệu Ngoại Vi:**
      - Thiết kế mạch lọc thông thấp RC (Anti-aliasing Filter) triệt tiêu nhiễu cao tần trước khi đưa vào chân ADC của vi điều khiển.
      - Thiết kế mạch đệm Transistor NPN và diode dập xung để điều khiển còi báo động Piezo Buzzer (`PD11`) công suất lớn.
   3. **Thuật Toán Lọc Số Xử Lý Tín Hiệu (DSP):** Xây dựng bộ lọc trung bình trượt (Moving Average Filter) 8 mẫu trên bộ đệm vòng (Ring Buffer) để loại bỏ hiện tượng giật số liệu cảm biến.
   4. **Tư Duy Nhúng Thời Gian Thực (Real-Time Scheduling):** Xóa bỏ hoàn toàn hàm trễ `HAL_Delay()` gây đóng băng CPU; hiện thực hóa siêu vòng lặp đa nhiệm tuần hoàn dựa trên hàm `HAL_GetTick()`.
-  5. **Lập Trình Hệ Thống (Examples 3.1 $\div$ 3.5):**
+  5. **Lập Trình Hệ Thống (Examples 3.1 – 3.5):**
      - Đọc biến trở đặt ngưỡng an toàn linh hoạt (`PA1`).
      - Đo nhiệt độ chính xác bằng cảm biến tương tự LM35DZ (`PA2`) và phát hiện khí gas MQ-2 (`PA3`).
      - Điều khiển còi Piezo Buzzer phát tín hiệu bíp ngắt quãng với tần số thay đổi theo mức độ nguy cấp.
@@ -38,34 +38,51 @@ V_in ----------------->| +  |
 ```
 
 #### Quá trình chuyển đổi từng bit (Binary Search):
-1. **Lấy mẫu (Sampling Phase):** Công tắc ngõ vào đóng lại trong một khoảng thời gian $T_{sampling}$ để nạp đầy tụ điện lấy mẫu nội ($C_{sample} \approx 4\text{ pF}$) đạt tới điện áp $V_{in}$.
+1. **Lấy mẫu (Sampling Phase):** Công tắc ngõ vào đóng lại trong một khoảng thời gian T<sub>sampling</sub> để nạp đầy tụ điện lấy mẫu nội (C<sub>sample</sub> ≈ 4 pF) đạt tới điện áp V<sub>in</sub>.
 2. **Chuyển đổi (Conversion Phase):** Cần đúng **12 chu kỳ xung nhịp ADC** để xác định 12 bit từ MSB (Bit 11) đến LSB (Bit 0):
-   - Bước 1: Đặt thử bit MSB = 1 (tương ứng $V_{DAC} = \frac{V_{REF}}{2} = 1.65\text{V}$). So sánh với $V_{in}$. Nếu $V_{in} \ge 1.65\text{V}$, giữ MSB = 1; nếu $V_{in} < 1.65\text{V}$, xóa MSB = 0.
-   - Bước 2 $\div$ 12: Lặp lại quá trình so sánh cho các bit kế tiếp với trọng số $\frac{V_{REF}}{4}, \frac{V_{REF}}{8}, \dots, \frac{V_{REF}}{4096}$.
+   - Bước 1: Đặt thử bit MSB = 1 (tương ứng $V_{DAC} = \frac{V_{REF}}{2} = 1.65\text{V}$). So sánh với V<sub>in</sub>. Nếu V<sub>in</sub> ≥ 1.65V, giữ MSB = 1; nếu V<sub>in</sub> < 1.65V, xóa MSB = 0.
+   - Bước 2 – 12: Lặp lại quá trình so sánh cho các bit kế tiếp với trọng số $\frac{V_{REF}}{4}, \frac{V_{REF}}{8}, \dots, \frac{V_{REF}}{4096}$.
 3. **Tổng thời gian chuyển đổi:**
-   $$T_{conv} = T_{sampling} + 12 \text{ chu kỳ ADC}$$
+
+$$
+T_{conv} = T_{sampling} + 12 \text{ chu kỳ ADC}
+$$
 
 #### Công thức tính toán điện áp và bước lượng tử hóa (LSB):
-- Độ phân giải 12-bit tương ứng $2^{12} = 4096$ mức giá trị số ($0 \div 4095$).
+- Độ phân giải 12-bit tương ứng $2^{12} = 4096$ mức giá trị số (0 – 4095).
 - Bước lượng tử hóa nhỏ nhất (1 LSB):
-  $$q = \text{LSB} = \frac{V_{REF+}}{2^N - 1} = \frac{3.3\text{V}}{4095} \approx 0.80566\text{ mV}$$
+
+$$
+q = \text{LSB} = \frac{V_{REF+}}{2^N - 1} = \frac{3.3\text{V}}{4095} \approx 0.80566\text{ mV}
+$$
+
 - Điện áp ngõ vào thực tế tính từ giá trị số đọc được:
-  $$V_{in} = \frac{\text{ADC\_Value}}{4095} \times V_{REF+} = \frac{\text{ADC\_Value}}{4095} \times 3.3\text{V}$$
+
+$$
+V_{in} = \frac{\text{ADC-Value}}{4095} \times V_{REF+} = \frac{\text{ADC-Value}}{4095} \times 3.3\text{V}
+$$
 
 ---
 
 ### 3.2.2. Đặc Tính Cảm Biến Nhiệt Độ Tương Tự LM35DZ
 Cảm biến LM35DZ là vi mạch cảm biến nhiệt độ bán dẫn chính xác cao:
 - Điện áp ngõ ra tỷ lệ thuận tuyến tính tuyệt đối với nhiệt độ Celsius:
-  $$\text{Độ dốc (Scale Factor)} = 10\text{ mV}/^\circ\text{C} = 0.01\text{ V}/^\circ\text{C}$$
-- Điện áp ngõ ra tại $0^\circ\text{C}$ là $0\text{V}$; tại $25^\circ\text{C}$ là $250\text{mV}$; tại $100^\circ\text{C}$ là $1.0\text{V}$.
+
+$$
+\text{Độ dốc (Scale Factor)} = 10\text{ mV}/^\circ\text{C} = 0.01\text{ V}/^\circ\text{C}
+$$
+
+- Điện áp ngõ ra tại 0°C là 0V; tại 25°C là 250mV; tại 100°C là 1.0V.
 - Công thức tính trực tiếp nhiệt độ Celsius từ giá trị thô ADC:
-  $$T(^\circ\text{C}) = \frac{V_{in}}{0.01\text{V}/^\circ\text{C}} = \frac{\text{ADC\_Value} \times 3.3\text{V}}{4095 \times 0.01\text{V}} = \text{ADC\_Value} \times \frac{330}{4095} \approx \text{ADC\_Value} \times 0.080586$$
+
+$$
+T(^\circ\text{C}) = \frac{V_{in}}{0.01\text{V}/^\circ\text{C}} = \frac{\text{ADC-Value} \times 3.3\text{V}}{4095 \times 0.01\text{V}} = \text{ADC-Value} \times \frac{330}{4095} \approx \text{ADC-Value} \times 0.080586
+$$
 
 ---
 
 ### 3.2.3. Mạch Lọc Thông Thấp RC Chống Răng Cưa (Anti-Aliasing Filter)
-Trong môi trường công nghiệp, dây dẫn nối từ cảm biến LM35 về chân vi điều khiển đóng vai trò như một ăng-ten bắt các sóng nhiễu cao tần (tần số $50\text{Hz}$ điện lưới, xung clock vi điều khiển, sóng cao tần Wi-Fi/GSM).  
+Trong môi trường công nghiệp, dây dẫn nối từ cảm biến LM35 về chân vi điều khiển đóng vai trò như một ăng-ten bắt các sóng nhiễu cao tần (tần số 50Hz điện lưới, xung clock vi điều khiển, sóng cao tần Wi-Fi/GSM).  
 Nếu tần số nhiễu này lớn hơn một nửa tần số lấy mẫu ($f_{noise} > \frac{f_s}{2}$), hiện tượng **méo chồng phổ (Aliasing)** sẽ biến nhiễu cao tần thành sóng gợn tần số thấp không thể lọc bỏ được bằng phần mềm.
 
 ```
@@ -77,18 +94,33 @@ Nếu tần số nhiễu này lớn hơn một nửa tần số lấy mẫu ($f_
        GND ---------------------------------+---------> GND
 ```
 - Tần số cắt của mạch lọc thông thấp RC:
-  $$f_c = \frac{1}{2\pi R C} = \frac{1}{2\pi \times 1000 \times 100 \times 10^{-9}} \approx 1{,}591\text{ Hz} \approx 1.6\text{ kHz}$$
-- Tín hiệu nhiệt độ biến thiên rất chậm ($< 1\text{ Hz}$) đi qua mạch lọc nguyên vẹn không suy hao, trong khi toàn bộ các gai nhiễu cao tần ($> 10\text{ kHz}$) bị ngắn mạch xuống mass qua tụ điện $100\text{nF}$.
+
+$$
+f_c = \frac{1}{2\pi R C} = \frac{1}{2\pi \times 1000 \times 100 \times 10^{-9}} \approx 1{,}591\text{ Hz} \approx 1.6\text{ kHz}
+$$
+
+- Tín hiệu nhiệt độ biến thiên rất chậm (< 1 Hz) đi qua mạch lọc nguyên vẹn không suy hao, trong khi toàn bộ các gai nhiễu cao tần (> 10 kHz) bị ngắn mạch xuống mass qua tụ điện 100nF.
 
 ---
 
 ### 3.2.4. Thuật Toán Lọc Số Trung Bình Trượt (Moving Average Filter)
-Sau khi lọc phần cứng, giá trị đọc ADC vẫn có thể dao động nhẹ $\pm 2 \div 3\text{ LSB}$ do nhiễu nhiệt lượng tử hóa. Ta áp dụng thuật toán lọc số trung bình trượt bậc $N = 8$:
-$$y[n] = \frac{1}{N} \sum_{i=0}^{N-1} x[n-i]$$
+Sau khi lọc phần cứng, giá trị đọc ADC vẫn có thể dao động nhẹ ± 2 – 3 LSB do nhiễu nhiệt lượng tử hóa. Ta áp dụng thuật toán lọc số trung bình trượt bậc $N = 8$:
+
+$$
+y[n] = \frac{1}{N} \sum_{i=0}^{N-1} x[n-i]
+$$
+
 - Sử dụng một bộ đệm vòng (Ring Buffer) kích thước 8 phần tử. Mỗi khi có mẫu đo mới $x[n]$, mẫu này thay thế vị trí của mẫu cũ nhất $x[n-8]$ trong bộ đệm.
 - Thuật toán cộng dồn tối ưu O(1):
-  $$\text{RunningSum} = \text{RunningSum} - x[n-8] + x[n]$$
-  $$y[n] = \frac{\text{RunningSum}}{8} = \text{RunningSum} \gg 3$$
+
+$$
+\text{RunningSum} = \text{RunningSum} - x[n-8] + x[n]
+$$
+
+$$
+y[n] = \frac{\text{RunningSum}}{8} = \text{RunningSum} \gg 3
+$$
+
 - Phép dịch phải 3 bit (`>> 3`) thay thế phép chia giúp CPU Cortex-M4 thực thi bộ lọc chỉ trong đúng **1 chu kỳ xung nhịp**!
 
 ---
@@ -130,7 +162,6 @@ PD11 ------/\/\/\/\/-------| 2N2222|
                                | Emitter
                               GND
 
-
 =============================================================================================
 2. MẠCH BIẾN TRỞ ĐẶT NGƯỠNG AN TOÀN VÀ CẢM BIẾN NHIỆT ĐỘ LM35 (PA1 & PA2)
 =============================================================================================
@@ -154,12 +185,12 @@ PD11 ------/\/\/\/\/-------| 2N2222|
 
 | Tên Chân STM32 | Tên Tín Hiệu | Chức Năng Phần Cứng / Kênh ADC | Cấu Hình Trên STM32CubeMX | Thiết Bị Ngoại Vi Kết Nối | Mức Điện Áp An Toàn |
 | :---: | :---: | :---: | :---: | :--- | :--- |
-| `PA1` | `POT_THRESH`| `ADC1_IN1` (Analog) | Analog Mode (Rank 1, Sampling Time 56 Cycles) | Chân giữa biến trở chiết áp $10\text{k}\Omega$ | $0 \div 3.3\text{V}$, chỉnh ngưỡng $20 \div 60^\circ\text{C}$ |
-| `PA2` | `LM35_TEMP` | `ADC1_IN2` (Analog) | Analog Mode (Rank 2, Sampling Time 56 Cycles) | Chân Vout cảm biến LM35 sau mạch lọc RC | $0 \div 1.5\text{V}$ ($10\text{mV}/^\circ\text{C}$) |
-| `PA3` | `MQ2_GAS` | `ADC1_IN3` (Analog) | Analog Mode (Rank 3, Sampling Time 56 Cycles) | Chân Aout cảm biến nồng độ khí gas MQ-2 | $0 \div 3.3\text{V}$ |
-| `PD11` | `BUZZER_OUT`| GPIO_Output | Output Push-Pull, High Speed | Cực Base transistor 2N2222 lái còi Buzzer | Mức logic $3.3\text{V}$ qua trở hạn dòng $1\text{k}\Omega$ |
-| `PD12` | `ALARM_LED` | GPIO_Output | Output Push-Pull | Đèn LED đỏ báo quá nhiệt ngưỡng | Mức logic $3.3\text{V}$ qua trở hạn dòng $330\Omega$ |
-| `3V3` | `VDD` | Nguồn cấp $3.3\text{V}$ | Nguồn nuôi hệ thống | Cấp cho chân 1 biến trở và chân VCC LM35 | Nguồn nuôi sạch |
+| `PA1` | `POT_THRESH`| `ADC1_IN1` (Analog) | Analog Mode (Rank 1, Sampling Time 56 Cycles) | Chân giữa biến trở chiết áp 10kΩ | 0 – 3.3V, chỉnh ngưỡng 20 – 60°C |
+| `PA2` | `LM35_TEMP` | `ADC1_IN2` (Analog) | Analog Mode (Rank 2, Sampling Time 56 Cycles) | Chân Vout cảm biến LM35 sau mạch lọc RC | 0 – 1.5V (10mV/°C) |
+| `PA3` | `MQ2_GAS` | `ADC1_IN3` (Analog) | Analog Mode (Rank 3, Sampling Time 56 Cycles) | Chân Aout cảm biến nồng độ khí gas MQ-2 | 0 – 3.3V |
+| `PD11` | `BUZZER_OUT`| GPIO_Output | Output Push-Pull, High Speed | Cực Base transistor 2N2222 lái còi Buzzer | Mức logic 3.3V qua trở hạn dòng 1kΩ |
+| `PD12` | `ALARM_LED` | GPIO_Output | Output Push-Pull | Đèn LED đỏ báo quá nhiệt ngưỡng | Mức logic 3.3V qua trở hạn dòng 330Ω |
+| `3V3` | `VDD` | Nguồn cấp 3.3V | Nguồn nuôi hệ thống | Cấp cho chân 1 biến trở và chân VCC LM35 | Nguồn nuôi sạch |
 | `GND` | `GND` | Mass hệ thống | Mass chung | Nối chung mass STM32, Biến trở, LM35 và Buzzer | Bắt buộc chung mass |
 
 ---
@@ -168,7 +199,7 @@ PD11 ------/\/\/\/\/-------| 2N2222|
 
 ### 3.4.1. Cấu hình STM32CubeMX
 1. **Khối ADC1:**
-   - Chọn *Analog* $\rightarrow$ *ADC1*.
+   - Chọn *Analog* → *ADC1*.
    - Kích hoạt các kênh: **IN1** (`PA1`), **IN2** (`PA2`), **IN3** (`PA3`).
    - Clock Prescaler: **PCLK2 divided by 4** ($84\text{ MHz} / 4 = 21\text{ MHz} \le 36\text{ MHz}$).
    - Resolution: **12 bits (15 ADC clock cycles)**.
@@ -226,7 +257,7 @@ float Filter_Temperature(float newSample)
 
 ---
 
-#### 2. Vòng Điều Khiển Non-Blocking & Báo Động Biến Thiên Chu Kỳ (Examples 3.3 $\div$ 3.5)
+#### 2. Vòng Điều Khiển Non-Blocking & Báo Động Biến Thiên Chu Kỳ (Examples 3.3 – 3.5)
 ```c
 int main(void)
 {
@@ -317,27 +348,35 @@ int main(void)
 
 ## 3.5. "UNDER THE HOOD" & CASE STUDY (THEO GIÁO TRÌNH ARM)
 
-### 3.5.1. Under the Hood (3.3.1): Trôi Nhiệt Điện Áp Tham Chiếu $V_{REF}$ & Bù Trừ Sai Số
-- **Vấn đề:** Nếu điện áp nguồn $V_{DD}$ (đồng thời là $V_{REF+}$) bị dao động (ví dụ sụt áp từ $3.3\text{V}$ xuống $3.1\text{V}$ khi bật loa/motor), kết quả tính toán nhiệt độ sẽ bị sai lệch nghiêm trọng:
-  $$V_{in} = \frac{\text{ADC\_Val}}{4095} \times 3.1\text{V} \ne \frac{\text{ADC\_Val}}{4095} \times 3.3\text{V}$$
+### 3.5.1. Under the Hood (3.3.1): Trôi Nhiệt Điện Áp Tham Chiếu V<sub>REF</sub> & Bù Trừ Sai Số
+- **Vấn đề:** Nếu điện áp nguồn V<sub>DD</sub> (đồng thời là V<sub>REF+</sub>) bị dao động (ví dụ sụt áp từ 3.3V xuống 3.1V khi bật loa/motor), kết quả tính toán nhiệt độ sẽ bị sai lệch nghiêm trọng:
+
+$$
+V_{in} = \frac{\text{ADC-Val}}{4095} \times 3.1\text{V} \ne \frac{\text{ADC-Val}}{4095} \times 3.3\text{V}
+$$
+
 - **Giải pháp phần cứng STM32F4:**
-  - STM32F407 tích hợp sẵn kênh điện áp tham chiếu nội **$V_{REFINT} = 1.21\text{V}$** ổn định tuyệt đối trước nhiệt độ và nguồn cấp.
-  - Bằng cách đọc kênh $V_{REFINT}$, phần mềm có thể tính ngược lại điện áp nguồn thực tế hiện thời $V_{DDA\_actual}$:
-    $$V_{DDA\_actual} = 3.3\text{V} \times \frac{\text{VREFINT\_CAL}}{\text{ADC\_VREFINT}}$$
+  - STM32F407 tích hợp sẵn kênh điện áp tham chiếu nội **V<sub>REFINT</sub> = 1.21V** ổn định tuyệt đối trước nhiệt độ và nguồn cấp.
+  - Bằng cách đọc kênh V<sub>REFINT</sub>, phần mềm có thể tính ngược lại điện áp nguồn thực tế hiện thời V<sub>DDA-actual</sub>:
+
+$$
+V_{DDA-actual} = 3.3\text{V} \times \frac{\text{VREFINT-CAL}}{\text{ADC-VREFINT}}
+$$
+
     từ đó triệt tiêu hoàn toàn sai số trôi nhiệt của bộ chuyển đổi ADC!
 
 ### 3.5.2. Case Study (3.4.1): Hệ Thống Chống Đóng Băng Cây Trồng (Frost Prevention System)
-- **Bối cảnh ứng dụng:** Trong các nông trường nho và cây ăn quả ôn đới, nhiệt độ đêm xuống dưới $0^\circ\text{C}$ sẽ làm nước bên trong tế bào cây đóng băng, phá hủy màng tế bào và làm hỏng toàn bộ vụ mùa trị giá hàng triệu đô la.
+- **Bối cảnh ứng dụng:** Trong các nông trường nho và cây ăn quả ôn đới, nhiệt độ đêm xuống dưới 0°C sẽ làm nước bên trong tế bào cây đóng băng, phá hủy màng tế bào và làm hỏng toàn bộ vụ mùa trị giá hàng triệu đô la.
 - **Giải pháp nhúng trên ARM:**
   - Hệ thống đặt các cảm biến nhiệt độ phân tán khắp trang trại, nối về bộ điều khiển trung tâm.
-  - Biến trở xoay chuẩn hóa cho phép nông dân đặt ngưỡng kích hoạt nhạy bén ($+1.5^\circ\text{C}$).
+  - Biến trở xoay chuẩn hóa cho phép nông dân đặt ngưỡng kích hoạt nhạy bén (+1.5°C).
   - Khi nhiệt độ tụt xuống dưới ngưỡng báo động, vi điều khiển kích hoạt hệ thống quạt gió khổng lồ xáo trộn tầng nghịch nhiệt khí quyển và bật các lò sưởi khí hóa lỏng tự động để bảo vệ cây trồng kịp thời.
 
 ---
 
 ## 3.6. CÂU HỎI ÔN TẬP VÀ BÀI TẬP THIẾT KẾ CHƯƠNG 3
 
-1. **Câu hỏi 1 (Lượng tử hóa ADC):** *Hãy tính toán giá trị số nguyên đọc được từ thanh ghi `ADC1->DR` nếu điện áp ngõ vào tại chân `PA2` là $0.75\text{V}$ (tương ứng $75^\circ\text{C}$ của LM35) với $V_{REF+} = 3.3\text{V}$. Sai số lượng tử hóa tối đa là bao nhiêu mili-Volt?*
-2. **Câu hỏi 2 (Mạch đệm còi):** *Tại sao không thể nối trực tiếp còi Piezo Buzzer vào chân GPIO của vi điều khiển? Nếu còi Buzzer ăn dòng $45\text{mA}$, hãy chứng minh rằng transistor NPN 2N2222 với điện trở cực Base $R_B = 1\text{k}\Omega$ hoạt động hoàn toàn ở chế độ bão hòa (Saturation).*
+1. **Câu hỏi 1 (Lượng tử hóa ADC):** *Hãy tính toán giá trị số nguyên đọc được từ thanh ghi `ADC1->DR` nếu điện áp ngõ vào tại chân `PA2` là 0.75V (tương ứng 75°C của LM35) với V<sub>REF+</sub> = 3.3V. Sai số lượng tử hóa tối đa là bao nhiêu mili-Volt?*
+2. **Câu hỏi 2 (Mạch đệm còi):** *Tại sao không thể nối trực tiếp còi Piezo Buzzer vào chân GPIO của vi điều khiển? Nếu còi Buzzer ăn dòng 45mA, hãy chứng minh rằng transistor NPN 2N2222 với điện trở cực Base $R_B = 1\text{k}\Omega$ hoạt động hoàn toàn ở chế độ bão hòa (Saturation).*
 3. **Câu hỏi 3 (Tư duy nhúng):** *Phân tích hậu quả nếu lập trình viên dùng lệnh `HAL_Delay(500)` để tạo chu kỳ nhấp nháy cho còi báo động trong một hệ thống giám sát rò rỉ khí gas nguy cấp.*
-4. **Bài tập thiết kế mạch:** *Thiết kế mạch nguyên lý đo mức chất lỏng bằng cảm biến áp suất tương tự ngõ ra $0 \div 5\text{V}$ kết nối vào chân `PA1` của STM32F407 (ngõ vào chịu áp tối đa 3.3V). Tính toán cầu phân áp và mạch lọc thông thấp RC.*
+4. **Bài tập thiết kế mạch:** *Thiết kế mạch nguyên lý đo mức chất lỏng bằng cảm biến áp suất tương tự ngõ ra 0 – 5V kết nối vào chân `PA1` của STM32F407 (ngõ vào chịu áp tối đa 3.3V). Tính toán cầu phân áp và mạch lọc thông thấp RC.*

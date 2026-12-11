@@ -1,8 +1,8 @@
 # BÀI THỰC HÀNH SỐ 14: MÁY CHỦ WEB NHÚNG (EMBEDDED WEB SERVER) QUA KẾT NỐI WI-FI VÀ GIAO THỨC HTTP
 **Học phần:** Kỹ thuật điều khiển thiết bị ngoại vi (STM32F407)  
-**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết TCP/IP & HTTP $\rightarrow$ Điều khiển tập lệnh AT $\rightarrow$ Lập trình Web Server $\rightarrow$ Kiểm thử Dashboard)  
+**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết TCP/IP & HTTP → Điều khiển tập lệnh AT → Lập trình Web Server → Kiểm thử Dashboard)  
 **Chuẩn đầu ra học phần (CLO):** CLO 1 (Mô hình TCP/IP Socket & HTTP), CLO 2 (Mạch Wi-Fi ESP8266 & USART6), CLO 3 (Lập trình Web Server), CLO 5 (Kiểm thử mạng LAN)  
-**Căn cứ giáo trình:** *ARM Education - Chương 11: Wi-Fi and Embedded Web Servers (Ex 11.1 $\div$ 11.4)*
+**Căn cứ giáo trình:** *ARM Education - Chương 11: Wi-Fi and Embedded Web Servers (Ex 11.1 – 11.4)*
 
 ---
 
@@ -12,9 +12,9 @@
    - Nắm vững cấu trúc bản tin **HTTP GET Request** gửi từ trình duyệt web của máy tính/điện thoại:
      `GET / HTTP/1.1\r\nHost: 192.168.1.50\r\n...`
    - Nắm vững định dạng bản tin phản hồi **HTTP 200 OK Response** do vi điều khiển sinh ra:
-     Mã trạng thái HTTP Header $\rightarrow$ Dòng trống `\r\n\r\n` $\rightarrow$ Thân mã nguồn siêu văn bản HTML (HTML Payload).
+     Mã trạng thái HTTP Header → Dòng trống `\r\n\r\n` → Thân mã nguồn siêu văn bản HTML (HTML Payload).
 2. **Kỹ thuật Lập trình:**
-   - Cấu hình khối `USART6` (`PC6` TX, `PC7` RX) trên STM32F407 giao tiếp với SoC Wi-Fi ESP8266 ở tốc độ $115200\text{ bps}$.
+   - Cấu hình khối `USART6` (`PC6` TX, `PC7` RX) trên STM32F407 giao tiếp với SoC Wi-Fi ESP8266 ở tốc độ 115200 bps.
    - Lập trình máy trạng thái điều khiển ESP8266 bằng **Tập lệnh AT chuẩn**:
      - `AT+RST`: Khởi động lại vi mạch.
      - `AT+CWMODE=1`: Chế độ Trạm kết nối (Station Mode).
@@ -22,7 +22,7 @@
      - `AT+CIFSR`: Lấy địa chỉ IP cục bộ được cấp phát qua DHCP.
      - `AT+CIPMUX=1`: Kích hoạt chế độ đa kết nối TCP (Multiple Connections).
      - `AT+CIPSERVER=1,80`: Khởi động TCP Web Server lắng nghe cổng 80.
-   - Xây dựng trang giao diện **Web Dashboard Giám sát & Điều khiển**: Hiển thị nhiệt độ phòng thời gian thực và cung cấp các nút bấm bật/tắt đèn chiếu sáng, đóng/mở cổng ngay trên trình duyệt web bất kỳ (Ex 11.1 $\div$ 11.4).
+   - Xây dựng trang giao diện **Web Dashboard Giám sát & Điều khiển**: Hiển thị nhiệt độ phòng thời gian thực và cung cấp các nút bấm bật/tắt đèn chiếu sáng, đóng/mở cổng ngay trên trình duyệt web bất kỳ (Ex 11.1 – 11.4).
 3. **Đo kiểm & Đánh giá Hiệu năng:**
    - Đo kiểm tính ổn định của kết nối TCP và thời gian xử lý yêu cầu HTTP Request.
 
@@ -34,7 +34,7 @@
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Bộ xử lý trung tâm |
 | 2 | Module Wi-Fi ESP8266 | ESP-01 hoặc ESP-12E/F kèm đế cắm | 1 | Nạp sẵn firmware AT chuẩn (115200) |
 | 3 | Mạch nguồn hạ áp độc lập | Nguồn 3.3V / 1A (ASM1117-3.3) | 1 | Cấp nguồn riêng cho ESP8266 |
-| 4 | Tụ hóa & Tụ gốm | Tụ $100\mu\text{F}$ và $100\text{nF}$ mắc song song nguồn ESP | 1 cặp | Chống sụt áp khi phát sóng RF |
+| 4 | Tụ hóa & Tụ gốm | Tụ 100\muF và 100nF mắc song song nguồn ESP | 1 cặp | Chống sụt áp khi phát sóng RF |
 | 5 | Máy tính cá nhân / Điện thoại | Trình duyệt Google Chrome / Safari | 1 | Truy cập Dashboard |
 
 ---
@@ -42,17 +42,17 @@
 ## 3. THIẾT KẾ MẠCH NGUYÊN LÝ VÀ ĐẤU NỐI CHÂN (PINOUT)
 
 ### 3.1. Lưu ý sống còn về nguồn cấp cho ESP8266
-Khi phát sóng Wi-Fi công suất cao ở dải $2.4\text{ GHz}$, vi mạch ESP8266 có thể tiêu thụ dòng đỉnh (Peak Current) lên tới **$200 \div 300\text{mA}$** trong vài micro-giây. Chân cấp nguồn $3.3\text{V}$ trên các mạch nạp ST-Link thông thường chỉ cung cấp tối đa $100\text{mA}$, dẫn đến hiện tượng ESP8266 liên tục bị Reset do sụt nguồn (Brown-out reset).  
-$\implies$ **Bắt buộc sử dụng IC nguồn hạ áp riêng biệt AMS1117-3.3V cấp riêng cho ESP8266 kèm tụ lọc $100\mu\text{F}$!**
+Khi phát sóng Wi-Fi công suất cao ở dải 2.4 GHz, vi mạch ESP8266 có thể tiêu thụ dòng đỉnh (Peak Current) lên tới **200 – 300mA** trong vài micro-giây. Chân cấp nguồn 3.3V trên các mạch nạp ST-Link thông thường chỉ cung cấp tối đa 100mA, dẫn đến hiện tượng ESP8266 liên tục bị Reset do sụt nguồn (Brown-out reset).  
+→ **Bắt buộc sử dụng IC nguồn hạ áp riêng biệt AMS1117-3.3V cấp riêng cho ESP8266 kèm tụ lọc 100\muF!**
 
 ### 3.2. Bảng phân bổ chân kết nối Module ESP8266 vào STM32F407:
 | Chân Module ESP8266 | Chân STM32F407 | Chức năng phần cứng | Lưu ý kỹ thuật |
 | :---: | :---: | :--- | :--- |
-| `VCC` | Nguồn $3.3\text{V}_{EXT}$ | Nguồn nuôi dương $3.3\text{V}$ | Từ mạch nguồn riêng AMS1117 |
+| `VCC` | Nguồn 3.3V<sub>EXT</sub> | Nguồn nuôi dương 3.3V | Từ mạch nguồn riêng AMS1117 |
 | `GND` | Mass chung | Mass hệ thống | **Nối chung Mass STM32 và Mass Nguồn ngoài** |
 | `TXD` | `PC7` (USART6_RX) | ESP8266 truyền phản hồi AT vào STM32 | Mức logic 3.3V |
 | `RXD` | `PC6` (USART6_TX) | STM32 gửi lệnh AT xuống ESP8266 | Mức logic 3.3V |
-| `CH_PD` / `EN` | Nguồn $3.3\text{V}_{EXT}$ | Chân kích hoạt vi mạch (Chip Enable) | Kéo lên mức cao $3.3\text{V}$ |
+| `CH_PD` / `EN` | Nguồn 3.3V<sub>EXT</sub> | Chân kích hoạt vi mạch (Chip Enable) | Kéo lên mức cao 3.3V |
 | `RST` | `PC13` (hoặc treo 3.3V) | Reset phần cứng ESP8266 | STM32 điều khiển Reset tự động |
 
 ---
@@ -60,7 +60,7 @@ $\implies$ **Bắt buộc sử dụng IC nguồn hạ áp riêng biệt AMS1117-
 ## 4. QUY TRÌNH CẤU HÌNH TRÊN STM32CubeMX
 1. **Clock Configuration:** Cấu hình chuẩn SYSCLK 168MHz, APB2 84MHz.
 2. **Cấu hình USART6 (Khối giao tiếp Wi-Fi):**
-   - Vào *Connectivity* $\rightarrow$ *USART6*.
+   - Vào *Connectivity* → *USART6*.
    - Mode: **Asynchronous**.
    - Parameter Settings:
      - Baud Rate: **115200 Bits/s**.

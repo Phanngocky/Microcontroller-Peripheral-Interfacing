@@ -7,7 +7,7 @@
 - **Bối cảnh kiến thức:** Người mới học lập trình vi điều khiển thường có thói quen nguy hiểm là viết dồn toàn bộ mã nguồn vào một tệp duy nhất `main.c`. Khi hệ thống nhúng mở rộng nhiều khối ngoại vi (ADC, UART, RTC, Bàn phím ma trận, Màn hình hiển thị), tệp `main.c` dài hàng nghìn dòng sẽ trở nên "bất khả kiểm soát", cực kỳ dễ phát sinh lỗi xung đột tên biến và không thể làm việc nhóm.
 - **Mục tiêu chi tiết:**
   1. **Lý thuyết Công Nghệ Phần Mềm Nhúng:** Nắm vững các nguyên lý thiết kế phần mềm cốt lõi: **Mô-đun hóa (Modularization)**, **Phân tách trách nhiệm (Separation of Concerns)**, **Độ kết dính cao (High Cohesion)** và **Độ liên kết lỏng (Low Coupling)**.
-  2. **Vòng Đời Biên Dịch & Quản Lý Bộ Nhớ C:** Hiểu rõ 4 giai đoạn biên dịch C (Preprocessor $\rightarrow$ Compiler $\rightarrow$ Assembler $\rightarrow$ Linker), phân biệt các phân vùng nhớ (Text, Data, BSS, Stack, Heap), và kỹ thuật đóng gói bảo vệ dữ liệu bằng từ khóa `static` và chia sẻ giao diện công khai bằng `extern`.
+  2. **Vòng Đời Biên Dịch & Quản Lý Bộ Nhớ C:** Hiểu rõ 4 giai đoạn biên dịch C (Preprocessor → Compiler → Assembler → Linker), phân biệt các phân vùng nhớ (Text, Data, BSS, Stack, Heap), và kỹ thuật đóng gói bảo vệ dữ liệu bằng từ khóa `static` và chia sẻ giao diện công khai bằng `extern`.
   3. **Tiêu Chuẩn Lập Trình An Toàn MISRA-C:** Áp dụng các quy tắc lập trình nhúng an toàn trong ngành ô tô / hàng không (MISRA-C:2012): Sử dụng kiểu dữ liệu có độ rộng cố định `<stdint.h>`, loại bỏ đệ quy, cấm cấp phát bộ nhớ động (`malloc`/`free`), và kiểm tra ranh giới con trỏ.
   4. **Tái Cấu Trúc Toàn Diện Hệ Thống Smart Home (Refactoring):** Tách toàn bộ mã nguồn từ Chương 1 đến Chương 4 thành 6 mô-đun độc lập (`inputs`, `outputs`, `alarm_system`, `matrix_keypad`, `pc_serial_com`, `real_time_clock`), tối giản tệp `main.c` thành vòng lặp điều phối sạch sẽ (Clean Architecture).
 
@@ -50,7 +50,7 @@
 
 #### Vai trò sống còn của Header Guards:
 Nếu một tệp tiêu đề `inputs.h` được cả `alarm_system.c` và `main.c` cùng `#include`, trình tiền xử lý sẽ sao chép nội dung tệp đó hai lần. Nếu trong tệp `.h` có định nghĩa cấu trúc dữ liệu (`struct`), trình biên dịch sẽ báo lỗi nghiêm trọng: **`redefinition of struct`**.  
-$\implies$ **Kỹ thuật Header Guard bắt buộc:**
+→ **Kỹ thuật Header Guard bắt buộc:**
 ```c
 #ifndef INPUTS_H_
 #define INPUTS_H_
@@ -117,7 +117,7 @@ Hệ thống mã nguồn sau khi mô-đun hóa quản lý toàn diện các châ
 | :--- | :--- | :---: | :--- |
 | **Inputs Module** | `inputs.h` / `inputs.c` | `PE2`, `PE3` | Cảm biến rò rỉ Gas (MQ-2) & Cảm biến quá nhiệt |
 | **Outputs Module** | `outputs.h` / `outputs.c` | `PD11`, `PD12`, `PD14`, `PD15` | Còi hú Buzzer, Đèn LED báo động, LED báo lỗi mã |
-| **Keypad Module** | `matrix_keypad.h` / `.c` | `PE7..PE10` (Hàng)<br>`PE11..PE14` (Cột) | Quét bàn phím ma trận $4\times 4$ và chống rung |
+| **Keypad Module** | `matrix_keypad.h` / `.c` | `PE7..PE10` (Hàng)<br>`PE11..PE14` (Cột) | Quét bàn phím ma trận 4× 4 và chống rung |
 | **Serial Module** | `pc_serial_com.h` / `.c` | `PA2` (TX), `PA3` (RX) | Giao tiếp nối tiếp máy tính PC qua `USART2` |
 | **RTC Service** | `real_time_clock.h` / `.c` | `PC14, PC15`, `VBAT` | Đồng hồ thời gian thực LSE 32.768kHz |
 | **Core Logic** | `alarm_system.h` / `.c` | Toàn hệ thống | Điều phối máy trạng thái FSM lõi |
@@ -398,7 +398,7 @@ int main(void)
 - Trong các xe ô tô hiện đại (Tesla, Mercedes), hàng trăm bộ điều khiển vi mạch ECU (Electronic Control Unit) giao tiếp với nhau.
 - Hiệp hội các nhà sản xuất ô tô toàn cầu chuẩn hóa kiến trúc **AUTOSAR (Automotive Open System Architecture)**:
   - Phân tách tuyệt đối giữa phần cứng vi điều khiển (Tầng MCAL - Microcontroller Abstraction Layer) và phần mềm logic nghiệp vụ (Tầng Application Software Component).
-  - Nhờ tính mô-đun hóa tuyệt đối, khi chuyển đổi dòng vi điều khiển từ STM32 sang NXP hay Infineon, toàn bộ phần mềm ứng dụng bên trên được tái sử dụng $100\%$ mà không cần viết lại một dòng code nào!
+  - Nhờ tính mô-đun hóa tuyệt đối, khi chuyển đổi dòng vi điều khiển từ STM32 sang NXP hay Infineon, toàn bộ phần mềm ứng dụng bên trên được tái sử dụng 100% mà không cần viết lại một dòng code nào!
 
 ---
 

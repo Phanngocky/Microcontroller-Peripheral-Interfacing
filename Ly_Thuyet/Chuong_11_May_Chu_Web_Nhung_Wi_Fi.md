@@ -7,9 +7,9 @@
 - **Bối cảnh kiến thức:** Sinh viên đã thành thạo truyền thông nối tiếp và không dây tầm ngắn BLE ở các chương trước; chương này mở rộng hệ thống nhúng lên môi trường mạng Internet và **Internet of Things (IoT)**: Biến vi điều khiển STM32F407 thành một **Máy chủ Web nhúng (Embedded Web Server)** có thể truy cập từ bất kỳ trình duyệt Web nào trên máy tính hoặc điện thoại thông qua kết nối mạng Wi-Fi cục bộ (LAN) hoặc Internet.
 - **Mục tiêu chi tiết:**
   1. **Lý thuyết Chồng Giao Thức TCP/IP & HTTP:** Nắm vững cấu trúc 4 tầng mạng (Network Interface 802.11b/g/n, Internet IPv4, Transport TCP Socket Port 80, và Application HTTP/1.1), cơ chế bắt tay 3 bước của TCP (3-Way Handshake), định dạng bản tin **HTTP GET Request** từ trình duyệt và cấu trúc bản tin phản hồi **HTTP 200 OK Response** (Header, `Content-Length`, dòng trống `\r\n\r\n` và thân mã nguồn siêu văn bản HTML).
-  2. **Thiết Kế Mạch Nguồn Công Suất Cho Wi-Fi:** Phân tích đặc tính tiêu thụ dòng đỉnh (Peak Current) lên tới $200 \div 300\text{mA}$ của vi mạch ESP8266 khi phát sóng RF; thiết kế mạch nguồn hạ áp độc lập AMS1117-3.3V kèm bộ lọc tụ điện chống sụt áp đột ngột (Brown-out Reset).
-  3. **Phân Bổ Phần Cứng & Giao Tiếp USART6:** Ghép nối module Wi-Fi ESP8266 (ESP-01 / ESP-12F) với STM32F407 qua cổng `USART6` (`PC6` TX, `PC7` RX) trên bus APB2 (84MHz) ở tốc độ $115200\text{ bps}$.
-  4. **Lập Trình Điều Khiển Bằng Tập Lệnh AT (Examples 11.1 $\div$ 11.4):**
+  2. **Thiết Kế Mạch Nguồn Công Suất Cho Wi-Fi:** Phân tích đặc tính tiêu thụ dòng đỉnh (Peak Current) lên tới 200 – 300mA của vi mạch ESP8266 khi phát sóng RF; thiết kế mạch nguồn hạ áp độc lập AMS1117-3.3V kèm bộ lọc tụ điện chống sụt áp đột ngột (Brown-out Reset).
+  3. **Phân Bổ Phần Cứng & Giao Tiếp USART6:** Ghép nối module Wi-Fi ESP8266 (ESP-01 / ESP-12F) với STM32F407 qua cổng `USART6` (`PC6` TX, `PC7` RX) trên bus APB2 (84MHz) ở tốc độ 115200 bps.
+  4. **Lập Trình Điều Khiển Bằng Tập Lệnh AT (Examples 11.1 – 11.4):**
      - Quản lý máy trạng thái cấu hình ESP8266: Khởi động lại, chuyển sang chế độ Station (`CWMODE=1`), tự động đăng nhập Wi-Fi (`CWJAP`), bật chế độ đa kết nối (`CIPMUX=1`) và lắng nghe Socket cổng 80 (`CIPSERVER=1,80`).
      - Lập trình bộ phân tích cú pháp yêu cầu HTTP (HTTP Request Parser): Bắt chuỗi `GET /led_on` để bật đèn, `GET /led_off` để tắt đèn.
      - Soạn thảo và gửi động trang **Web Dashboard Giám Sát & Điều Khiển** hiển thị số liệu nhiệt độ thời gian thực và các nút nhấn điều khiển thiết bị gia dụng.
@@ -43,7 +43,7 @@ Trước khi bất kỳ dữ liệu HTTP nào được trao đổi, tầng giao 
 1. **Bước 1 (SYN):** Client gửi một gói tin có cờ đồng bộ `SYN = 1` cùng số thứ tự khởi tạo ngẫu nhiên $Seq = x$ để yêu cầu mở cổng 80.
 2. **Bước 2 (SYN-ACK):** Server (ESP8266) chấp nhận, phản hồi gói tin có cờ `SYN = 1`, cờ `ACK = 1`, số xác nhận $Ack = x + 1$ và số thứ tự riêng $Seq = y$.
 3. **Bước 3 (ACK):** Client gửi lại gói tin xác nhận `ACK = 1` với $Ack = y + 1$.  
-$\implies$ Kết nối TCP được xác lập hoàn tất! Hai bên sẵn sàng truyền tải các bản tin HTTP.
+→ Kết nối TCP được xác lập hoàn tất! Hai bên sẵn sàng truyền tải các bản tin HTTP.
 
 #### 2. Cấu trúc Bản tin Yêu cầu HTTP GET Request:
 Khi người dùng truy cập một địa chỉ IP trên trình duyệt web, trình duyệt tự động gửi một gói tin văn bản ASCII có định dạng:
@@ -79,12 +79,12 @@ Connection: close\r\n
 ---
 
 ### 11.2.2. Vấn Đề Nguồn Điện Công Suất Của Vi Mạch Wi-Fi ESP8266
-SoC Wi-Fi ESP8266 tích hợp một bộ khuếch đại công suất cao tần công suất phát sóng lên tới $+19.5\text{dBm}$ ($90\text{mW}$).
-- Ở trạng thái bình thường (kết nối rỗi): Dòng tiêu thụ dao động từ $60 \div 80\text{mA}$.
-- **Khi phát sóng RF công suất cao (TX Burst):** Dòng tiêu thụ tăng vọt thành các gai nhọn (Peak Current) lên tới **$200 \div 300\text{mA}$** trong khoảng thời gian vài micro-giây.
-- Các mạch nạp ST-Link thông thường hoặc chân cấp nguồn $3.3\text{V}$ trên kit phát triển STM32 chỉ được thiết kế cho vi điều khiển, cấp dòng tối đa $< 100\text{mA}$.
-- Nếu cấp nguồn ESP8266 chung với chân 3.3V của STM32, điện áp nguồn sẽ bị sụt áp đột ngột xuống dưới $2.7\text{V}$, kích hoạt mạch giám sát điện áp thấp bên trong vi điều khiển và ESP8266 gây ra hiện tượng: **ESP8266 liên tục khởi động lại (Brown-out Reset Loop) và làm vi điều khiển bị treo!**
-- $\implies$ **Giải pháp bắt buộc:** Sử dụng một IC nguồn tuyến tính riêng biệt **AMS1117-3.3V** (dòng tải định mức $1\text{A}$) cấp riêng cho ESP8266, mắc song song một tụ hóa $100\mu\text{F}$ (tích trữ năng lượng cho dòng đỉnh) và một tụ gốm $100\text{nF}$ (triệt tiêu gai nhiễu cao tần).
+SoC Wi-Fi ESP8266 tích hợp một bộ khuếch đại công suất cao tần công suất phát sóng lên tới +19.5dBm (90mW).
+- Ở trạng thái bình thường (kết nối rỗi): Dòng tiêu thụ dao động từ 60 – 80mA.
+- **Khi phát sóng RF công suất cao (TX Burst):** Dòng tiêu thụ tăng vọt thành các gai nhọn (Peak Current) lên tới **200 – 300mA** trong khoảng thời gian vài micro-giây.
+- Các mạch nạp ST-Link thông thường hoặc chân cấp nguồn 3.3V trên kit phát triển STM32 chỉ được thiết kế cho vi điều khiển, cấp dòng tối đa < 100mA.
+- Nếu cấp nguồn ESP8266 chung với chân 3.3V của STM32, điện áp nguồn sẽ bị sụt áp đột ngột xuống dưới 2.7V, kích hoạt mạch giám sát điện áp thấp bên trong vi điều khiển và ESP8266 gây ra hiện tượng: **ESP8266 liên tục khởi động lại (Brown-out Reset Loop) và làm vi điều khiển bị treo!**
+- → **Giải pháp bắt buộc:** Sử dụng một IC nguồn tuyến tính riêng biệt **AMS1117-3.3V** (dòng tải định mức 1A) cấp riêng cho ESP8266, mắc song song một tụ hóa 100\muF (tích trữ năng lượng cho dòng đỉnh) và một tụ gốm 100nF (triệt tiêu gai nhiễu cao tần).
 
 ---
 
@@ -94,7 +94,7 @@ SoC Wi-Fi ESP8266 tích hợp một bộ khuếch đại công suất cao tần 
 | :--- | :--- | :--- |
 | `AT+RST` | Khởi động lại vi mạch ESP8266 bằng phần mềm | `ready` |
 | `AT+CWMODE=1` | Cấu hình chế độ Trạm kết nối (Station Mode) | `OK` |
-| `AT+CWJAP="SSID","PASS"` | Đăng nhập vào Router Wi-Fi của phòng Lab / Nhà ở | `WIFI CONNECTED` $\rightarrow$ `WIFI GOT IP` $\rightarrow$ `OK` |
+| `AT+CWJAP="SSID","PASS"` | Đăng nhập vào Router Wi-Fi của phòng Lab / Nhà ở | `WIFI CONNECTED` → `WIFI GOT IP` → `OK` |
 | `AT+CIFSR` | Đọc địa chỉ IP cục bộ được cấp phát qua DHCP | `+CIFSR:STAIP,"192.168.1.105"` |
 | `AT+CIPMUX=1` | Bật chế độ đa kết nối (Hỗ trợ nhiều client cùng truy cập) | `OK` |
 | `AT+CIPSERVER=1,80` | Khởi tạo TCP Web Server lắng nghe trên cổng mặc định 80 | `OK` |
@@ -140,13 +140,13 @@ Nguồn Ngoài +5VDC           IC Hạ Áp AMS1117-3.3V             Module Wi-Fi
 
 | Tên Chân STM32 | Tên Tín Hiệu | Chức Năng Phần Cứng / Alternate Function | Cấu Hình Trên STM32CubeMX | Kết Nối Chân Module ESP8266 | Mức Điện Áp & Lưu Ý Kỹ Thuật |
 | :---: | :---: | :---: | :---: | :--- | :--- |
-| `PC6` | `WIFI_TX` | `USART6_TX` (AF8) | Alternate Function Push-Pull, Very High Speed | Chân `RXD` của module ESP8266 | Mức logic $3.3\text{V}$, tốc độ $115200\text{ bps}$ |
-| `PC7` | `WIFI_RX` | `USART6_RX` (AF8) | Alternate Function Push-Pull, Bật **Ngắt USART6** | Chân `TXD` của module ESP8266 | Mức logic $3.3\text{V}$, bộ đệm ngắt vòng (Circular Buffer) |
+| `PC6` | `WIFI_TX` | `USART6_TX` (AF8) | Alternate Function Push-Pull, Very High Speed | Chân `RXD` của module ESP8266 | Mức logic 3.3V, tốc độ 115200 bps |
+| `PC7` | `WIFI_RX` | `USART6_RX` (AF8) | Alternate Function Push-Pull, Bật **Ngắt USART6** | Chân `TXD` của module ESP8266 | Mức logic 3.3V, bộ đệm ngắt vòng (Circular Buffer) |
 | `PC13` | `WIFI_RST`| GPIO_Output | Output Push-Pull, High Speed, Mặc định mức 1 | Chân `RST` của module ESP8266 | Mức 0 = Reset cứng, Mức 1 = Hoạt động |
-| `PD12` | `LED_GREEN`| GPIO_Output | Output Push-Pull | Đèn LED phòng khách điều khiển qua Web | $3.3\text{V}$ qua trở hạn dòng $330\Omega$ |
+| `PD12` | `LED_GREEN`| GPIO_Output | Output Push-Pull | Đèn LED phòng khách điều khiển qua Web | 3.3V qua trở hạn dòng 330Ω |
 | `PD14` | `LED_RED` | GPIO_Output | Output Push-Pull | Đèn báo trạng thái kết nối Wi-Fi | Nhấp nháy khi chưa có IP, Sáng khi Web Server sẵn sàng |
-| `PA2` | `USART2_TX`| `USART2_TX` (AF7) | Alternate Function Push-Pull | Cổng nối tiếp in log gỡ lỗi lên máy tính PC | $115200\text{ bps}$, hiển thị địa chỉ IP nhận được |
-| `3V3_EXT` | `VCC_WIFI`| Nguồn ngoài $3.3\text{V}$ | Nguồn nuôi độc lập từ AMS1117-3.3 | Chân `VCC` và `CH_PD` của ESP8266 | **Dòng cấp tối thiểu 500mA - 1A** |
+| `PA2` | `USART2_TX`| `USART2_TX` (AF7) | Alternate Function Push-Pull | Cổng nối tiếp in log gỡ lỗi lên máy tính PC | 115200 bps, hiển thị địa chỉ IP nhận được |
+| `3V3_EXT` | `VCC_WIFI`| Nguồn ngoài 3.3V | Nguồn nuôi độc lập từ AMS1117-3.3 | Chân `VCC` và `CH_PD` của ESP8266 | **Dòng cấp tối thiểu 500mA - 1A** |
 | `GND` | `GND` | Mass hệ thống | Mass chung | Nối chung mass STM32, Nguồn ngoài và ESP | Bắt buộc chung mass |
 
 ---
@@ -377,7 +377,11 @@ void WebServer_ProcessRequests(float roomTemp)
 
 ### 11.5.1. Under the Hood (11.3.1): Kiến Trúc Socket & Mô Hình Truyền Thông Mạng
 - **Khái niệm Socket:** Là điểm cuối logic của một kênh truyền thông hai chiều trong mạng IP, được định danh duy nhất bởi cặp:
-  $$\text{Socket} = (\text{Địa chỉ IP}, \text{Số hiệu cổng Port})$$
+
+$$
+\text{Socket} = (\text{Địa chỉ IP}, \text{Số hiệu cổng Port})
+$$
+
   - Ví dụ: `192.168.1.105:80` đại diện cho dịch vụ Web Server trên STM32F407.
 - **Phân biệt HTTP Polling vs WebSockets:**
   - *HTTP Polling:* Trình duyệt định kỳ gửi yêu cầu `GET` lên server mỗi vài giây (sử dụng thẻ `<meta http-equiv='refresh' content='5'>`). Nhược điểm: Tạo nhiều gói tin Header thừa, gây tốn băng thông và tải CPU.
@@ -395,6 +399,6 @@ void WebServer_ProcessRequests(float roomTemp)
 ## 11.6. CÂU HỎI ÔN TẬP VÀ BÀI TẬP THIẾT KẾ CHƯƠNG 11
 
 1. **Câu hỏi 1 (Giao thức HTTP):** *Tại sao trong bản tin phản hồi HTTP 200 OK, trường `Content-Length` bắt buộc phải được tính toán chính xác tuyệt đối theo độ dài byte của chuỗi HTML? Nếu tính toán số lượng này lớn hơn độ dài thực tế thì hiện tượng gì sẽ xảy ra trên trình duyệt Web?*
-2. **Câu hỏi 2 (Phần cứng nguồn điện):** *Hãy giải thích nguyên nhân vật lý tại sao module Wi-Fi ESP8266 lại tiêu thụ dòng đỉnh lên tới $300\text{mA}$ khi phát sóng? Tại sao việc cấp nguồn cho ESP8266 từ chân 3.3V của mạch nạp ST-Link thường dẫn đến hiện tượng treo hoặc reset liên tục?*
+2. **Câu hỏi 2 (Phần cứng nguồn điện):** *Hãy giải thích nguyên nhân vật lý tại sao module Wi-Fi ESP8266 lại tiêu thụ dòng đỉnh lên tới 300mA khi phát sóng? Tại sao việc cấp nguồn cho ESP8266 từ chân 3.3V của mạch nạp ST-Link thường dẫn đến hiện tượng treo hoặc reset liên tục?*
 3. **Câu hỏi 3 (Bảo mật mạng nhúng):** *Giao thức HTTP truyền dữ liệu dưới dạng văn bản thuần túy (Plain text). Để bảo vệ an toàn cho hệ thống mở khóa cửa qua Web, người ta phải nâng cấp lên giao thức nào và những khó khăn khi triển khai giao thức đó trên vi điều khiển tài nguyên nhỏ là gì?*
 4. **Bài tập thiết kế hệ thống:** *Thiết kế một trạm thời tiết IoT thông minh: Sử dụng STM32F407, module ESP8266 qua USART6, cảm biến nhiệt độ DS18B20 trên PB12, phục vụ một trang Web Dashboard hiển thị nhiệt độ và biểu đồ diễn biến trong 1 giờ gần nhất.*

@@ -1,6 +1,6 @@
 # BÀI THỰC HÀNH SỐ 05: MÔ-ĐUN HÓA PHẦN MỀM NHÚNG VÀ TỐI ƯU KIẾN TRÚC MÃ NGUỒN CHUẨN CÔNG NGHIỆP
 **Học phần:** Kỹ thuật điều khiển thiết bị ngoại vi (STM32F407)  
-**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết kiến trúc $\rightarrow$ Tái cấu trúc mã nguồn $\rightarrow$ Biên dịch $\rightarrow$ Đánh giá MISRA-C)  
+**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết kiến trúc → Tái cấu trúc mã nguồn → Biên dịch → Đánh giá MISRA-C)  
 **Chuẩn đầu ra học phần (CLO):** CLO 1 (Kiến trúc phân tầng), CLO 3 (Mô-đun hóa `.h`/`.c`), CLO 4 (Phần mềm nhúng chuẩn công nghiệp)  
 **Căn cứ giáo trình:** *ARM Education - Chương 5: Software Modularity and Architecture*
 
@@ -54,7 +54,7 @@ Core/
 ```
 
 > [!TIP]
-> Để STM32CubeIDE nhận diện thư mục tệp tiêu đề mới: Chuột phải vào Project $\rightarrow$ *Properties* $\rightarrow$ *C/C++ Build* $\rightarrow$ *Settings* $\rightarrow$ *Tool Settings* $\rightarrow$ *MCU GCC Compiler* $\rightarrow$ *Include paths* $\rightarrow$ Nhấn nút Add và thêm: `"${workspace_loc:/${ProjName}/Core/App/Inc}"`.
+> Để STM32CubeIDE nhận diện thư mục tệp tiêu đề mới: Chuột phải vào Project → *Properties* → *C/C++ Build* → *Settings* → *Tool Settings* → *MCU GCC Compiler* → *Include paths* → Nhấn nút Add và thêm: `"${workspace_loc:/${ProjName}/Core/App/Inc}"`.
 
 ---
 
@@ -261,7 +261,7 @@ void AlarmSystem_Process(void) {
             AlarmSystem_SetState(ALARM_STATE_TRIGGERED);
         }
     }
-    
+
     if (currentState == ALARM_STATE_TRIGGERED) {
         /* Báo động dồn dập 150ms */
         Outputs_BuzzerBeepNonBlocking(150);

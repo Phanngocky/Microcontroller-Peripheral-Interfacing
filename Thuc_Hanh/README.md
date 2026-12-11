@@ -45,13 +45,13 @@ Mỗi tệp `Lab_XX_...md` bao gồm đầy đủ: Mục tiêu thí nghiệm, S�
 Điểm cuối cùng:
 
 $$
-P = rac{P1 + P2}{2}
+P = \frac{P1 + P2}{2}
 $$
 
 Trong đó:
 
 $$
-P2 = P_{	ext{vấn đáp}} + P_{	ext{sáng tạo}}
+P2 = P_{\text{vấn đáp}} + P_{\text{sáng tạo}}
 $$
 
 ### 2. Rubric đánh giá sản phẩm Project (P1 – 10,0 điểm)

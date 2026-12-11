@@ -1,22 +1,22 @@
 # BÀI THỰC HÀNH SỐ 06: MÀN HÌNH KÝ TỰ LCD QUA BUS SONG SONG VÀ BUS NỐI TIẾP I2C (PCF8574)
 **Học phần:** Kỹ thuật điều khiển thiết bị ngoại vi (STM32F407)  
-**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết giao thức $\rightarrow$ Mạch điện trở kéo $\rightarrow$ Lập trình Driver $\rightarrow$ Bắt dạng sóng)  
+**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết giao thức → Mạch điện trở kéo → Lập trình Driver → Bắt dạng sóng)  
 **Chuẩn đầu ra học phần (CLO):** CLO 1 (Giao thức I2C), CLO 2 (Tính điện trở kéo Rp), CLO 3 (Lập trình I2C Driver), CLO 5 (Phân tích gói tin I2C trên Logic Analyzer)  
-**Căn cứ giáo trình:** *ARM Education - Chương 6: Liquid Crystal Displays and I2C Bus (Ex 6.1 $\div$ 6.3)*
+**Căn cứ giáo trình:** *ARM Education - Chương 6: Liquid Crystal Displays and I2C Bus (Ex 6.1 – 6.3)*
 
 ---
 
 ## 1. MỤC TIÊU BÀI THÍ NGHIỆM
 1. **Lý thuyết Giao tiếp Ngoại vi:**
    - Phân tích cấu trúc phần cứng vi điều khiển màn hình HD44780: Chế độ song song 8-bit vs 4-bit, thanh ghi lệnh (IR) và thanh ghi dữ liệu (DR).
-   - Nắm vững cơ chế vật lý của chuẩn giao tiếp nối tiếp $I^2C$: Tầng ngõ ra cực thu hở (Open-Drain), vai trò của điện trở kéo lên ($R_p$), điều kiện Start, Stop, truyền địa chỉ 7-bit + bit R/W, bit phản hồi ACK/NACK, và cơ chế giữ xung nhịp (Clock Stretching).
+   - Nắm vững cơ chế vật lý của chuẩn giao tiếp nối tiếp I<sup>2</sup>C: Tầng ngõ ra cực thu hở (Open-Drain), vai trò của điện trở kéo lên (R<sub>p</sub>), điều kiện Start, Stop, truyền địa chỉ 7-bit + bit R/W, bit phản hồi ACK/NACK, và cơ chế giữ xung nhịp (Clock Stretching).
    - Phân tích kiến trúc IC mở rộng 8-bit I/O PCF8574 điều khiển màn hình LCD chỉ với 2 dây dẫn.
 2. **Kỹ thuật Lập trình:**
    - Điều khiển màn hình LCD 16x2 trực tiếp qua 6 chân GPIO ở chế độ 4-bit (Ex 6.1, 6.2).
-   - Cấu hình khối phần cứng `I2C1` (`PB6` SCL, `PB7` SDA) trên STM32F407 ở tốc độ Standard Mode ($100\text{ kHz}$).
+   - Cấu hình khối phần cứng `I2C1` (`PB6` SCL, `PB7` SDA) trên STM32F407 ở tốc độ Standard Mode (100 kHz).
    - Xây dựng thư viện Driver điều khiển LCD qua module PCF8574: Khởi tạo màn hình, gửi lệnh, gửi ký tự, đặt vị trí con trỏ `gotoxy(x, y)`, và tạo ký tự tự định nghĩa (Custom CGRAM character) (Ex 6.3).
 3. **Đo kiểm & Bắt dạng sóng:**
-   - Dùng Logic Analyzer bắt trọn vẹn khung truyền $I^2C$ của một byte dữ liệu, giải mã địa chỉ slave ($0x27$ hoặc $0x3F$) và kiểm tra bit phản hồi ACK thực tế.
+   - Dùng Logic Analyzer bắt trọn vẹn khung truyền I<sup>2</sup>C của một byte dữ liệu, giải mã địa chỉ slave (0x27 hoặc 0x3F) và kiểm tra bit phản hồi ACK thực tế.
 
 ---
 
@@ -24,25 +24,33 @@
 | STT | Thiết bị / Linh kiện | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
-| 2 | Màn hình ký tự LCD 16x2 | Loại 16 cột $\times$ 2 dòng, tích hợp HD44780 | 1 | Kèm chiết áp chỉnh độ tương phản |
-| 3 | Module mở rộng $I^2C$ LCD | Chip PCF8574T (địa chỉ mặc định `0x27`) | 1 | Đã hàn sẵn sau lưng LCD |
-| 4 | Điện trở kim loại 0.25W | $4.7\text{ k}\Omega$ (Điện trở kéo $R_p$) | 2 | Dùng khi test chân I2C rời |
+| 2 | Màn hình ký tự LCD 16x2 | Loại 16 cột × 2 dòng, tích hợp HD44780 | 1 | Kèm chiết áp chỉnh độ tương phản |
+| 3 | Module mở rộng I<sup>2</sup>C LCD | Chip PCF8574T (địa chỉ mặc định `0x27`) | 1 | Đã hàn sẵn sau lưng LCD |
+| 4 | Điện trở kim loại 0.25W | 4.7 kΩ (Điện trở kéo R<sub>p</sub>) | 2 | Dùng khi test chân I2C rời |
 | 5 | Thiết bị đo | Logic Analyzer 8CH 24MHz (PulseView) | 1 | Bắt dạng sóng SDA và SCL |
 
 ---
 
 ## 3. CƠ SỞ TÍNH TOÁN VÀ SƠ ĐỒ NGUYÊN LÝ GHÉP NỐI
 
-### 3.1. Tính toán điện trở kéo lên ($R_p$) cho bus $I^2C$
-Vì các chân $I^2C$ có tầng ngõ ra là cực thu hở (Open-Drain), đường truyền không thể tự kéo lên mức cao nếu thiếu điện trở kéo lên $R_p$.
-- **Giới hạn dưới của $R_p$ (Dòng chìm tối đa của chân GPIO):**
-  $$R_{p,\min} = \frac{V_{DD} - V_{OL,\max}}{I_{OL}} = \frac{3.3\text{V} - 0.4\text{V}}{3\text{mA}} \approx 967\Omega$$
-- **Giới hạn trên của $R_p$ (Thời gian tăng sườn lên $t_r \le 1000\text{ ns}$ do điện dung ký sinh đường dây $C_b$):**
-  $$R_{p,\max} = \frac{t_r}{0.8473 \times C_b} \approx \frac{1000\text{ ns}}{0.8473 \times 200\text{ pF}} \approx 5.9\text{ k}\Omega$$
-- $\implies$ **Chọn giá trị chuẩn công nghiệp:** $R_p = 4.7\text{ k}\Omega$ (Module PCF8574 thông thường đã tích hợp sẵn cặp trở $4.7\text{k}\Omega$ kéo lên nguồn nuôi).
+### 3.1. Tính toán điện trở kéo lên (R<sub>p</sub>) cho bus I<sup>2</sup>C
+Vì các chân I<sup>2</sup>C có tầng ngõ ra là cực thu hở (Open-Drain), đường truyền không thể tự kéo lên mức cao nếu thiếu điện trở kéo lên R<sub>p</sub>.
+- **Giới hạn dưới của R<sub>p</sub> (Dòng chìm tối đa của chân GPIO):**
+
+$$
+R_{p,\min} = \frac{V_{DD} - V_{OL,\max}}{I_{OL}} = \frac{3.3\text{V} - 0.4\text{V}}{3\text{mA}} \approx 967\Omega
+$$
+
+- **Giới hạn trên của R<sub>p</sub> (Thời gian tăng sườn lên t<sub>r</sub> ≤ 1000 ns do điện dung ký sinh đường dây C<sub>b</sub>):**
+
+$$
+R_{p,\max} = \frac{t_r}{0.8473 \times C_b} \approx \frac{1000\text{ ns}}{0.8473 \times 200\text{ pF}} \approx 5.9\text{ k}\Omega
+$$
+
+- → **Chọn giá trị chuẩn công nghiệp:** R<sub>p</sub> = 4.7 kΩ (Module PCF8574 thông thường đã tích hợp sẵn cặp trở 4.7kΩ kéo lên nguồn nuôi).
 
 ### 3.2. Bảng đấu nối chân hệ thống
-#### Chế độ $I^2C$ (Tiết kiệm chân - Sử dụng Module PCF8574):
+#### Chế độ I<sup>2</sup>C (Tiết kiệm chân - Sử dụng Module PCF8574):
 | Chân STM32F407 | Chân Module I2C PCF8574 | Chức năng tín hiệu | Lưu ý điện áp |
 | :---: | :---: | :--- | :--- |
 | `PB6` (I2C1_SCL) | `SCL` | Xung nhịp đồng bộ I2C (100kHz) | Chân STM32 chịu áp 5V (FT) |
@@ -53,13 +61,13 @@ Vì các chân $I^2C$ có tầng ngõ ra là cực thu hở (Open-Drain), đư�
 ---
 
 ## 4. QUY TRÌNH CẤU HÌNH TRÊN STM32CubeMX
-1. **Clock Configuration:** Cấu hình chuẩn HSE 8MHz $\rightarrow$ SYSCLK 168MHz $\rightarrow$ APB1 42MHz.
+1. **Clock Configuration:** Cấu hình chuẩn HSE 8MHz → SYSCLK 168MHz → APB1 42MHz.
 2. **Cấu hình khối I2C1:**
-   - Vào mục *Connectivity* $\rightarrow$ *I2C1*.
+   - Vào mục *Connectivity* → *I2C1*.
    - Mục *I2C*: Chọn **I2C**.
    - Thẻ *Parameter Settings*:
      - I2C Speed Mode: **Standard Mode**.
-     - I2C Clock Speed (Hz): **100000** ($100\text{ kHz}$).
+     - I2C Clock Speed (Hz): **100000** (100 kHz).
      - Clock No Stretch Mode: **Disabled** (Cho phép Clock Stretching).
      - Primary Address Length: **7-bit**.
    - Kiểm tra cấu hình chân GPIO của `PB6` và `PB7`:
@@ -219,7 +227,7 @@ while (1)
 Khi gửi dữ liệu ra màn hình LCD:
 1. **Start Condition:** Đường SDA sụt từ mức cao xuống thấp trong khi đường SCL đang giữ ở mức cao.
 2. **Byte 1 (Địa chỉ Slave + Write):**
-   - Vi điều khiển phát 7 bit địa chỉ: `0 1 0 0 1 1 1` ($0x27$).
+   - Vi điều khiển phát 7 bit địa chỉ: `0 1 0 0 1 1 1` (0x27).
    - Bit thứ 8: `0` (Lệnh Write).
    - Bit thứ 9: Slave PCF8574 kéo đường SDA xuống thấp tạo xung **ACK (Acknowledge)**.
 3. **Byte 2 & 3 (Dữ liệu):**

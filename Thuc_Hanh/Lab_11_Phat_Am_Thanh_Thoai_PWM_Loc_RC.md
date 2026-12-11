@@ -1,6 +1,6 @@
 # BÀI THỰC HÀNH SỐ 11: PHÁT ÂM THANH THOẠI CẢNH BÁO BẰNG KỸ THUẬT PWM TỐC ĐỘ CAO VÀ MẠCH LỌC TÍCH PHÂN RC
 **Học phần:** Kỹ thuật điều khiển thiết bị ngoại vi (STM32F407)  
-**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết điều chế sóng mang $\rightarrow$ Mạch lọc tích phân RC $\rightarrow$ Lập trình nạp mẫu PCM qua Ngắt $\rightarrow$ Đo kiểm âm thanh)  
+**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết điều chế sóng mang → Mạch lọc tích phân RC → Lập trình nạp mẫu PCM qua Ngắt → Đo kiểm âm thanh)  
 **Chuẩn đầu ra học phần (CLO):** CLO 1 (Nguyên lý PWM Audio), CLO 2 (Tính tần số cắt bộ lọc RC), CLO 3 (Lập trình ngắt Timer nạp mẫu PCM), CLO 5 (Phân tích phổ Oscilloscope)  
 **Căn cứ giáo trình:** *ARM Education - Chương 8: Audio Output using PWM (Ex 8.6)*
 
@@ -9,14 +9,14 @@
 ## 1. MỤC TIÊU BÀI THÍ NGHIỆM
 1. **Lý thuyết Kỹ thuật Phát Âm thanh Kỹ thuật số:**
    - Phân tích nguyên lý tạo tín hiệu tương tự (DAC giả lập) bằng kỹ thuật **Điều chế độ rộng xung tốc độ cao (High-Frequency PWM)**: Biến đổi từng mẫu âm thanh số (PCM - Pulse Code Modulation 8-bit) thành độ rộng xung tương ứng.
-   - Hiểu rõ vai trò của tần số sóng mang (Carrier Frequency $f_{carrier} = 100\text{ kHz}$) và tần số lấy mẫu thoại chuẩn ($f_s = 8\text{ kHz}$, chu kỳ $T_s = 125\mu s$).
-   - Thiết kế mạch tích phân lọc thông thấp RC (Low-Pass Filter) bậc 1: Triệt tiêu hoàn toàn sóng mang cao tần $100\text{ kHz}$ và khôi phục mượt mà tín hiệu âm thanh thoại analog trong dải nghe được ($300\text{ Hz} \div 3.4\text{ kHz}$).
+   - Hiểu rõ vai trò của tần số sóng mang (Carrier Frequency f<sub>carrier</sub> = 100 kHz) và tần số lấy mẫu thoại chuẩn (f<sub>s</sub> = 8 kHz, chu kỳ T<sub>s</sub> = 125µ s).
+   - Thiết kế mạch tích phân lọc thông thấp RC (Low-Pass Filter) bậc 1: Triệt tiêu hoàn toàn sóng mang cao tần 100 kHz và khôi phục mượt mà tín hiệu âm thanh thoại analog trong dải nghe được (300 Hz – 3.4 kHz).
 2. **Kỹ thuật Lập trình:**
-   - Cấu hình khối Timer nâng cao `TIM1` (`PE9` - TIM1_CH1) chạy ở xung nhịp tối đa $168\text{ MHz}$ phát sóng mang PWM $100\text{ kHz}$ với độ phân giải 8-bit ($0 \div 255$).
-   - Cấu hình Timer cơ bản `TIM6` tạo ngắt định thời chính xác mỗi $125\mu s$ ($8\text{ kHz}$) để nạp từng mẫu âm thanh từ mảng dữ liệu trong bộ nhớ Flash (`const uint8_t audioData[]`) vào thanh ghi so sánh `TIM1->CCR1`.
+   - Cấu hình khối Timer nâng cao `TIM1` (`PE9` - TIM1_CH1) chạy ở xung nhịp tối đa 168 MHz phát sóng mang PWM 100 kHz với độ phân giải 8-bit (0 – 255).
+   - Cấu hình Timer cơ bản `TIM6` tạo ngắt định thời chính xác mỗi 125µ s (8 kHz) để nạp từng mẫu âm thanh từ mảng dữ liệu trong bộ nhớ Flash (`const uint8_t audioData[]`) vào thanh ghi so sánh `TIM1->CCR1`.
    - Phát câu thông báo thoại cảnh báo: *"Warning! Fire alarm activated, please evacuate!"* (Ex 8.6).
 3. **Đo kiểm & Đánh giá Dạng sóng:**
-   - Dùng Oscilloscope 2 kênh đối chiếu trực quan dạng sóng: Kênh 1 đo tại ngõ ra chân STM32 (xung vuông số $100\text{ kHz}$) và Kênh 2 đo sau mạch lọc RC (sóng analog âm thanh liên tục).
+   - Dùng Oscilloscope 2 kênh đối chiếu trực quan dạng sóng: Kênh 1 đo tại ngõ ra chân STM32 (xung vuông số 100 kHz) và Kênh 2 đo sau mạch lọc RC (sóng analog âm thanh liên tục).
 
 ---
 
@@ -24,8 +24,8 @@
 | STT | Thiết bị / Module / Linh kiện | Thông số kỹ thuật | Số lượng | Ghi chú |
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 (Flash 1MB) | 1 | Kèm cáp nạp ST-Link |
-| 2 | Loa mini hoặc Jack tai nghe 3.5mm | Trở kháng $8\Omega$ hoặc $32\Omega$ | 1 | Phát âm thanh nghe được |
-| 3 | Tụ điện & Điện trở | Trở $1\text{ k}\Omega$; Tụ hóa $10\mu\text{F}$; Tụ gốm $100\text{ nF}$ (104) | Mỗi loại 2 | Mạch lọc RC và ngăn dòng DC |
+| 2 | Loa mini hoặc Jack tai nghe 3.5mm | Trở kháng 8Ω hoặc 32Ω | 1 | Phát âm thanh nghe được |
+| 3 | Tụ điện & Điện trở | Trở 1 kΩ; Tụ hóa 10\muF; Tụ gốm 100 nF (104) | Mỗi loại 2 | Mạch lọc RC và ngăn dòng DC |
 | 4 | Mạch khuếch đại âm thanh mini | Module PAM8403 hoặc LM386 (tùy chọn) | 1 | Khuếch đại nếu dùng loa lớn |
 | 5 | Thiết bị đo | Oscilloscope số 2 kênh | 1 | Đo dạng sóng trước và sau lọc |
 
@@ -33,40 +33,65 @@
 
 ## 3. CƠ SỞ TÍNH TOÁN VÀ THIẾT KẾ MẠCH NGUYÊN LÝ
 
-### 3.1. Tính toán tần số sóng mang `TIM1` ($100\text{ kHz}$)
+### 3.1. Tính toán tần số sóng mang `TIM1` (100 kHz)
 Khối `TIM1` nằm trên bus ngoại vi **APB2** với tần số xung nhịp $f_{PCLK2} = 84\text{ MHz}$. Vì bộ chia APB2 Prescaler = 2, bộ nhân tần của Timer tự động nhân 2:
-$$f_{TIM1\_CLK} = 168\text{ MHz}.$$
+
+$$
+f_{\text{TIM1}} = 168\text{ MHz}.
+$$
 
 Ta cần tần số sóng mang $f_{PWM} = 100\text{ kHz}$ với độ phân giải biên độ 8-bit ($ARR = 255 \implies ARR + 1 = 256$ mức):
-$$f_{PWM} = \frac{f_{TIM1\_CLK}}{(PSC + 1) \times (ARR + 1)}$$
-$$\implies PSC + 1 = \frac{168{,}000{,}000\text{ Hz}}{100{,}000\text{ Hz} \times 256} = \frac{1680}{256} \approx 6.5625$$
+
+$$
+f_{PWM} = \frac{f_{\text{TIM1}}}{(PSC + 1) \times (ARR + 1)}
+$$
+
+$$
+\implies PSC + 1 = \frac{168{,}000{,}000\text{ Hz}}{100{,}000\text{ Hz} \times 256} = \frac{1680}{256} \approx 6.5625
+$$
+
 Để có giá trị nguyên chính xác, ta chọn:
 - $\text{PSC} = 0 \implies PSC + 1 = 1$.
 - Chu kỳ đếm:
-  $$\text{ARR} + 1 = \frac{168{,}000{,}000}{100{,}000 \times 1} = 1680 \implies \text{ARR} = 1679.$$
-- Để nạp mẫu âm thanh 8-bit ($0 \div 255$) vào thang đo $1680$, ta nhân tỷ lệ:
-  $$\text{CCR1} = \text{sample} \times \frac{1680}{255} \approx \text{sample} \times 6.588.$$
+
+$$
+\text{ARR} + 1 = \frac{168{,}000{,}000}{100{,}000 \times 1} = 1680 \implies \text{ARR} = 1679.
+$$
+
+- Để nạp mẫu âm thanh 8-bit (0 – 255) vào thang đo 1680, ta nhân tỷ lệ:
+
+$$
+\text{CCR1} = \text{sample} \times \frac{1680}{255} \approx \text{sample} \times 6.588.
+$$
 
 ---
 
-### 3.2. Tính toán định thời ngắt lấy mẫu âm thanh `TIM6` ($8\text{ kHz}$)
-Khối `TIM6` nằm trên bus **APB1** với xung nhịp Timer là $84\text{ MHz}$.  
-Tần số lấy mẫu thoại tiêu chuẩn là $f_s = 8{,}000\text{ Hz}$ (Chu kỳ $T_s = 125\mu s$):
-$$f_s = \frac{84{,}000{,}000}{(PSC + 1) \times (ARR + 1)} = 8{,}000\text{ Hz}$$
-- Chọn $\text{PSC} = 83 \implies PSC + 1 = 84$ (Tần số đếm timer là $1\text{ MHz}$, mỗi tick $= 1\mu s$).
+### 3.2. Tính toán định thời ngắt lấy mẫu âm thanh `TIM6` (8 kHz)
+Khối `TIM6` nằm trên bus **APB1** với xung nhịp Timer là 84 MHz.  
+Tần số lấy mẫu thoại tiêu chuẩn là f<sub>s</sub> = 8,000 Hz (Chu kỳ T<sub>s</sub> = 125µ s):
+
+$$
+f_s = \frac{84{,}000{,}000}{(PSC + 1) \times (ARR + 1)} = 8{,}000\text{ Hz}
+$$
+
+- Chọn PSC = 83 → PSC + 1 = 84 (Tần số đếm timer là 1 MHz, mỗi tick = 1µ s).
 - Chu kỳ tự động nạp lại: $\text{ARR} + 1 = \frac{1{,}000{,}000}{8{,}000} = 125 \implies \text{ARR} = 124$.
-- $\implies$ Cứ đúng $125\mu s$, Timer 6 sẽ kích hoạt ngắt phần cứng `TIM6_DAC_IRQHandler` một lần!
+- → Cứ đúng 125µ s, Timer 6 sẽ kích hoạt ngắt phần cứng `TIM6_DAC_IRQHandler` một lần!
 
 ---
 
 ### 3.3. Mạch lọc thông thấp RC tích phân và tụ chặn DC
-- Tín hiệu âm thanh thoại của con người tập trung chủ yếu dưới $3.4\text{ kHz}$.
-- Sóng mang PWM nằm ở $100\text{ kHz}$.
+- Tín hiệu âm thanh thoại của con người tập trung chủ yếu dưới 3.4 kHz.
+- Sóng mang PWM nằm ở 100 kHz.
 - Chọn $R = 1\text{ k}\Omega$, $C = 100\text{ nF}$:
-  $$f_c = \frac{1}{2\pi R C} = \frac{1}{2\pi \times 1000 \times 100 \times 10^{-9}} \approx 1.59\text{ kHz}.$$
-  - Tại tần số âm thanh $1\text{ kHz}$: Mạch cho qua gần như toàn bộ (Độ suy hao nhỏ hơn $3\text{dB}$).
-  - Tại tần số sóng mang $100\text{ kHz}$: Mạch suy hao hơn $36\text{dB}$ (sóng mang bị triệt tiêu phẳng lì thành điện áp một chiều trung bình).
-- Tụ hóa $C_{block} = 10\mu\text{F}$ mắc nối tiếp với loa để chặn thành phần một chiều $V_{DC} = 1.65\text{V}$, ngăn cuộn dây loa bị nóng và méo âm.
+
+$$
+f_c = \frac{1}{2\pi R C} = \frac{1}{2\pi \times 1000 \times 100 \times 10^{-9}} \approx 1.59\text{ kHz}.
+$$
+
+  - Tại tần số âm thanh 1 kHz: Mạch cho qua gần như toàn bộ (Độ suy hao nhỏ hơn 3dB).
+  - Tại tần số sóng mang 100 kHz: Mạch suy hao hơn 36dB (sóng mang bị triệt tiêu phẳng lì thành điện áp một chiều trung bình).
+- Tụ hóa C<sub>block</sub> = 10\muF mắc nối tiếp với loa để chặn thành phần một chiều V<sub>DC</sub> = 1.65V, ngăn cuộn dây loa bị nóng và méo âm.
 
 ```
        STM32F407
@@ -84,13 +109,13 @@ $$f_s = \frac{84{,}000{,}000}{(PSC + 1) \times (ARR + 1)} = 8{,}000\text{ Hz}$$
 
 ## 4. QUY TRÌNH CẤU HÌNH TRÊN STM32CubeMX
 1. **Cấu hình TIM1 (PWM sóng mang 100kHz):**
-   - Vào *Timers* $\rightarrow$ *TIM1*.
+   - Vào *Timers* → *TIM1*.
    - Channel 1: **PWM Generation CH1** (Tương ứng chân `PE9`).
    - Prescaler: **0**.
    - Counter Period (ARR): **1679**.
    - PWM Mode: **PWM mode 1**.
 2. **Cấu hình TIM6 (Ngắt định thời 8kHz):**
-   - Vào *Timers* $\rightarrow$ *TIM6*.
+   - Vào *Timers* → *TIM6*.
    - Tích chọn **Activated**.
    - Prescaler: **83**.
    - Counter Period: **124**.
@@ -205,15 +230,15 @@ while (1)
 
 ### 6.1. Thiết lập máy hiện sóng
 1. Kênh **CH1 (Vàng)**: Kẹp vào chân `PE9` (Tín hiệu PWM trước mạch lọc).
-2. Kênh **CH2 (Xanh)**: Kẹp vào điểm nối giữa trở $R$ và tụ $C$ (Tín hiệu sau lọc RC).
+2. Kênh **CH2 (Xanh)**: Kẹp vào điểm nối giữa trở R và tụ C (Tín hiệu sau lọc RC).
 3. Kẹp mass của cả 2 que đo vào `GND`.
-4. Timebase: Đặt ở mức $500\mu s\text{/div}$ để quan sát dạng sóng âm thanh tần số thấp, hoặc chuyển sang $5\mu s\text{/div}$ để phóng to sóng mang PWM $100\text{ kHz}$.
+4. Timebase: Đặt ở mức 500µ s/div để quan sát dạng sóng âm thanh tần số thấp, hoặc chuyển sang 5µ s/div để phóng to sóng mang PWM 100 kHz.
 
 ### 6.2. Phân tích hiện tượng vật lý
-1. **Ở thang đo $5\mu s\text{/div}$ (Phóng to sóng mang):**
-   - Kênh CH1 là chùm xung vuông sắc nét biên độ $3.3\text{V}$, chu kỳ đúng $10\mu s$ ($100\text{ kHz}$). Độ rộng mức cao liên tục thay đổi theo giá trị mẫu âm thanh.
+1. **Ở thang đo 5µ s/div (Phóng to sóng mang):**
+   - Kênh CH1 là chùm xung vuông sắc nét biên độ 3.3V, chu kỳ đúng 10µ s (100 kHz). Độ rộng mức cao liên tục thay đổi theo giá trị mẫu âm thanh.
    - Kênh CH2 là một đường điện áp tương đối phẳng, bằng giá trị trung bình tích phân của xung vuông: $V_{analog} = V_{DD} \times \text{Duty}$.
-2. **Ở thang đo $500\mu s\text{/div}$ (Dạng sóng âm thanh):**
+2. **Ở thang đo 500µ s/div (Dạng sóng âm thanh):**
    - Kênh CH1 dày đặc xung vuông do timebase nén lại.
    - Kênh CH2 vẽ nên một đường cong hình sin / âm thanh thoại trơn tru, hoàn toàn không còn vết răng cưa của sóng mang, chứng minh mạch lọc RC đã tích phân hoàn hảo tín hiệu số thành tín hiệu tương tự!
 
@@ -226,6 +251,6 @@ while (1)
 - Thu âm đoạn âm thanh thực tế phát ra từ loa khi bấm nút kích hoạt báo động.
 
 ### 7.2. Câu hỏi đánh giá
-1. *Tại sao tần số sóng mang PWM bắt buộc phải cao hơn rất nhiều (ít nhất gấp 10 lần) so với tần số âm thanh cần phát? Nếu ta chọn tần số PWM chỉ là $4\text{ kHz}$ thì người nghe sẽ nghe thấy âm thanh gì?*
-2. *Tại sao phải sử dụng ngắt `TIM6` định thời $125\mu s$ để nạp mẫu âm thanh mà không thể nạp trong vòng lặp `while(1)` bằng hàm `HAL_Delay()`?*
+1. *Tại sao tần số sóng mang PWM bắt buộc phải cao hơn rất nhiều (ít nhất gấp 10 lần) so với tần số âm thanh cần phát? Nếu ta chọn tần số PWM chỉ là 4 kHz thì người nghe sẽ nghe thấy âm thanh gì?*
+2. *Tại sao phải sử dụng ngắt `TIM6` định thời 125µ s để nạp mẫu âm thanh mà không thể nạp trong vòng lặp `while(1)` bằng hàm `HAL_Delay()`?*
 3. *Một mảng âm thanh PCM 8-bit dài 10 giây ở tần số lấy mẫu 8kHz chiếm bao nhiêu dung lượng bộ nhớ? Bộ nhớ Flash 1MB của STM32F407 có thể lưu trữ tối đa bao nhiêu giây âm thanh không nén loại này?*

@@ -1,20 +1,20 @@
 # BÀI THỰC HÀNH SỐ 12: LƯU TRỮ HỆ THỐNG TẬP TIN TRÊN THẺ NHỚ SD (FATFS) VÀ QUẢN LÝ MÃ NGUỒN BẰNG GIT
 **Học phần:** Kỹ thuật điều khiển thiết bị ngoại vi (STM32F407)  
-**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết SPI SD/FAT32 $\rightarrow$ Cấu hình FatFS $\rightarrow$ Lập trình Logging CSV $\rightarrow$ Thực hành Git CLI)  
+**Thời lượng:** 3 tiết (135 phút) | **Mô hình:** Studio (Lý thuyết SPI SD/FAT32 → Cấu hình FatFS → Lập trình Logging CSV → Thực hành Git CLI)  
 **Chuẩn đầu ra học phần (CLO):** CLO 1 (Kiến trúc FatFS & Sector SD), CLO 2 (Mạch SPI thẻ nhớ), CLO 3 (Lập trình I/O File), CLO 4 (Quản lý dự án với Git)  
-**Căn cứ giáo trình:** *ARM Education - Chương 9: Data Storage and Git Version Control (Ex 9.1 $\div$ 9.4)*
+**Căn cứ giáo trình:** *ARM Education - Chương 9: Data Storage and Git Version Control (Ex 9.1 – 9.4)*
 
 ---
 
 ## 1. MỤC TIÊU BÀI THÍ NGHIỆM
 1. **Lý thuyết Lưu trữ Dữ liệu & Hệ thống Tập tin Nhúng:**
-   - Phân tích nguyên lý giao tiếp thẻ MicroSD ở chế độ SPI Mode: Cấu trúc sector vật lý $512\text{ bytes}$, trình tự gửi lệnh khởi tạo (Lệnh `CMD0`, `CMD8`, `ACMD41`, `CMD58`).
+   - Phân tích nguyên lý giao tiếp thẻ MicroSD ở chế độ SPI Mode: Cấu trúc sector vật lý 512 bytes, trình tự gửi lệnh khởi tạo (Lệnh `CMD0`, `CMD8`, `ACMD41`, `CMD58`).
    - Nắm vững kiến trúc hệ thống tập tin **FAT (File Allocation Table - FAT16 / FAT32)**: Bảng phân vùng (Partition Table), Master Boot Record (MBR), Bảng chỉ mục FAT, và Thư mục gốc (Root Directory).
    - Nắm vững thư viện Middleware **FatFS** (Tác giả ChaN): Các tầng trừu tượng hóa Disk I/O Driver (`diskio.c`), API tập tin (`ff.c`), và tích hợp vào STM32Cube.
 2. **Kỹ thuật Lập trình:**
    - Cấu hình khối `SPI2` (`PB13` SCK, `PB14` MISO, `PB15` MOSI, `PB12` CS) kết nối khe cắm thẻ MicroSD.
    - Sử dụng các API FatFS: `f_mount()` gắn kết phân vùng, `f_open()` mở/tạo tệp, `f_printf()` ghi dữ liệu định dạng, `f_sync()` đẩy bộ đệm Flash, và `f_close()`.
-   - Lập trình tính năng **Nhật ký Sự kiện Nhúng (Data Logger)**: Tự động ghi nối các dòng dữ liệu định dạng CSV (`alarm_log.csv`) chứa mốc thời gian RTC, tên cảm biến, nhiệt độ và mã lỗi hệ thống khi có báo động (Ex 9.1 $\div$ 9.4).
+   - Lập trình tính năng **Nhật ký Sự kiện Nhúng (Data Logger)**: Tự động ghi nối các dòng dữ liệu định dạng CSV (`alarm_log.csv`) chứa mốc thời gian RTC, tên cảm biến, nhiệt độ và mã lỗi hệ thống khi có báo động (Ex 9.1 – 9.4).
 3. **Quản lý Phiên bản Mã nguồn Dự án Nhúng (Git CLI):**
    - Thiết lập kho lưu trữ Git cục bộ (`git init`) cho project STM32CubeIDE.
    - Cấu hình tệp `.gitignore` chuẩn nhúng (loại trừ các thư mục sinh mã trung gian `Debug/`, `Release/`).
@@ -27,7 +27,7 @@
 | :---: | :--- | :--- | :---: | :--- |
 | 1 | Bo mạch STM32F407 | STM32F407VGT6 | 1 | Kèm cáp nạp ST-Link |
 | 2 | Module khe cắm thẻ MicroSD SPI | Tích hợp IC hạ áp 3.3V và đệm trở kháng | 1 | Giao tiếp qua chuẩn SPI |
-| 3 | Thẻ nhớ MicroSD | Dung lượng $2\text{GB} \div 32\text{GB}$, định dạng FAT32 | 1 | Đã format sẵn FAT32 trên máy tính |
+| 3 | Thẻ nhớ MicroSD | Dung lượng 2GB – 32GB, định dạng FAT32 | 1 | Đã format sẵn FAT32 trên máy tính |
 | 4 | Đầu đọc thẻ nhớ USB | Cắm vào cổng USB máy tính | 1 | Kiểm tra trực tiếp tệp CSV |
 | 5 | Phần mềm máy tính | STM32CubeIDE, Git CLI (Git Bash) | 1 bộ | Thực hành code & quản lý repo |
 
@@ -46,22 +46,22 @@
 | `GND` | `GND` | Mass chung hệ thống | Bắt buộc nối mass |
 
 > [!IMPORTANT]
-> Thẻ MicroSD chạy ở mức logic chuẩn **$3.3\text{V}$**. Đường `MISO` (`PB14`) nên được bật điện trở kéo lên nội (`Pull-up`) trong STM32CubeMX để tránh xung nhiễu khi thẻ nhớ ở trạng thái ngắt kết nối (High-Z).
+> Thẻ MicroSD chạy ở mức logic chuẩn **3.3V**. Đường `MISO` (`PB14`) nên được bật điện trở kéo lên nội (`Pull-up`) trong STM32CubeMX để tránh xung nhiễu khi thẻ nhớ ở trạng thái ngắt kết nối (High-Z).
 
 ---
 
 ## 4. QUY TRÌNH CẤU HÌNH TRÊN STM32CubeMX
 1. **Cấu hình SPI2 (Khối giao tiếp thẻ nhớ):**
-   - Vào *Connectivity* $\rightarrow$ *SPI2*.
+   - Vào *Connectivity* → *SPI2*.
    - Mode: **Full-Duplex Master**.
    - Parameter Settings:
      - Data Size: **8 Bits**.
      - First Bit: **MSB First**.
      - Clock Polarity (CPOL): **Low**.
      - Clock Phase (CPHA): **1 Edge**.
-     - Baud Rate Prescaler: Ban đầu chọn **/32** hoặc **/64** (Tốc độ khởi tạo ban đầu của thẻ nhớ phải $< 400\text{ kHz}$). Sau khi khởi tạo xong có thể nâng lên **/4** ($10.5\text{ Mbps}$).
+     - Baud Rate Prescaler: Ban đầu chọn **/32** hoặc **/64** (Tốc độ khởi tạo ban đầu của thẻ nhớ phải < 400 kHz). Sau khi khởi tạo xong có thể nâng lên **/4** (10.5 Mbps).
 2. **Kích hoạt Middleware FATFS:**
-   - Vào mục *Middleware* $\rightarrow$ *FATFS*.
+   - Vào mục *Middleware* → *FATFS*.
    - Tích chọn **User-defined** (hoặc SD Card nếu dùng thư viện có sẵn).
    - Trong tab *Configuration*:
      - `_USE_MKFS`: Chọn **Enabled** (Cho phép format thẻ nhớ bằng code nếu cần).
@@ -235,5 +235,5 @@ git log --oneline --graph
 
 ### 7.2. Câu hỏi đánh giá
 1. *Tại sao khi kết thúc ghi dữ liệu bắt buộc phải gọi hàm `f_close()` hoặc `f_sync()`? Nếu rút thẻ nhớ đột ngột khi chưa gọi hàm này thì điều gì sẽ xảy ra với dữ liệu trên thẻ?*
-2. *Tại sao ở giai đoạn khởi động (Initialization) của thẻ nhớ SD, tần số xung nhịp SPI bắt buộc phải duy trì dưới $400\text{ kHz}$?*
+2. *Tại sao ở giai đoạn khởi động (Initialization) của thẻ nhớ SD, tần số xung nhịp SPI bắt buộc phải duy trì dưới 400 kHz?*
 3. *Tại sao các tệp nhị phân như `.elf`, `.hex`, `.o` không nên commit vào kho Git của dự án nhúng?*
