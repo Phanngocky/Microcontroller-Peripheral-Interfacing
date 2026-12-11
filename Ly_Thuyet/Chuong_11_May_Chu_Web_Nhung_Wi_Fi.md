@@ -102,6 +102,50 @@ SoC Wi-Fi ESP8266 tích hợp một bộ khuếch đại công suất cao tần 
 
 ---
 
+### 11.2.4. Vòng Đời Kết Nối TCP và Giải Phẫu Bản Tin HTTP/1.1 Trên Web Server Nhúng
+
+Khác với UDP gửi gói đơn lẻ không đảm bảo, giao thức **TCP** vận hành theo một máy trạng thái chặt chẽ gồm 3 pha:
+1. **Thiết lập kết nối (3-Way Handshake):** `CLOSED → LISTEN` (sau lệnh `AT+CIPSERVER=1,80`) → nhận `SYN` từ trình duyệt → `SYN_RCVD` (gửi `SYN+ACK`) → nhận `ACK` → **`ESTABLISHED`** (ESP8266 báo `<id>,CONNECT` về STM32).
+2. **Trao đổi bản tin HTTP/1.1:** Trình duyệt gửi yêu cầu `GET /... HTTP/1.1` (ESP8266 đẩy `+IPD,<id>,<len>:...`). Máy chủ STM32 bắt buộc phản hồi đủ 3 phần: *Status Line*, các trường *Header* tối thiểu và thân *Body* tách biệt bởi một dòng trống (`\r\n\r\n`).
+3. **Đóng kết nối giải phóng Socket (`AT+CIPCLOSE`):** Vì ESP8266 chỉ hỗ trợ tối đa **5 socket đồng thời (`link_id = 0..4`)**, nếu phản hồi HTTP thiếu trường `Connection: close` hoặc STM32 quên gọi `AT+CIPCLOSE=<id>`, trình duyệt hiện đại sẽ giữ kết nối sống (*HTTP Keep-Alive*) làm cạn sạch 5 socket chỉ sau vài lần tải lại trang (F5).
+
+| Mã trạng thái HTTP | Ý nghĩa chuẩn RFC 9110 | Tình huống áp dụng trên STM32 Web Server |
+| :---: | :--- | :--- |
+| `200 OK` | Yêu cầu hợp lệ, có kèm nội dung phản hồi | Phục vụ trang Dashboard HTML hoặc trả chuỗi JSON cảm biến `/api/status`. |
+| `302 Found` | Chuyển hướng tạm thời (`Location: /`) | Sau khi xử lý lệnh `/gate_open`, chuyển hướng trình duyệt về trang chủ tránh gửi lặp khi nhấn F5. |
+| `400 Bad Request` | Chuỗi yêu cầu sai cú pháp | Gói tin `+IPD` bị lỗi khung hoặc thiếu tham số bắt buộc. |
+| `404 Not Found` | Không tồn tại đường dẫn tài nguyên | Trình duyệt tự động yêu cầu `/favicon.ico` (cần trả nhanh `404` và đóng socket ngay!). |
+| `503 Service Unavailable` | Hệ thống tạm bận / quá tải | Khi thẻ SD hoặc cảm biến đang bận không thể đáp ứng yêu cầu. |
+
+### 11.2.5. Phân Tích Công Suất Nguồn RF và Ví Dụ Tính Toán Thiết Kế
+
+**Ví dụ tính toán 11.1 (Tính tỏa nhiệt IC nguồn `AMS1117-3.3V` và tụ bù xung dòng phát RF ESP8266):**
+1. *IC ổn áp tuyến tính `AMS1117-3.3V` (đóng gói `SOT-223`, điện trở nhiệt mối nối–môi trường R<sub>θJA</sub> ≈ 90 °C/W) hạ áp từ nguồn ngoài V<sub>in</sub> = 5.0 V xuống V<sub>out</sub> = 3.3 V cấp cho module ESP8266 có dòng đỉnh phát Wi-Fi I<sub>peak</sub> = 300 mA và dòng trung bình I<sub>avg</sub> = 120 mA. Hãy tính công suất tiêu tán nhiệt và độ tăng nhiệt độ của IC.*
+   - Công suất tỏa nhiệt tại dòng đỉnh 300 mA: `P_peak = (5.0 − 3.3) × 0.30 = 0.51 W`.
+   - Công suất tỏa nhiệt trung bình: `P_avg = (5.0 − 3.3) × 0.12 = 0.204 W` → Độ tăng nhiệt độ ổn định ΔT ≈ `0.204 × 90 ≈ 18.4 °C` (hoàn toàn an toàn). Lưu ý nếu cấp V<sub>in</sub> = 12 V, P<sub>avg</sub> tăng vọt lên `(12 − 3.3) × 0.12 = 1.04 W` (ΔT ≈ 94 °C — quá nóng, khi đó bắt buộc dùng mạch hạ áp xung *Buck DC-DC* thay vì ổn áp tuyến tính!).
+2. *Khi bộ khuếch đại công suất Wi-Fi bật xung dòng đột biến ΔI = 250 mA trong khoảng Δt = 100 µs trước khi vòng phản hồi IC nguồn kịp đáp ứng, nếu mắc tụ lọc hóa C = 100 µF sát chân VCC của ESP8266, độ sụt áp tức thời trên đường nguồn 3.3 V là bao nhiêu?*
+
+$$
+\Delta V = \frac{\Delta I \cdot \Delta t}{C} = \frac{0.25\text{ A} \times 100 \times 10^{-6}\text{ s}}{100 \times 10^{-6}\text{ F}} = 0.25\text{ V}
+$$
+
+Điện áp nguồn vẫn giữ ở `3.3 V − 0.25 V = 3.05 V > 3.0 V` (ngưỡng hoạt động tối thiểu của ESP8266), ngăn hoàn toàn hiện tượng tự khởi động lại (*Brown-out Reset*). Ghép song song thêm tụ gốm `100 nF` (ESR thấp) giúp triệt tiêu thêm các gai nhiễu cao tần MHz.
+
+**Ví dụ tính toán 11.2 (Đóng gói bản tin HTTP/1.1 đúng số byte cho `AT+CIPSEND`):** *Giả sử thân HTML động sinh ra bởi `snprintf()` có đúng `142 byte`. Tính tổng chiều dài bản tin cần truyền vào lệnh `AT+CIPSEND=0,<total_len>` khi kèm Header chuẩn:*
+
+```text
+HTTP/1.1 200 OK\r\n
+Content-Type: text/html; charset=utf-8\r\n
+Content-Length: 142\r\n
+Connection: close\r\n
+\r\n
+```
+
+- Đếm chính xác độ dài Header (mỗi `\r\n` tính là **2 byte**): `17 + 40 + 21 + 19 + 2 = 99 byte`.
+- Tổng chiều dài nạp cho `AT+CIPSEND`: **`total_len = 99 + 142 = 241 byte`** (`AT+CIPSEND=0,241\r\n`). Trong mã C, luôn dùng hàm `strlen(txBuffer)` tự động đo chiều dài tổng thay vì tự cộng nhẩm thủ công để tránh lệch byte làm ESP8266 bị treo chờ đủ dữ liệu.
+
+---
+
 ## 11.3. SƠ ĐỒ NGUYÊN LÝ & SƠ ĐỒ ĐẤU NỐI CHÂN CHI TIẾT
 
 ### 11.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)

@@ -66,6 +66,54 @@ Hiệp hội Công nghiệp Ô tô Vương quốc Anh (Motor Industry Software R
 
 ---
 
+### 5.2.4. Bản Đồ Bộ Nhớ Flash/SRAM và Hành Trình Khởi Động Trước `main()`
+
+Để quản lý bộ nhớ hiệu quả khi phần mềm mở rộng sang hàng chục mô-đun `.c`/`.h`, kỹ sư nhúng cần nắm rõ cách trình liên kết (*GNU ld* dựa trên tệp `STM32F407VETX_FLASH.ld`) ánh xạ từng thành phần mã C vào **512 KB Flash** và **192 KB SRAM** của STM32F407VET6:
+
+| Phân vùng (Section) | Vị trí lưu vật lý | Thành phần mã C tương ứng | Lưu ý kỹ thuật khi lập trình nhúng |
+| :--- | :---: | :--- | :--- |
+| `.isr_vector` | Flash (`0x0800 0000`) | Bảng Vector ngắt Cortex-M4 (địa chỉ đỉnh Stack ban đầu + con trỏ hàm ngắt) | Bắt buộc nằm ngay đầu vùng Flash khởi động. |
+| `.text` | Flash | Toàn bộ mã máy của các hàm C sau khi biên dịch | Bật tối ưu `-Os` hoặc `-O2` để cân bằng tốc độ và dung lượng. |
+| `.rodata` | Flash | Hằng số `const` (chuỗi `printf`, bảng font OLED, mảng âm thanh PCM) | Luôn thêm `const` cho bảng dữ liệu tĩnh để **không tốn SRAM**. |
+| `.data` | Flash (LMA) → SRAM (VMA) | Biến toàn cục và biến `static` **có giá trị khởi tạo khác 0** | Tốn **cả Flash lẫn SRAM**; `Reset_Handler` tự chép từ Flash sang SRAM trước khi vào `main()`. |
+| `.bss` | SRAM (`0x2000 0000`) | Biến toàn cục và biến `static` **chưa khởi tạo hoặc khởi tạo = 0** | Không tốn Flash; `Reset_Handler` tự xóa về `0` lúc khởi động. |
+| `Heap` | SRAM (mọc lên trên) | Bộ nhớ cấp phát động (`malloc`, `calloc`) | **Cấm dùng** trong firmware nhúng an toàn (tránh phân mảnh bộ nhớ). |
+| `Stack` | SRAM (mọc ngược từ đỉnh xuống) | Biến cục bộ, địa chỉ trả về hàm, ngữ cảnh ngắt NVIC (8 thanh ghi/lần lồng ngắt) | Mặc định `_Min_Stack_Size = 0x400` (1 KB); cần tăng lên 2–4 KB khi dùng FatFS/HTTP. |
+
+**Chuỗi khởi động chuẩn trước `main()`:** Khi cấp điện hoặc nhấn Reset, lõi ARM Cortex-M4 tự đọc 2 từ 32-bit đầu tiên tại `0x0800 0000` (nạp thanh ghi `MSP` — *Main Stack Pointer*) và `0x0800 0004` (nhảy vào `Reset_Handler`). `Reset_Handler` thực hiện tuần tự: (1) sao chép phân vùng `.data` từ Flash vào SRAM; (2) điền `0` toàn bộ phân vùng `.bss`; (3) gọi `SystemInit()` cấu hình FPU và bảng vector `VTOR`; (4) gọi hàm `main()` của người lập trình.
+
+### 5.2.5. Bảng Quy Tắc Trọng Tâm MISRA-C:2012 Cho Firmware STM32
+
+Tiêu chuẩn **MISRA-C:2012** (*Motor Industry Software Reliability Association*) được ứng dụng rộng rãi trong công nghiệp ô tô, y tế và tự động hóa nhằm loại trừ các hành vi không xác định (*Undefined Behavior*) của ngôn ngữ C ngay từ giai đoạn biên dịch:
+
+| Nhóm quy tắc | Mã MISRA tiêu biểu | Cách viết vi phạm (Rủi ro) | Cách viết đạt chuẩn công nghiệp |
+| :--- | :---: | :--- | :--- |
+| Kiểu dữ liệu tường minh | Dir 4.6 | `int count; unsigned long t;` (độ rộng phụ thuộc trình biên dịch) | `uint16_t count; uint32_t t;` (`#include <stdint.h>`) |
+| Đóng gói phạm vi tệp | Rule 8.7 / 8.8 | Khai báo biến nội bộ toàn cục không có `static` | Mọi biến/hàm nội bộ mô-đun đều gắn `static` trong tệp `.c` |
+| Cấu trúc `switch` an toàn | Rule 16.4 / 16.3 | Thiếu nhánh `default:` hoặc quên `break;` ngầm định | Luôn có nhánh `default:` xử lý trạng thái lỗi và `break;` rõ ràng |
+| Cấm cấp phát động | Dir 4.12 / Rule 21.3 | `char *buf = malloc(512);` (rò rỉ & phân mảnh SRAM) | Cấp phát tĩnh cố định: `static char buf[512];` |
+| So sánh con trỏ & mảng | Rule 18.1 | Truy cập `buf[idx]` không kiểm tra biên | Luôn kiểm tra `if (idx < sizeof(buf))` và `if (ptr != NULL)` |
+| Cấm đệ quy vô hạn | Rule 17.2 | Hàm tự gọi lại chính nó gây tràn `Stack` không dự đoán được | Chuyển toàn bộ sang vòng lặp hữu hạn xác định trước |
+| Tường minh phép gán | Rule 13.4 | `if (state = ALARM)` (nhầm phép gán `=` với so sánh `==`) | Viết tách biệt phép gán và điều kiện, bật cờ cảnh báo `-Wall -Werror` |
+
+### 5.2.6. Ví Dụ Phân Tích Tài Nguyên Bộ Nhớ và Thiết Kế Mô-đun
+
+**Ví dụ phân tích 5.1 (Đọc báo cáo biên dịch `arm-none-eabi-size`):** *Sau khi biên dịch dự án Smart Home 5 mô-đun trên STM32CubeIDE, cửa sổ Console hiển thị:*
+
+```text
+   text    data     bss     dec     hex filename
+  24680     216    4820   29716    7414 SmartHome_F407.elf
+```
+
+*Hãy tính chính xác dung lượng Flash và SRAM thực tế đang tiêu thụ trên chip `STM32F407VET6` (512 KB Flash, 192 KB SRAM) và cảnh báo rủi ro nếu hàm `ProcessWebPage()` khai báo biến cục bộ `char htmlBuf[2048];`.*
+
+**Lời giải:**
+- **Dung lượng Flash sử dụng** = `text + data` = `24,680 + 216 = 24,896 byte` ≈ **24.3 KB** (chiếm `4.7%` trong 512 KB Flash).
+- **Dung lượng SRAM tĩnh sử dụng** = `data + bss` = `216 + 4,820 = 5,036 byte` ≈ **4.9 KB** (chiếm `2.6%` trong 192 KB SRAM).
+- **Phân tích rủi ro tràn Stack:** Mặc dù SRAM còn trống rất nhiều (~187 KB), vùng `Stack` mặc định của Linker Script chỉ cấp phát `1024 byte` (`0x400`). Việc khai báo mảng cục bộ `char htmlBuf[2048]` sẽ lập tức đè lên vùng `.bss` lân cận gây lỗi *HardFault* khó truy vết. **Cách khắc phục chuẩn:** chuyển mảng đệm lớn thành `static char htmlBuf[2048];` (đưa vào `.bss`) hoặc tăng `_Min_Stack_Size` lên `0x1000` (4 KB) trong tệp `.ld`.
+
+---
+
 ## 5.3. BẢNG PHÂN BỔ TÀI NGUYÊN CHÂN PHẦN CỨNG TỔNG HỢP CÁC MÔ-ĐUN
 
 Hệ thống mã nguồn sau khi mô-đun hóa quản lý toàn diện các chân phần cứng trên STM32F407:

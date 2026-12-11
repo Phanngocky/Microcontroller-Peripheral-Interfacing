@@ -117,6 +117,59 @@ volatile uint8_t motionDetectedFlag = 0;
 
 ---
 
+### 7.2.4. Bản Đồ Thanh Ghi Cốt Lõi Khối SYSCFG, EXTI và NVIC (RM0090)
+
+Trên STM32F407, 16 đường ngắt ngoài (`EXTI0` – `EXTI15`) được chia sẻ cho tất cả các cổng `GPIOA` – `GPIOI` theo nguyên tắc **chỉ số chân trùng nhau dùng chung một bộ ghép kênh (Multiplexer)** trong thanh ghi `SYSCFG_EXTICR`: ví dụ `PA3`, `PB3`, `PC3`, `PD3`, `PE3` cùng đi vào `EXTI3` nên tại một thời điểm **chỉ chọn được duy nhất một chân** cho mỗi chỉ số `0..15`.
+
+| Thanh ghi | Trường bit trọng tâm | Quyền | Chức năng điều khiển & Lưu ý kỹ thuật |
+| :--- | :--- | :---: | :--- |
+| `RCC_APB2ENR` | `SYSCFGEN` (bit 14) | R/W | Bắt buộc bật clock cho khối `SYSCFG` trước khi ánh xạ chân GPIO sang `EXTI`. |
+| `SYSCFG_EXTICR1..4` | `EXTIx[3:0]` (4 bit mỗi line) | R/W | Chọn cổng nguồn cho từng line ngắt (`0000`: Port A, `0001`: Port B, `0010`: Port C, `0011`: Port D, `0100`: Port E). |
+| `EXTI_IMR` | `MR0..MR22` | R/W | Mặt nạ cho phép ngắt (*Interrupt Mask Register*): ghi `1` để cho phép đường ngắt gửi yêu cầu tới NVIC. |
+| `EXTI_RTSR` / `FTSR` | `TR0..TR22` | R/W | Chọn kích hoạt theo cạnh lên (*Rising*), cạnh xuống (*Falling*) hoặc đồng thời cả hai cạnh. |
+| `EXTI_PR` | `PR0..PR22` (*Pending Register*) | R/W1C | Cờ báo ngắt đang chờ. **Cơ chế đặc biệt:** phải **ghi mức `1`** vào bit tương ứng để xóa cờ (nếu quên xóa, CPU sẽ bị kẹt vĩnh viễn trong vòng lặp ngắt vô tận). |
+| `NVIC->ISER[0..2]` | Bit kích hoạt từng IRQ | R/W | Bật vector ngắt tương ứng trong lõi Cortex-M4 (`EXTI0..4` có vector riêng; `EXTI5..9` dùng chung `EXTI9_5_IRQn`; `EXTI10..15` dùng chung `EXTI15_10_IRQn`). |
+| `NVIC->IP[0..81]` | 4 bit cao `[7:4]` (16 mức ưu tiên) | R/W | Quy định thứ tự ưu tiên ngắt (**số càng nhỏ ưu tiên càng cao**, `0` là cao nhất, `15` là thấp nhất). |
+
+### 7.2.5. Cơ Chế Tối Ưu Độ Trễ Ngắt Của Cortex-M4 (Tail-Chaining & Late-Arriving)
+
+Khác với các vi điều khiển 8-bit phải lưu thanh ghi bằng phần mềm, bộ điều khiển **NVIC** của ARM Cortex-M4 phần cứng hóa toàn bộ quy trình chuyển ngữ cảnh:
+1. **Cất ngữ cảnh phần cứng (Hardware Stacking — 12 chu kỳ):** Khi ngắt xảy ra, NVIC tự động đẩy 8 thanh ghi (`R0–R3`, `R12`, `LR`, `PC`, `xPSR`) vào ngăn xếp song song với việc nạp địa chỉ ISR từ bảng Vector, giúp độ trễ chỉ khoảng `12 × 5.95 ns ≈ 71.4 ns`.
+2. **Nối đuôi ngắt (Tail-Chaining — 6 chu kỳ):** Nếu một ngắt thứ hai đang chờ ngay lúc ngắt thứ nhất kết thúc, NVIC bỏ qua hoàn toàn bước khôi phục rồi cất lại thanh ghi, nhảy thẳng sang ISR thứ hai chỉ tốn **6 chu kỳ (~35.7 ns)** thay vì 24 chu kỳ.
+3. **Ngắt đến muộn ưu tiên cao hơn (Late-Arriving):** Nếu đang trong quá trình Stacking cho ngắt ưu tiên thấp (`USART`, Priority 2) mà ngắt dừng khẩn cấp (`EXTI`, Priority 0) đột ngột xuất hiện, NVIC lập tức đổi hướng nạp vector của ngắt khẩn cấp vào thực thi trước mà không làm lãng phí chu kỳ nào.
+
+### 7.2.6. Ví Dụ Tính Toán Thiết Kế Tham Khảo
+
+**Ví dụ tính toán 7.1 (Năng lượng cảm kháng & gai điện áp cuộn dây Relay):** *Cuộn dây Relay 5 V có điện cảm L = 120 mH, nội trở R<sub>coil</sub> = 70 Ω, dòng làm việc ổn định I<sub>0</sub> = 5 V / 70 Ω ≈ 71.4 mA. Tính năng lượng từ trường tích trữ trong cuộn dây, ước tính đỉnh xung điện áp ngược nếu Transistor ngắt dòng trong t<sub>off</sub> = 5 µs mà **không có** Diode dập xung, và tính hằng số thời gian xả dòng τ khi có lắp Diode `1N4007`.*
+
+**Lời giải:**
+- Năng lượng từ trường tích trữ trong lõi cuộn dây:
+
+$$
+W = \frac{1}{2} L I_0^2 = \frac{1}{2} \times 0.120 \times (0.0714)^2 \approx 3.06 \times 10^{-4}\text{ J} = 0.306\text{ mJ}
+$$
+
+- Khi thiếu Diode dập xung, sức điện động tự cảm xấp xỉ:
+
+$$
+\lvert \mathcal{E} \rvert \approx L \frac{\Delta I}{\Delta t} = 0.120 \times \frac{0.0714}{5 \times 10^{-6}} \approx 1{,}714\text{ V}
+$$
+
+Điện áp hàng nghìn Vôn này lập tức đánh thủng tiếp giáp C–E của Transistor (giới hạn V<sub>CEO</sub> ≈ 40–60 V) và gây nhiễu EMI làm treo vi điều khiển STM32.
+- Khi mắc Diode `1N4007` song song ngược với cuộn dây, điện áp cực C bị kẹp an toàn ở `5 V + 0.7 V = 5.7 V`, và dòng điện xả êm qua vòng kín cuộn dây–Diode với hằng số thời gian:
+
+$$
+\tau = \frac{L}{R_{\text{coil}}} = \frac{0.120}{70} \approx 1.71\text{ ms}
+$$
+
+Sau khoảng `5τ ≈ 8.6 ms`, toàn bộ năng lượng cuộn cảm tiêu tán hết an toàn.
+
+**Ví dụ phân tích 7.2 (Phân cấp ưu tiên NVIC tránh treo `HAL_Delay`):** *Nếu cấu hình `NVIC_PRIORITYGROUP_4` (16 mức `Preemption Priority` từ 0 đến 15) với `SysTick` ở mức `15` và nút dừng khẩn cấp `EXTI4` ở mức `0`:*
+- Nếu người lập trình mắc sai lầm gọi `HAL_Delay(100)` bên trong `HAL_GPIO_EXTI_Callback()` (mức 0), ngắt `SysTick` (mức 15 — thấp hơn mức 0) sẽ **không bao giờ được phép chen ngang** để tăng biến `uwTick`, dẫn đến **treo chết toàn bộ hệ thống (Deadlock)**.
+- Do đó, nguyên tắc tuyệt đối là ISR chỉ cắt tải + đặt cờ `volatile`, còn mọi tác vụ định thời chờ đều thực thi bằng `HAL_GetTick()` trong vòng lặp `main()`.
+
+---
+
 ## 7.3. SƠ ĐỒ NGUYÊN LÝ & SƠ ĐỒ ĐẤU NỐI CHÂN CHI TIẾT
 
 ### 7.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)

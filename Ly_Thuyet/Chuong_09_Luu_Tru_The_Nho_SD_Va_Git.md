@@ -83,6 +83,57 @@ Mỗi lần biên dịch (Build Project), trình biên dịch GCC sinh ra hàng 
 
 ---
 
+### 9.2.5. So Sánh Giao Diện SPI Mode vs. SDIO 4-bit Trên Kit STM32 F4VE và Tập Lệnh Lõi SD
+
+Trên vi điều khiển STM32F407VET6 (đặc biệt trên bo mạch **STM32 F4VE** có sẵn khe thẻ MicroSD `U5`), thẻ nhớ hỗ trợ đồng thời hai chế độ giao tiếp vật lý khác biệt lớn về băng thông và độ phức tạp:
+
+| Tiêu chí so sánh | Chế độ SPI Mode (1-bit nối tiếp) | Chế độ SDIO 4-bit phần cứng (Khe `U5` trên F4VE) |
+| :--- | :--- | :--- |
+| **Chân sử dụng** | 4 dây (`SCK`, `MOSI`, `MISO`, `/CS`) | 6 dây chuyên dụng (`PC8–PC11` D0–D3, `PC12` CLK, `PD2` CMD) |
+| **Xung nhịp & Băng thông** | Tối đa ~21 MHz (1 bit/xung → ~1–1.5 MB/s thực tế) | `SDIOCLK` = 48 MHz, chia `/2` = 24 MHz × 4 bit (**tới 12 MB/s lý thuyết**) |
+| **Thanh ghi phần cứng chính** | `SPI_CR1`, `SPI_SR`, `SPI_DR` | `SDIO_POWER`, `SDIO_CLKCR`, `SDIO_ARG`, `SDIO_CMD`, `SDIO_RESP1..4`, `SDIO_DCTRL`, `SDIO_FIFO` |
+| **Hỗ trợ DMA** | Có (`DMA2` / `DMA1`) | Có (`DMA2_Stream3` / `Stream6` chuyên dụng cho SDIO) |
+| **Ứng dụng phù hợp** | Module MicroSD rời cắm breadboard, ghi nhật ký CSV nhẹ | Ghi dữ liệu tốc độ cao, phát âm thanh WAV trực tiếp từ thẻ, đọc tệp HTML lớn |
+
+**Tập lệnh khởi tạo và đọc/ghi Sector cốt lõi của thẻ SD (SD Spec v2.0+):**
+
+| Mã lệnh | Tên lệnh | Tham số chính | Chức năng trong trình tự khởi tạo & truy xuất Sector |
+| :---: | :--- | :--- | :--- |
+| `CMD0` | `GO_IDLE_STATE` | `0x00000000` (CRC `0x95`) | Đưa thẻ về trạng thái nghỉ Idle và chuyển sang chế độ SPI (khi kéo `/CS = 0`). |
+| `CMD8` | `SEND_IF_COND` | `0x000001AA` (CRC `0x87`) | Kiểm tra điện áp hoạt động 2.7–3.6 V và nhận diện thẻ chuẩn SDv2 / SDHC. |
+| `CMD55` + `ACMD41` | `SD_SEND_OP_COND` | `HCS = 1` (`0x40000000`) | Khởi động bộ điều khiển nội thẻ SDHC/SDXC cho đến khi nhận phản hồi `0x00` (Ready). |
+| `CMD58` | `READ_OCR` | `0x00000000` | Đọc thanh ghi `OCR`, kiểm tra bit `CCS` (`1` = định địa chỉ theo Sector cho thẻ SDHC ≥ 4 GB). |
+| `CMD17` | `READ_SINGLE_BLOCK` | Địa chỉ Sector 32-bit | Đọc trọn 1 khối **512 byte** dữ liệu từ thẻ nhớ. |
+| `CMD24` | `WRITE_BLOCK` | Địa chỉ Sector 32-bit | Ghi trọn 1 khối **512 byte** dữ liệu (kèm token bắt đầu `0xFE` và chờ thẻ hết bận). |
+
+### 9.2.6. Giải Phẫu Boot Sector FAT32 (512 Byte) và Ví Dụ Tính Toán Thiết Kế
+
+Sector đầu tiên của phân vùng FAT32 chứa **Khối tham số BIOS (BPB — BIOS Parameter Block)** giúp tầng Middleware **FatFS** tự động định vị mọi tệp tin trên thẻ nhớ:
+
+| Độ lệch (Offset) | Kích thước | Trường tham số BPB | Giá trị điển hình (Thẻ 8 GB FAT32) | Ý nghĩa kỹ thuật |
+| :---: | :---: | :--- | :---: | :--- |
+| `0x0B` | 2 byte | `BPB_BytsPerSec` | `512` (`0x0200`) | Kích thước 1 Sector vật lý chuẩn. |
+| `0x0D` | 1 byte | `BPB_SecPerClus` | `8` (hoặc `16`, `64`) | Số Sector trong 1 Cluster (`8 × 512 = 4096 byte = 4 KB`). |
+| `0x0E` | 2 byte | `BPB_RsvdSecCnt` | `32` | Số Sector dự trữ trước bảng FAT đầu tiên. |
+| `0x10` | 1 byte | `BPB_NumFATs` | `2` | Số bản sao bảng FAT (1 chính + 1 dự phòng chống hỏng). |
+| `0x24` | 4 byte | `BPB_FATSz32` | Tùy dung lượng | Số Sector chiếm dụng bởi mỗi bảng FAT32. |
+| `0x1FE` | 2 byte | `Signature` | `0x55AA` | Chữ ký xác nhận Boot Sector hợp lệ. |
+
+**Ví dụ tính toán 9.1 (Ngân sách dung lượng thẻ nhớ và hao mòn Flash NAND):** *Hệ thống Smart Home ghi nhật ký sự cố vào tệp `alarm_log.csv`, mỗi dòng dài trung bình `64 byte` (`2026-12-11,22:15:03,GAS_ALARM,TEMP=38.4,ADC=2450\r\n`). Giả sử hệ thống ghi định kỳ `1 bản ghi mỗi 5 phút` liên tục suốt 1 năm (365 ngày). Hãy tính tổng dung lượng lưu trữ trong 1 năm, số Cluster FAT32 (4 KB/Cluster) chiếm dụng và phân tích lợi ích của việc gom 8 bản ghi (512 byte) trước khi gọi `f_sync()`.*
+
+**Lời giải:**
+- Tổng số bản ghi trong 1 năm: `N_rec = (60 / 5) × 24 × 365 = 105,120 bản ghi`.
+- Tổng dung lượng dữ liệu CSV:
+
+$$
+\text{Size}_{\text{1 năm}} = 105{,}120 \times 64\text{ byte} = 6{,}727{,}680\text{ byte} \approx 6.42\text{ MB}
+$$
+
+- Số Cluster FAT32 (4096 byte/Cluster) chiếm dụng: `ceil(6,727,680 / 4,096) = 1,643 Clusters` (chỉ chiếm **0.08%** dung lượng thẻ 8 GB).
+- **Phân tích hệ số khuếch đại ghi (Write Amplification):** Nếu gọi `f_sync()` sau từng dòng `64 byte`, mỗi lần FatFS phải ghi lại nguyên 1 Sector `512 byte` dữ liệu cộng thêm 1 Sector cập nhật bảng thư mục (1024 byte ghi thực cho 64 byte hữu ích → khuếch đại ghi **16×**). Nếu gom 8 dòng định kỳ (đủ 512 byte) trong bộ đệm RAM rồi mới xả xuống thẻ (và chỉ gọi `f_sync()` ngay lập tức khi có sự cố cháy/gas khẩn cấp), tuổi thọ bộ nhớ Flash NAND của thẻ tăng lên gấp **8 lần** và giảm đáng kể thời gian chiếm dụng bus SPI/SDIO.
+
+---
+
 ## 9.3. SƠ ĐỒ NGUYÊN LÝ & SƠ ĐỒ ĐẤU NỐI CHÂN CHI TIẾT
 
 ### 9.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)

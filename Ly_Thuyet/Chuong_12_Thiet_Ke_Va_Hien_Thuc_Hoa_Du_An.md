@@ -66,6 +66,55 @@ Hệ thống nhúng công nghiệp đòi hỏi độ tin cậy và an toàn cự
 
 ---
 
+### 12.2.3. Phân Tích Định Lượng Thời Gian Thực (WCET & CPU Utilization) Cho Siêu Vòng Lặp
+
+Khi tích hợp đồng thời toàn bộ 12 phân hệ ngoại vi trên cùng một lõi `ARM Cortex-M4F` (168 MHz) theo kiến trúc siêu vòng lặp không chặn (*Non-blocking Cooperative Super-Loop*) kết hợp ngắt `NVIC`, tính khả thi thời gian thực phải được chứng minh định lượng bằng **Ngân sách tải CPU (CPU Utilization Budget)**:
+
+```math
+U_{\text{CPU}} = \sum_{i=1}^{n} \frac{C_i}{T_i} \le U_{\text{limit}} \quad (\text{Khuyến nghị công nghiệp: } U_{\text{limit}} \le 0.70)
+```
+
+Trong đó C<sub>i</sub> là **thời gian thực thi xấu nhất (WCET — Worst-Case Execution Time)** của tác vụ thứ i và T<sub>i</sub> là chu kỳ kích hoạt của tác vụ đó. Dành tối thiểu 30% băng thông CPU dự phòng giúp hệ thống hấp thụ an toàn các cụm sự kiện đột biến (ví dụ đồng thời xảy ra báo cháy, phát thoại 8 kHz, ghi thẻ SD và nhận gói HTTP).
+
+| STT | Tác vụ / Phân hệ Smart Home | Cơ chế chạy | Chu kỳ T<sub>i</sub> | WCET ước tính C<sub>i</sub> | Tải CPU (C<sub>i</sub> / T<sub>i</sub>) | Ngân sách SRAM chính |
+| :---: | :--- | :---: | :---: | :---: | :---: | :--- |
+| 1 | Ngắt an toàn EXTI (PIR, Dừng khẩn cấp) | NVIC Priority 0 | Sự kiện | 0.002 ms | < 0.01% | 8 byte cờ `volatile` |
+| 2 | Ngắt phát âm thanh PCM (`TIM6` 8 kHz) | NVIC Priority 1 | 0.125 ms | 0.0003 ms | 0.24% | 12 byte (dữ liệu ở Flash) |
+| 3 | Ngắt nhận UART BLE & Wi-Fi (`USART3/6`) | NVIC Priority 2 | ≥ 0.087 ms | 0.001 ms | ~1.15% | 512 byte Ring Buffer |
+| 4 | Quét bàn phím 4×4 & chống rung | Super-Loop | 20 ms | 0.05 ms | 0.25% | 32 byte trạng thái |
+| 5 | Đọc 4 kênh ADC + Lọc trượt + Vòng P LDR | Super-Loop | 50 ms | 0.12 ms | 0.24% | 64 byte đệm lọc |
+| 6 | Cập nhật màn hình OLED SPI (1024 B @ 10.5 MHz) | Super-Loop | 250 ms | 1.20 ms | 0.48% | 1024 byte Frame Buffer |
+| 7 | Cập nhật màn hình LCD I<sup>2</sup>C (32 ký tự) | Super-Loop | 500 ms | 14.0 ms | 2.80% | 64 byte chuỗi đệm |
+| 8 | Đọc DS18B20 (pha đọc sau 750 ms không chặn) | Super-Loop | 1000 ms | 2.50 ms | 0.25% | 16 byte |
+| 9 | Ghi nhật ký SD FatFS & phục vụ HTTP Dashboard | Sự kiện / 1 s | 1000 ms | 35.0 ms | 3.50% | 2048 byte đệm FatFS/HTML |
+| **Tổng** | **Toàn bộ hệ thống Smart Home Capstone** | **Kết hợp** | — | — | **~8.9% ≪ 70%** | **~4.2 KB / 192 KB SRAM** |
+
+### 12.2.4. Cơ Chế Tự Phục Hồi Công Nghiệp: Independent Watchdog (`IWDG`) & Brown-Out Reset (`BOR`)
+
+Một sản phẩm nhúng hoạt động 24/7 trong thực tế bắt buộc phải có hai lớp bảo vệ phần cứng chống treo và chống sụt áp:
+1. **Bộ giám sát độc lập (`IWDG` — Independent Watchdog):** Được nuôi bởi bộ dao động nội hoàn toàn độc lập `LSI` (~32 kHz), tiếp tục đếm lùi ngay cả khi thạch anh chính `HSE` bị hỏng hoặc CPU bị treo trong vòng lặp vô hạn do nhiễu EMI. Vòng lặp chính phải định kỳ nạp lại bộ đếm (*"kick/feed the watchdog"* qua `HAL_IWDG_Refresh()`) trước khi bộ đếm về 0; nếu quá hạn, `IWDG` tự động kích hoạt Reset cứng khôi phục toàn hệ thống.
+2. **Bảo vệ sụt áp phần cứng (`BOR` — Brown-Out Reset):** Được cấu hình trong *Option Bytes* của STM32F407 (chọn mức `BOR_LEVEL3`: ~2.70 V – 3.60 V). Khi điện áp nguồn sụt xuống dưới ngưỡng an toàn (ví dụ lúc mất điện lưới hoặc tải động cơ kéo sụt nguồn), `BOR` giữ chặt vi điều khiển ở trạng thái Reset cho đến khi điện áp ổn định trở lại, ngăn CPU chạy sai lệnh làm hỏng dữ liệu Flash/SD.
+
+**Ví dụ tính toán 12.1 (Cấu hình thời gian giám sát `IWDG` 2.0 giây trên STM32F407):** *Thiết lập bộ `IWDG` (f<sub>LSI</sub> = 32 kHz) sao cho hệ thống tự động Reset nếu vòng lặp chính bị treo quá `T_out = 2.0 s`. Tính bộ chia trước `IWDG_PR` và giá trị nạp lại 12-bit `IWDG_RLR` (tối đa 4095).*
+
+**Lời giải:**
+Áp dụng công thức định thời `IWDG`:
+
+$$
+T_{\text{out}} = \frac{\text{Prescaler} \times (\text{Reload} + 1)}{f_{\text{LSI}}}
+$$
+
+- Chọn bộ chia trước `Prescaler = 64` (`IWDG_PRESCALER_64`), tần số đếm lùi đạt `32,000 / 64 = 500 Hz` (chu kỳ `2 ms`/nhịp).
+- Tính giá trị thanh ghi nạp lại `Reload`:
+
+$$
+\text{Reload} = \frac{2.0\text{ s} \times 32{,}000\text{ Hz}}{64} - 1 = 1{,}000 - 1 = 999 \le 4095
+$$
+
+Nạp `Prescaler = 64` và `Reload = 999` (khoảng thời gian 2.0 s lớn gấp hơn 50 lần WCET xấu nhất ~35 ms của vòng lặp chính nên không bao giờ gây Reset giả, nhưng đảm bảo hệ thống tự hồi phục trong vòng 2 giây nếu gặp sự cố treo phần mềm).
+
+---
+
 ## 12.3. SƠ ĐỒ KHỐI TỔNG THỂ & BẢNG PHÂN BỔ CHÂN HỆ THỐNG MASTER (CONFLICT-FREE)
 
 ### 12.3.1. Sơ đồ khối tích hợp toàn hệ thống Smart Home Capstone

@@ -108,6 +108,59 @@ STM32F407 có một chân nguồn chuyên dụng `VBAT` (nối với pin cúc á
 
 ---
 
+### 4.2.4. Hiện Tượng Phím Ma (Ghosting), Che Phím (Masking) và Biện Pháp Triệt Tiêu
+
+Khi người dùng nhấn đồng thời **3 phím nằm trên 3 đỉnh của một hình chữ nhật** trong ma trận 4×4 (ví dụ nhấn cùng lúc phím `1` tại (H0, C0), phím `2` tại (H0, C1) và phím `4` tại (H1, C0)), dòng điện từ chân cột `C1` (đang kéo lên 3.3 V) sẽ chảy ngược qua phím `2` sang hàng `H0`, vòng qua phím `1` xuống cột `C0`, rồi đi qua phím `4` về hàng `H1` đang được kéo xuống mức `0`. Hậu quả là vi điều khiển đo thấy cột `C1 = 0` khi đang quét hàng `H1` và nhận nhầm rằng phím `5` tại (H1, C1) đang được nhấn mặc dù không ai chạm vào — đây là hiện tượng **Phím ma (*Ghosting*)**.
+
+- **Giải pháp phần cứng triệt để (N-Key Rollover):** Mắc nối tiếp một **Diode chuyển mạch nhanh (`1N4148`)** tại mỗi nút nhấn (cực Cathode hướng về phía đường Hàng `ROW`, cực Anode hướng về đường Cột `COL`). Diode chỉ cho dòng chảy theo một chiều từ Cột về Hàng đang kéo thấp và chặn đứng mọi đường dòng vòng ngược sang các hàng khác.
+- **Giải pháp phần mềm cho bàn phím màng không có Diode:** Nếu quét thấy đồng thời từ 2 cột trở lên bằng `0` trong cùng một chu kỳ quét hoặc tổng số phím bấm > 1, thuật toán bỏ qua khung quét đó cho đến khi người dùng nhả bớt phím.
+
+### 4.2.5. Bản Đồ Thanh Ghi Cốt Lõi Khối RTC STM32F407 (RM0090) và Trình Tự Bảo Vệ Ghi
+
+Khối `RTC` của STM32F407 nằm trong **miền nguồn dự phòng (*Backup Domain*)**, được cấp điện độc lập bởi chân `VBAT` (1.65 V – 3.6 V) khi nguồn chính `VDD` bị ngắt. Nhằm ngăn lỗi phần mềm vô tình làm sai lệch đồng hồ hệ thống, phần cứng áp dụng cơ chế bảo vệ ghi hai lớp (`PWR_CR.DBP` và khóa `RTC_WPR`):
+
+| Thanh ghi | Trường bit trọng tâm | Quyền | Chức năng & Cơ chế phần cứng |
+| :--- | :--- | :---: | :--- |
+| `PWR_CR` | `DBP` (bit 8 — *Disable Backup Domain Write Protection*) | R/W | Phải ghi `DBP = 1` trước khi được phép thay đổi cấu hình `RCC_BDCR` và thanh ghi `RTC`. |
+| `RCC_BDCR` | `RTCEN` (15), `RTCSEL[9:8]`, `LSERDY` (1), `LSEON` (0) | R/W | Bật thạch anh ngoài 32.768 kHz (`LSEON`), chọn nguồn clock RTC (`01`: LSE) và bật khối RTC. |
+| `RTC_WPR` | `KEY[7:0]` | W | Thanh ghi khóa bảo vệ: ghi liên tiếp 2 byte `0xCA` rồi `0x53` để mở khóa ghi các thanh ghi RTC. |
+| `RTC_PRER` | `PREDIV_A[22:16]` (7-bit), `PREDIV_S[14:0]` (15-bit) | R/W | Hai bộ chia tầng tạo xung 1 Hz: f<sub>ck_spre</sub> = f<sub>LSE</sub> / [(PREDIV_A + 1)(PREDIV_S + 1)] = 32768 / (128 × 256) = 1 Hz. |
+| `RTC_TR` | `HT`, `HU`, `MNT`, `MNU`, `ST`, `SU` (định dạng BCD) | R/W | Thanh ghi giờ–phút–giây hiện hành. **Lưu ý:** Sau khi đọc `RTC_TR`, bắt buộc phải đọc tiếp `RTC_DR` để mở khóa bộ đệm bóng (*Shadow Registers*). |
+| `RTC_DR` | `YT`, `YU`, `WDU`, `MT`, `MU`, `DT`, `DU` (định dạng BCD) | R/W | Thanh ghi năm–thứ–tháng–ngày tự động tính năm nhuận đến năm 2099. |
+| `RTC_CALR` | `CALP` (15), `CALM[8:0]` | R/W | Hiệu chuẩn số mịn (*Smooth Digital Calibration*) bù sai số thạch anh với độ phân giải **0.9537 ppm** trong dải `−487.1 ppm` đến `+488.5 ppm`. |
+| `RTC_BKP0R..19R` | 20 thanh ghi × 32-bit = **80 byte** | R/W | Vùng RAM dự phòng lưu mã cờ khởi tạo RTC (`0x32F2`), mã PIN hoặc trạng thái khóa hệ thống không mất khi mất điện. |
+
+### 4.2.6. Ví Dụ Tính Toán và Thiết Kế Bảng Trạng Thái FSM
+
+**Ví dụ tính toán 4.1:** *Thạch anh 32.768 kHz gắn trên bo STM32 F4VE có dung sai tần số danh định là `±20 ppm` (parts per million). Tính sai số thời gian tích lũy tối đa sau 30 ngày và sau 1 năm. Nếu đo thực tế đồng hồ chạy nhanh hơn chuẩn `+15.26 ppm`, hãy tính giá trị nạp vào thanh ghi hiệu chuẩn `RTC_CALR` (`CALP`, `CALM`).*
+
+**Lời giải:**
+- Số giây trong 30 ngày: `T_30d = 30 × 86,400 = 2,592,000 s`.
+- Sai số tối đa sau 30 ngày với độ lệch 20 ppm (20 × 10<sup>−6</sup>):
+
+$$
+\Delta t_{\text{30 ngày}} = 2{,}592{,}000 \times 20 \times 10^{-6} = 51.84\text{ giây/tháng} \implies \Delta t_{\text{1 năm}} \approx 630.7\text{ giây} \approx 10.5\text{ phút/năm}
+$$
+
+- Để làm chậm đồng hồ đi `−15.26 ppm`, ta đặt `CALP = 0` và tính số xung cần loại bỏ trong cửa sổ 32 giây (mỗi đơn vị `CALM` tương ứng 1 / 2<sup>20</sup> ≈ `0.9537 ppm`):
+
+$$
+\text{CALM} = \text{round}\left(\frac{15.26}{0.9537}\right) = \text{round}(16.00) = 16
+$$
+
+Nạp `CALP = 0, CALM = 16` vào `RTC_CALR` sẽ đưa sai số đồng hồ về dưới `±0.5 ppm` (~1.3 giây/tháng).
+
+**Ví dụ thiết kế 4.2 (Bảng chuyển trạng thái đầy đủ — State Transition Table):** *Kiểm chứng tính đầy đủ và tất định của FSM an ninh Smart Home 4 trạng thái trước khi lập trình C:*
+
+| Trạng thái hiện tại | Sự kiện: Cảm biến Gas/Nhiệt | Sự kiện: Nhập đúng PIN | Sự kiện: Nhập sai PIN (lần < 5) | Sự kiện: Sai PIN lần thứ 5 | Trạng thái đích & Hành động ngõ ra |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `DISARMED` | Bỏ qua / chỉ cảnh báo nhẹ | Chuyển → `ARMED` (bật bảo vệ) | Giữ nguyên `DISARMED` | Giữ nguyên `DISARMED` | LED Xanh sáng, Còi tắt |
+| `ARMED` | Chuyển → `ALARM` (chốt cứng + ghi RTC) | Chuyển → `DISARMED` | Tăng `errCount++`, chớp LED sai mã | Chuyển → `BLOCKED` | Giám sát liên tục, LED Vàng sáng |
+| `ALARM` | Duy trì `ALARM` | Xóa chốt, reset `errCount = 0` → `DISARMED` | Tăng `errCount++`, giữ báo động | Chuyển → `BLOCKED` | LED Đỏ nhấp nháy, Còi kêu theo nhịp |
+| `BLOCKED` | Duy trì `BLOCKED` | Vô hiệu hóa bàn phím (chờ hết thời gian khóa / Reset quản trị) | Bỏ qua | Duy trì `BLOCKED` | LED Khóa sáng liên tục, Còi hú liên tục |
+
+---
+
 ## 4.3. SƠ ĐỒ NGUYÊN LÝ & SƠ ĐỒ ĐẤU NỐI CHÂN CHI TIẾT
 
 ### 4.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)

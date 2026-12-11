@@ -127,6 +127,65 @@ So sánh giữa hai phương pháp lập trình điều phối thời gian:
 
 ---
 
+### 3.2.6. Mạch Tương Đương Ngõ Vào SAR ADC và Điều Kiện Thời Gian Lấy Mẫu Tối Thiểu
+
+Một lỗi thiết kế rất phổ biến khi đọc cảm biến tương tự có trở kháng nguồn cao (như cầu phân áp quang trở LDR hoặc biến trở 100 kΩ) là **giá trị ADC đo được bị sụt áp và nhiễu chéo giữa các kênh**. Nguyên nhân bắt nguồn từ mạch tương đương vật lý bên trong chân ADC của STM32F407 (*Datasheet DS8626*): mỗi chân Analog nối vào một công tắc bán dẫn có nội trở R<sub>ADC</sub> ≈ 6 kΩ và một tụ giữ mẫu nội C<sub>ADC</sub> ≈ 4 pF.
+
+Trong pha lấy mẫu (*Sampling Phase*), nguồn tín hiệu có trở kháng R<sub>AIN</sub> phải nạp điện tích cho tụ C<sub>ADC</sub> theo quy luật hàm mũ với hằng số thời gian τ = (R<sub>AIN</sub> + R<sub>ADC</sub>) · C<sub>ADC</sub>. Để điện áp trên tụ đạt chính xác trong phạm vi sai số dưới **1/4 LSB** (ở độ phân giải N = 12 bit), thời gian lấy mẫu tối thiểu bắt buộc thỏa mãn:
+
+$$
+t_{\text{sample,min}} \ge (R_{\text{AIN}} + R_{\text{ADC}}) \cdot C_{\text{ADC}} \cdot \ln\left(2^{N+2}\right) \approx 9.704 \cdot (R_{\text{AIN}} + R_{\text{ADC}}) \cdot C_{\text{ADC}}
+$$
+
+Từ công thức trên, ta lập bảng hướng dẫn chọn tham số `Sampling Time` (`ADC_SMPR`) trên STM32F407 tại xung nhịp chuẩn f<sub>ADCCLK</sub> = 21 MHz (chu kỳ T<sub>ADCCLK</sub> ≈ 47.62 ns):
+
+| Trở kháng nguồn R<sub>AIN</sub> | Thời gian nạp tối thiểu t<sub>sample,min</sub> | Số chu kỳ ADC tối thiểu | Giá trị chọn trong `ADC_SMPR` | Ứng dụng điển hình |
+| :---: | :---: | :---: | :---: | :--- |
+| ≤ 1 kΩ | ~0.27 µs | 6 chu kỳ | `15 Cycles` | Cảm biến có đệm Op-Amp, **LM35DZ** (trở kháng ra < 1 Ω) |
+| 5 – 10 kΩ | ~0.62 µs | 14 chu kỳ | `28` hoặc `56 Cycles` | Biến trở 10 kΩ, **MQ-2**, cầu phân áp 10 kΩ |
+| 20 – 50 kΩ | ~2.17 µs | 46 chu kỳ | `84` hoặc `112 Cycles` | Cầu phân áp **LDR** trong môi trường tối, cảm biến trở kháng cao |
+| > 50 kΩ | > 2.2 µs | > 50 chu kỳ | `144` / `480 Cycles` + tụ lọc 100 nF | Đo áp pin `VBAT`, cảm biến pH/độ ẩm (nên thêm Op-Amp đệm) |
+
+### 3.2.7. Bản Đồ Thanh Ghi Cốt Lõi Khối ADC1 và Bộ Đếm SysTick (RM0090)
+
+| Khối / Thanh ghi | Trường bit trọng tâm | Quyền | Chức năng điều khiển |
+| :--- | :--- | :---: | :--- |
+| `ADC_SR` | `EOC` (bit 1), `OVR` (bit 5), `STRT` (bit 4) | R/W0 | Báo kết thúc chuyển đổi (`EOC`), báo lỗi tràn dữ liệu chưa kịp đọc (`OVR`). |
+| `ADC_CR1` | `RES[25:24]`, `SCAN` (bit 8), `EOCIE` (bit 5) | R/W | Chọn độ phân giải (`00`: 12-bit, `01`: 10-bit), bật chế độ quét đa kênh (`SCAN`), bật ngắt `EOC`. |
+| `ADC_CR2` | `SWSTART` (30), `EXTEN[29:28]`, `DMA` (8), `CONT` (1), `ADON` (0) | R/W | Bật nguồn khối ADC (`ADON`), kích phát chuyển đổi bằng phần mềm (`SWSTART`) hoặc Timer trigger, bật DMA. |
+| `ADC_SMPR1/2` | `SMPx[2:0]` (3 bit mỗi kênh `IN0..IN18`) | R/W | Chọn thời gian lấy mẫu từ 3 đến 480 chu kỳ `ADCCLK` độc lập cho từng kênh. |
+| `ADC_SQR1/2/3` | `L[23:20]`, `SQ1..SQ16` | R/W | Thiết lập tổng số kênh quét (`L + 1`) và thứ tự chuyển đổi từng kênh trong chuỗi `Regular Group`. |
+| `ADC_DR` | `DATA[15:0]` | R | Thanh ghi kết quả 12-bit (căn phải mặc định); đọc `ADC_DR` tự động xóa cờ `EOC`. |
+| `ADC_CCR` | `TSVREFE` (23), `ADCPRE[17:16]` | R/W | Bật cảm biến nhiệt nội & `VREFINT` (`TSVREFE`), chọn bộ chia xung `PCLK2` (`/2, /4, /6, /8`). |
+| `SysTick->LOAD/VAL/CTRL` | `RELOAD[23:0]`, `CURRENT[23:0]`, `TICKINT`, `ENABLE` | R/W | Bộ đếm lùi 24-bit trong lõi Cortex-M4 nạp `168,000 - 1` sinh ngắt đúng 1 ms nuôi `HAL_GetTick()`. |
+
+### 3.2.8. Ví Dụ Tính Toán Thiết Kế Tham Khảo
+
+**Ví dụ tính toán 3.1:** *Cấu hình `ADC1` trên STM32F407 (bus `APB2` = 84 MHz, bộ chia `ADCPRE = /4`) đọc 4 kênh cảm biến liên tiếp (`PC0`–`PC3`) với thời gian lấy mẫu `56 Cycles` cho mỗi kênh. Hãy tính tần số xung `ADCCLK`, thời gian chuyển đổi của 1 kênh và tốc độ lấy mẫu tổng hợp của cả cụm 4 kênh.*
+
+**Lời giải:**
+- Tần số xung nhịp ADC: f<sub>ADCCLK</sub> = 84 MHz / 4 = **21 MHz** (thỏa mãn giới hạn phần cứng ≤ 36 MHz).
+- Thời gian chuyển đổi 1 kênh (12-bit):
+
+$$
+T_{\text{conv,1ch}} = \frac{56 + 12}{21 \times 10^6\text{ Hz}} = \frac{68}{21 \times 10^6} \approx 3.238\text{ }\mu\text{s}
+$$
+
+- Thời gian quét trọn 4 kênh liên tiếp: T<sub>4ch</sub> = 4 × 3.238 µs ≈ **12.95 µs**, tương ứng tốc độ lấy mẫu tối đa f<sub>s,4ch</sub> ≈ **77.2 kSPS** (dư sức đo các tín hiệu nhiệt độ, khí gas, ánh sáng biến thiên chậm < 100 Hz).
+
+**Ví dụ tính toán 3.2:** *Chứng minh tính đúng đắn của phép kiểm tra thời gian không chặn `(uint32_t)(now - lastTick) >= 500` khi bộ đếm `HAL_GetTick()` bị tràn vòng 32-bit, với mốc trước `lastTick = 0xFFFFFF00` (cách điểm tràn 256 ms) và thời điểm hiện tại `now = 0x00000100` (đã tràn qua 0 được 256 ms).*
+
+**Lời giải:**
+Theo số học modulo 2<sup>32</sup> trên kiểu số nguyên không dấu `uint32_t`:
+
+$$
+(\text{0x00000100} - \text{0xFFFFFF00}) \bmod 2^{32} = (\text{0x100000100} - \text{0xFFFFFF00}) = \text{0x00000200} = 512\text{ ms}
+$$
+
+Kết quả thu được là **512 ms** (bằng đúng 256 ms trước điểm tràn cộng 256 ms sau điểm tràn) và thỏa mãn `512 >= 500`, chứng tỏ thuật toán không bao giờ bị treo hay sai lệch tại mốc 49.7 ngày. Ngược lại, cách viết sai `if (HAL_GetTick() >= lastTick + 500)` sẽ bị tràn `lastTick + 500` về `0x000000F4`, làm điều kiện kích hoạt sai sớm ngay lập tức.
+
+---
+
 ## 3.3. SƠ ĐỒ NGUYÊN LÝ & SƠ ĐỒ ĐẤU NỐI CHÂN CHI TIẾT
 
 ### 3.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)

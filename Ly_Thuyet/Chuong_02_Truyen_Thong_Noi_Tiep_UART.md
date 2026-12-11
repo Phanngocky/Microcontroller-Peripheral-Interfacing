@@ -100,6 +100,77 @@ $$
 
 ---
 
+### 2.2.6. Bản Đồ Thanh Ghi Cốt Lõi Khối USART Trên STM32F407 (RM0090)
+
+Để chẩn đoán lỗi truyền thông và tối ưu hiệu năng khi cần thao tác cấp thấp, kỹ sư cần nắm vững 7 thanh ghi phần cứng cốt lõi của mỗi bộ `USART` (theo tài liệu tham chiếu *ST RM0090*):
+
+| Thanh ghi | Trường bit trọng tâm | Quyền | Chức năng điều khiển & Cơ chế phần cứng |
+| :--- | :--- | :---: | :--- |
+| `USART_SR` | `TXE` (bit 7), `TC` (bit 6), `RXNE` (bit 5), `IDLE` (bit 4), `ORE/NF/FE/PE` (bit 3..0) | R/W0 | Thanh ghi trạng thái: báo đệm phát trống (`TXE`), truyền xong hoàn toàn kể cả bit Stop (`TC`), có byte mới (`RXNE`), đường truyền rảnh (`IDLE`) và 4 cờ lỗi vật lý. |
+| `USART_DR` | `DR[8:0]` | R/W | Thanh ghi dữ liệu kép: ghi vào đẩy dữ liệu sang *Transmit Data Register (TDR)*; đọc ra lấy byte từ *Receive Data Register (RDR)*. |
+| `USART_BRR` | `DIV_Mantissa[15:4]`, `DIV_Fraction[3:0]` | R/W | Thanh ghi chia tần số sinh tốc độ Baud (số dấu chấm tĩnh 12.4 khi `OVER8 = 0`). |
+| `USART_CR1` | `OVER8` (15), `UE` (13), `M` (12), `PCE` (10), `RXNEIE` (5), `TE` (3), `RE` (2) | R/W | Thanh ghi điều khiển 1: bật khối USART (`UE`), chọn khung 8/9 bit (`M`), bật phát/thu (`TE`/`RE`), kích hoạt ngắt nhận (`RXNEIE`) và ngắt rảnh (`IDLEIE`). |
+| `USART_CR2` | `STOP[13:12]` | R/W | Thanh ghi điều khiển 2: chọn số bit Stop (`00`: 1 bit, `10`: 2 bit, `01`: 0.5 bit, `11`: 1.5 bit). |
+| `USART_CR3` | `DMAT` (7), `DMAR` (6), `CTSE/RTSE` (9..8), `EIE` (0) | R/W | Thanh ghi điều khiển 3: kích hoạt truyền/nhận tự động qua DMA, bắt tay phần cứng RTS/CTS và ngắt lỗi khung. |
+| `USART_GTPR` | `PSC[7:0]`, `GT[15:8]` | R/W | Bộ chia tần số và khoảng bảo vệ dành cho chế độ IrDA và SmartCard. |
+
+> [!IMPORTANT]
+> **Quy trình xóa cờ lỗi tràn dữ liệu `ORE` theo RM0090:** Khi cờ `ORE = 1`, khối nhận của STM32F407 sẽ ngừng sinh ngắt bình thường hoặc làm kẹt luồng `HAL_UART_Receive_IT()`. Để xóa cờ `ORE`, phần mềm bắt buộc thực hiện đúng trình tự 2 bước liên tiếp: **đọc thanh ghi `USART_SR` trước, sau đó đọc thanh ghi `USART_DR`** (thư viện HAL cung cấp sẵn macro `__HAL_UART_CLEAR_OREFLAG(&huartx)`).
+
+### 2.2.7. So Sánh Ba Phương Thức Phục Vụ UART và Kiến Trúc Bộ Đệm Vòng (Ring Buffer)
+
+Tại tốc độ `115200 bps` (khung 8N1 = 10 bit/byte), tốc độ dòng byte liên tục đạt **11,520 byte/giây**, tức cứ mỗi **86.8 µs** lại xuất hiện một byte mới. Nếu vòng lặp chính mất quá 86.8 µs để xử lý cảm biến hoặc cập nhật LCD mà dùng kỹ thuật thăm dò (*Polling*), byte kế tiếp sẽ ghi đè gây lỗi `ORE`. **Bảng 2.1** đối chiếu ba phương thức phục vụ UART phổ biến trong thực tế công nghiệp:
+
+| Phương thức | Cơ chế hoạt động | Tải CPU | Nguy cơ mất dữ liệu (`ORE`) | Phạm vi ứng dụng điển hình |
+| :--- | :--- | :---: | :---: | :--- |
+| **Polling** (`HAL_UART_Receive`) | CPU đứng chờ cờ `RXNE` trong vòng lặp | Rất cao | Cao nếu có tác vụ khác kéo dài > 1 chu kỳ byte | Gỡ lỗi đơn giản, nhận lệnh rời rạc tốc độ thấp |
+| **Interrupt** (`HAL_UART_Receive_IT`) | Mỗi byte đến sinh 1 ngắt NVIC, cất vào **Ring Buffer** | Trung bình | Thấp ở ≤ 115200 bps nếu ISR ngắn gọn | Giao tiếp PC Console, module BLE, tập lệnh AT |
+| **DMA + Ngắt `IDLE`** (`HAL_UARTEx_ReceiveToIdle_DMA`) | Bộ DMA tự chép trực tiếp chuỗi byte từ `USART_DR` vào SRAM; chỉ báo ngắt CPU khi hết gói tin | Cực thấp (< 1%) | Gần như bằng 0 ngay cả ở 921600 bps – 4.5 Mbps | Truyền khung dữ liệu lớn, Wi-Fi ESP8266, GPS, Modbus RTU |
+
+Trong mô hình **Interrupt + Ring Buffer**, ta duy trì mảng vòng kích thước luỹ thừa của 2 (ví dụ `BUF_SIZE = 256`) cùng hai chỉ số `volatile uint16_t head` (chỉ ISR ghi) và `volatile uint16_t tail` (chỉ `main()` đọc). Điều kiện bộ đệm rỗng là `head == tail`; điều kiện đầy là `((head + 1) & (BUF_SIZE - 1)) == tail`. Do mỗi con trỏ chỉ được ghi bởi duy nhất một phía (*Single-Producer Single-Consumer*), cơ chế này an toàn dữ liệu mà không cần khóa ngắt toàn cục.
+
+### 2.2.8. Ví Dụ Tính Toán Thiết Kế Tham Khảo
+
+**Ví dụ tính toán 2.1:** *Tính giá trị nạp vào thanh ghi `USART_BRR`, tốc độ Baud thực tế và sai số phần trăm cho cổng `USART1` (nối bus `APB2`, f<sub>PCLK2</sub> = 84 MHz, chế độ `OVER8 = 0`) khi cấu hình tốc độ cao `921600 bps`.*
+
+**Lời giải:**
+Áp dụng công thức tính `USARTDIV`:
+
+```math
+\text{USARTDIV} = \frac{84{,}000{,}000}{16 \times 921{,}600} = 5.696615
+```
+
+- Phần nguyên: `DIV_Mantissa = 5 = 0x05`.
+- Phần lẻ 4-bit: `DIV_Fraction = round(0.696615 × 16) = round(11.1458) = 11 = 0x0B`.
+- Giá trị nạp thanh ghi: `USART1->BRR = (0x05 << 4) | 0x0B = 0x005B`.
+- Tốc độ Baud thực tế tạo ra bởi phần cứng:
+
+```math
+\text{Baud}_{\text{thực}} = \frac{84{,}000{,}000}{16 \times (5 + \frac{11}{16})} = \frac{84{,}000{,}000}{91} \approx 923{,}076.9\text{ bps}
+```
+
+- Sai số tương đối:
+
+```math
+\text{Error} = \frac{\lvert 923{,}076.9 - 921{,}600 \rvert}{921{,}600} \times 100\% \approx 0.16\% \ll 2.5\%
+```
+
+Sai số chỉ 0.16%, hoàn toàn nằm trong vùng an toàn truyền thông tin cậy ở tốc độ 921600 bps.
+
+**Ví dụ tính toán 2.2:** *Một hệ thống Smart Home nhận bản tin liên tục từ máy tính qua `USART1` ở tốc độ `115200 bps` (khung 8N1). Biết vòng lặp chính `while (1)` có thời gian xử lý xấu nhất (khi cập nhật màn hình LCD/OLED) là `T_loop,max = 15 ms`. Hãy xác định kích thước tối thiểu của Ring Buffer nhận để đảm bảo không tràn bộ đệm.*
+
+**Lời giải:**
+- Tốc độ nhận tối đa ở 115200 bps (10 bit/byte): `R_byte = 115,200 / 10 = 11,520 byte/s`.
+- Số byte tối đa dồn tới trong khoảng thời gian vòng lặp bận `15 ms`:
+
+```math
+N_{\min} = 11{,}520\text{ byte/s} \times 0.015\text{ s} = 172.8\text{ byte}
+```
+
+- Chọn kích thước chuẩn luỹ thừa của 2 lớn hơn với hệ số dự phòng an toàn: **`BUF_SIZE = 256 byte`** (cho phép dùng phép toán mặt nạ `& 0xFF` thay cho phép chia lấy dư `%`).
+
+---
+
 ## 2.3. SƠ ĐỒ NGUYÊN LÝ & SƠ ĐỒ ĐẤU NỐI CHÂN CHI TIẾT
 
 ### 2.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)

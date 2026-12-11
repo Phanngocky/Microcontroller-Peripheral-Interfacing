@@ -222,6 +222,70 @@ Dòng điện này làm cuộn dây loa bị nung nóng cháy cuộn voice coil 
 
 ---
 
+### 8.2.5. Bản Đồ Thanh Ghi Cốt Lõi Khối Timer PWM (`TIM1`, `TIM4`, `TIM6`) Trên STM32F407
+
+Hiểu rõ cơ chế thanh ghi bóng (*Shadow Registers / Preload*) giúp tránh hoàn toàn hiện tượng xung PWM bị méo cạnh (*Glitch*) khi thay đổi độ rộng xung liên tục trong vòng điều khiển hồi tiếp hoặc phát âm thanh 8 kHz:
+
+| Thanh ghi | Trường bit trọng tâm | Quyền | Chức năng điều khiển & Lưu ý kỹ thuật |
+| :--- | :--- | :---: | :--- |
+| `TIMx_CR1` | `ARPE` (bit 7), `DIR` (bit 4), `CEN` (bit 0) | R/W | Bật bộ đếm (`CEN`), chọn đếm lên/xuống (`DIR`), bật bộ đệm nạp trước cho `ARR` (`ARPE = 1`). |
+| `TIMx_PSC` | `PSC[15:0]` | R/W | Bộ chia trước 16-bit (`1..65536`); tần số đếm thực f<sub>CNT</sub> = f<sub>TIM</sub> / (PSC + 1). |
+| `TIMx_ARR` | `ARR[15:0]` (32-bit ở `TIM2/5`) | R/W | Giá trị tự nạp lại xác định chu kỳ PWM: T<sub>PWM</sub> = (ARR + 1) / f<sub>CNT</sub>. |
+| `TIMx_CCMR1/2` | `OCxM[2:0]`, `OCxPE` (Preload) | R/W | Chọn chế độ `110` (**PWM Mode 1**). Bật `OCxPE = 1` để giá trị mới ghi vào `CCRx` chỉ có hiệu lực tại sự kiện cập nhật chu kỳ tiếp theo (*Update Event*), **chống méo xung giữa chu kỳ**. |
+| `TIMx_CCER` | `CCxP` (cực tính), `CCxE` (bật kênh) | R/W | Bật xuất tín hiệu PWM ra chân vật lý (`CCxE = 1`) và chọn cực tính cao/thấp (`CCxP`). |
+| `TIMx_CCR1..4` | `CCRx[15:0]` | R/W | Thanh ghi so sánh trực tiếp quyết định hệ số chu kỳ Duty Cycle của từng kênh độc lập. |
+| `TIM1_BDTR` | `MOE` (bit 15 — *Main Output Enable*) | R/W | **Riêng Advanced Timer (`TIM1`, `TIM8`):** bắt buộc phải đặt `MOE = 1` (HAL tự thực hiện trong `HAL_TIM_PWM_Start`) thì chân `PA8` mới thực sự xuất xung PWM! |
+| `TIM6_DIER` / `SR` | `UIE` (bit 0), `UIF` (bit 0) | R/W | Bật ngắt tràn chu kỳ (`UIE`) và cờ báo ngắt (`UIF`) trên Basic Timer `TIM6` nuôi nhịp phát âm thanh 8 kHz. |
+
+### 8.2.6. Chất Lượng Âm Thanh Số (SQNR) và Tiêu Chuẩn Ổn Định Vòng Kín Hồi Tiếp
+
+1. **Tỷ số tín hiệu trên nhiễu lượng tử (SQNR — Signal-to-Quantization-Noise Ratio):** Khi số hóa tín hiệu âm thanh liên tục bằng N bit lượng tử hóa tuyến tính (PCM), sai số làm tròn tạo ra nền nhiễu lượng tử có tỷ số SNR lý thuyết xác định theo công thức kinh điển:
+
+$$
+\text{SQNR}_{\text{dB}} \approx 6.02 \cdot N + 1.76\text{ dB}
+$$
+
+Với chuẩn **PCM 8-bit (`N = 8`)**, SQNR đạt ≈ **49.9 dB** — vượt chuẩn thoại điện thoại truyền thống, hoàn toàn đủ rõ cho thông báo cảnh báo cháy nổ trong khi dung lượng lưu trữ chỉ tốn đúng **8 KB cho mỗi giây âm thanh** ở tần số lấy mẫu 8 kHz (dễ dàng lưu trữ trực tiếp 10–30 giây thoại ngay trên bộ nhớ Flash 512 KB của STM32F407VET6 mà không cần thẻ nhớ ngoài).
+
+2. **Tiêu chuẩn chọn hệ số khuếch đại K<sub>p</sub> trong vòng điều khiển hồi tiếp độ sáng:**
+   - Nếu chọn **K<sub>p</sub> quá nhỏ:** hệ thống đáp ứng chậm chạp khi độ sáng môi trường thay đổi đột ngột và để lại sai số xác lập lớn.
+   - Nếu chọn **K<sub>p</sub> quá lớn:** mỗi bước hiệu chỉnh vượt quá điểm đặt (*Overshoot*), khiến đèn LED nhấp nháy dao động liên tục qua lại quanh ngưỡng mục tiêu (hiện tượng *Hunting*).
+   - Thực nghiệm chuẩn kỹ thuật: bắt đầu từ K<sub>p</sub> = 0.05, tăng dần theo bước 0.05 kết hợp **vùng chết (Deadband ±20 đơn vị ADC)** và chu kỳ lấy mẫu cố định `T_s = 20–50 ms` cho đến khi hệ thống đạt thời gian xác lập < 0.5 s mà không dao động.
+
+### 8.2.7. Ví Dụ Tính Toán Thiết Kế Tham Khảo
+
+**Ví dụ tính toán 8.1 (Thiết kế bộ Timer PWM điều khiển LED RGB tần số 2 kHz, độ phân giải 0.1%):** *Sử dụng `TIM4` trên bus `APB1` (f<sub>TIM4</sub> = 2 × 42 MHz = 84 MHz). Yêu cầu tần số PWM f<sub>PWM</sub> = 2 kHz và độ phân giải 1000 bậc (`0.1%` mỗi nấc). Tính giá trị `PSC`, `ARR` và giá trị `CCR1` để đặt độ sáng LED Đỏ ở mức `35%`.*
+
+**Lời giải:**
+- Để đạt độ phân giải 1000 bậc (`0.1%`), chọn `ARR + 1 = 1000` → **`ARR = 999`**.
+- Tính hệ số chia trước `PSC`:
+
+```math
+\text{PSC} + 1 = \frac{f_{\text{TIM4}}}{f_{\text{PWM}} \times (\text{ARR} + 1)} = \frac{84{,}000{,}000}{2{,}000 \times 1{,}000} = 42 \implies \text{PSC} = 41
+```
+
+- Giá trị nạp vào thanh ghi `TIM4->CCR1` cho Duty Cycle `35%`: **`CCR1 = 0.35 × 1000 = 350`**.
+
+**Ví dụ tính toán 8.2 (Ngân sách bộ nhớ Flash & Tải CPU khi phát âm thanh thoại 8 kHz):** *Hệ thống cần phát câu cảnh báo thoại *"Cảnh báo phát hiện rò rỉ khí gas"* dài `6.5 giây` ở chuẩn PCM 8-bit, tần số lấy mẫu 8 kHz. Giả sử mỗi lần thực thi ngắt `TIM6` (nạp mẫu vào `TIM1->CCR1`) tiêu tốn `45 chu kỳ CPU` ở xung nhịp 168 MHz. Hãy tính dung lượng Flash chiếm dụng và tỷ lệ phần trăm tải CPU.*
+
+**Lời giải:**
+- Dung lượng bộ nhớ Flash cần thiết (lưu trong phân vùng `.rodata` bằng `const uint8_t`):
+
+$$
+\text{Size}_{\text{Flash}} = 8{,}000\text{ mẫu/s} \times 6.5\text{ s} \times 1\text{ byte/mẫu} = 52{,}000\text{ byte} \approx 50.8\text{ KB}
+$$
+
+(Chỉ chiếm khoảng **9.9%** trong tổng số 512 KB Flash của STM32F407VET6).
+- Tải CPU do trình ngắt phát âm thanh 8 kHz gây ra:
+
+```math
+\text{CPU Load} = \frac{8{,}000\text{ ngắt/s} \times 45\text{ chu kỳ/ngắt}}{168{,}000{,}000\text{ chu kỳ/s}} \times 100\% \approx 0.214\%
+```
+
+Tải CPU chỉ **0.21%**, chứng minh kiến trúc Dual-Timer PWM DAC giải phóng hơn 99.7% năng lực xử lý cho các tác vụ giám sát an ninh, OLED, BLE và Web Server chạy đồng thời.
+
+---
+
 ## 8.3. SƠ ĐỒ NGUYÊN LÝ & SƠ ĐỒ ĐẤU NỐI CHÂN CHI TIẾT
 
 ### 8.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)

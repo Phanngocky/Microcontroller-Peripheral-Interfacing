@@ -401,6 +401,57 @@ void OLED_PlotTemperature(float tempC)
 
 ---
 
+### 6.5.5. Bản Đồ Thanh Ghi Cốt Lõi Khối I<sup>2</sup>C và SPI Trên STM32F407 (RM0090)
+
+Để làm chủ giao tiếp vi mạch và chẩn đoán nhanh lỗi kẹt bus (treo đường `SDA`) hay lệch pha xung nhịp SPI, kỹ sư cần nắm vững các thanh ghi phần cứng trọng tâm của hai khối ngoại vi này:
+
+| Khối / Thanh ghi | Trường bit trọng tâm | Quyền | Chức năng điều khiển & Chẩn đoán |
+| :--- | :--- | :---: | :--- |
+| `I2C_CR1` | `SWRST` (15), `ACK` (10), `STOP` (9), `START` (8), `PE` (0) | R/W | Bật khối I<sup>2</sup>C (`PE`), phát xung `START`/`STOP`, bật gửi `ACK`, reset mềm khi kẹt bus (`SWRST`). |
+| `I2C_CR2` | `FREQ[5:0]` | R/W | Khai báo tần số xung nhịp bus `APB1` tính theo MHz (giá trị `42` cho `PCLK1 = 42 MHz`). |
+| `I2C_CCR` | `F/S` (15), `DUTY` (14), `CCR[11:0]` | R/W | Chọn Standard Mode (100 kHz) / Fast Mode (400 kHz) và hệ số chia tạo tần số `SCL`. |
+| `I2C_TRISE` | `TRISE[5:0]` | R/W | Giới hạn thời gian tăng sườn lên tối đa của `SCL` theo chuẩn I<sup>2</sup>C (`t_r,max / T_PCLK1 + 1`). |
+| `I2C_SR1` / `SR2` | `SB` (0), `ADDR` (1), `TXE` (7), `AF` (10), `BUSY` (SR2.1) | R/W0 | Cờ báo đã phát START (`SB`), khớp địa chỉ (`ADDR`), lỗi không có phản hồi `NACK` (`AF` — *Acknowledge Failure*), bus đang bận (`BUSY`). |
+| `SPI_CR1` | `DFF` (11), `SSM/SSI` (9..8), `SPE` (6), `BR[5:3]`, `MSTR` (2), `CPOL` (1), `CPHA` (0) | R/W | Chọn Master (`MSTR`), bật SPI (`SPE`), chia tốc độ `/2.. /256` (`BR`), chế độ Mode 0–3 (`CPOL/CPHA`), quản lý chân NSS phần mềm (`SSM/SSI`). |
+| `SPI_SR` | `BSY` (7), `OVR` (6), `TXE` (1), `RXNE` (0) | R | Kiểm tra đệm phát trống (`TXE`), có byte nhận (`RXNE`) và cờ đang bận truyền (`BSY` — **bắt buộc chờ `BSY == 0` trước khi kéo `/CS` lên mức 1**!). |
+
+> [!TIP]
+> **Quy trình gỡ kẹt bus I<sup>2</sup>C (Bus Clear Sequence):** Nếu vi điều khiển bị Reset giữa chừng khi Slave đang kéo `SDA = 0`, cờ `I2C_SR2.BUSY` sẽ bị kẹt vĩnh viễn ở mức `1`. Cách khắc phục chuẩn kỹ thuật là tạm chuyển chân `SCL` về `GPIO_Output Open-Drain`, phát liên tiếp **9 xung vuông `SCL`** để Slave nhả `SDA`, tạo một xung `STOP` giả lập rồi mới khởi tạo lại ngoại vi `I2C1`.
+
+### 6.5.6. Ví Dụ Tính Toán Thiết Kế Tham Khảo
+
+**Ví dụ tính toán 6.1 (Thiết kế bus I<sup>2</sup>C Standard Mode 100 kHz trên STM32F407):** *Cho `I2C1` nối bus `APB1` (f<sub>PCLK1</sub> = 42 MHz, chu kỳ T<sub>PCLK1</sub> ≈ 23.81 ns), điện dung ký sinh bus C<sub>b</sub> = 150 pF, V<sub>DD</sub> = 3.3 V, V<sub>OL,max</sub> = 0.4 V, dòng chìm tối đa I<sub>OL</sub> = 3 mA. Hãy tính dải điện trở kéo lên R<sub>p</sub> hợp lệ và giá trị nạp vào các thanh ghi `I2C_CR2`, `I2C_CCR`, `I2C_TRISE`.*
+
+**Lời giải:**
+- Giới hạn dưới điện trở kéo lên (đảm bảo không quá dòng chìm 3 mA):
+
+$$
+R_{p,\min} = \frac{3.3\text{ V} - 0.4\text{ V}}{0.003\text{ A}} = 966.7\text{ }\Omega
+$$
+
+- Giới hạn trên điện trở kéo lên (đảm bảo thời gian tăng cạnh t<sub>r</sub> ≤ 1000 ns ở Standard Mode):
+
+$$
+R_{p,\max} = \frac{t_{r,\max}}{0.8473 \cdot C_b} = \frac{1000 \times 10^{-9}}{0.8473 \times 150 \times 10^{-12}} \approx 7.87\text{ k}\Omega
+$$
+
+→ Chọn điện trở chuẩn **`R_p = 4.7 kΩ`** (nằm an toàn trong dải `0.97 kΩ – 7.87 kΩ`).
+- Thông số thanh ghi `I2C1` tại f<sub>PCLK1</sub> = 42 MHz, f<sub>SCL</sub> = 100 kHz (T<sub>high</sub> = T<sub>low</sub> = 5 µs):
+  - `I2C_CR2.FREQ` = **`42`**.
+  - `I2C_CCR` = `5000 ns / 23.81 ns` = **`210`** (`0x00D2`).
+  - `I2C_TRISE` = `1000 ns / 23.81 ns + 1` = **`43`** (`0x2B`).
+
+**Ví dụ tính toán 6.2 (Giải mã dữ liệu nhiệt độ âm DS18B20 và so sánh băng thông OLED):**
+1. *Giả sử cảm biến DS18B20 đọc được 2 byte Scratchpad là `Temp_MSB = 0xFF` và `Temp_LSB = 0x5E`. Tính nhiệt độ thực tế (°C).*
+   - Ghép 16-bit có dấu (mã bù hai): `raw = 0xFF5E`.
+   - Đổi từ mã bù hai sang giá trị thập phân âm: `−((0xFFFF − 0xFF5E) + 1) = −(0x00A1 + 1) = −0x00A2 = −162`.
+   - Nhiệt độ thực: `T = −162 × 0.0625 = −10.125 °C`.
+2. *So sánh thời gian truyền 1 khung hình OLED 1024 byte qua I<sup>2</sup>C Fast Mode (400 kHz, 9 xung/byte gồm ACK) với SPI1 (10.5 MHz, 8 xung/byte):*
+   - Qua I<sup>2</sup>C 400 kHz: t<sub>I2C</sub> = (1024 × 9) / 400,000 = **23.04 ms** (tối đa ~43 FPS, chiếm đáng kể thời gian bus).
+   - Qua SPI1 10.5 MHz: t<sub>SPI</sub> = (1024 × 8) / 10,500,000 = **0.78 ms** — nhanh gấp **~29.5 lần**, phù hợp vẽ biểu đồ thời gian thực không giật hình.
+
+---
+
 ## 6.6. BẢNG SO SÁNH TOÀN DIỆN: SONG SONG vs 1-WIRE vs I<sup>2</sup>C vs SPI
 *(Tổng hợp kiến trúc Under the Hood)*
 

@@ -82,6 +82,50 @@ Module BLE HC-08/HM-10 tích hợp sẵn vi điều khiển độc lập chạy 
 
 ---
 
+### 10.2.4. Tham Số Kết Nối BLE, Kích Thước Gói MTU và So Sánh Chuẩn Không Dây
+
+Trong giai đoạn đã kết nối (*Connected State*), hiệu năng truyền dữ liệu và mức tiêu thụ năng lượng của liên kết BLE được điều khiển trực tiếp bởi 3 tham số thương lượng giữa Smartphone (**Central**) và module BLE (**Peripheral**):
+1. **Chu kỳ kết nối (`Connection Interval` — CI):** Khoảng thời gian giữa hai sự kiện trao đổi gói RF liên tiếp, nằm trong dải **7.5 ms – 4.0 s** (bội số của 1.25 ms). CI nhỏ cho độ trễ điều khiển cổng thấp nhưng tiêu hao pin nhanh hơn; CI lớn tiết kiệm pin cho cảm biến môi trường.
+2. **Độ trễ bỏ qua của thiết bị tớ (`Slave Latency`):** Số chu kỳ CI liên tiếp mà Peripheral được phép tiếp tục ngủ sâu nếu không có dữ liệu mới gửi lên điện thoại mà không bị ngắt kết nối.
+3. **Giới hạn kích thước gói ứng dụng (`ATT_MTU`):** Chuẩn BLE 4.0/4.1 quy định `ATT_MTU = 23 byte`, trong đó 3 byte dành cho tiêu đề giao thức ATT (`Opcode` 1 B + `Attribute Handle` 2 B), nên mỗi gói *Notification* / *Write* chỉ mang tối đa **20 byte dữ liệu ứng dụng**. Do đó, mọi bản tin trạng thái Smart Home dài hơn 20 byte sẽ bị module BLE tự động phân mảnh thành nhiều gói liên tiếp trên sóng vô tuyến.
+
+| Tiêu chuẩn không dây | Băng tần | Tốc độ dữ liệu thực | Dòng đỉnh phát RF | Độ trễ kết nối | Phù hợp trong Smart Home |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Bluetooth Low Energy (BLE 4.2)** | 2.4 GHz (40 kênh) | 10 – 120 kbps | 10 – 15 mA | < 6 ms | Điều khiển cục bộ bằng Smartphone, cảm biến chạy pin |
+| **Bluetooth Classic (SPP / HC-05)** | 2.4 GHz (79 kênh) | 1 – 2 Mbps | 30 – 50 mA | ~100 ms | Truyền luồng âm thanh/dữ liệu liên tục tầm gần |
+| **Wi-Fi 802.11 b/g/n (ESP8266)** | 2.4 GHz | 10 – 54 Mbps | **170 – 300 mA** | 1 – 3 s | Web Server Dashboard, kết nối Internet/Cloud từ xa |
+
+### 10.2.5. Ví Dụ Tính Toán Quỹ Năng Lượng Pin và Phân Mảnh Gói Tin BLE
+
+**Ví dụ tính toán 10.1 (Ước tính tuổi thọ pin nút cảm biến BLE chạy pin đồng xu CR2032):** *Một nút cảm biến khí gas/nhiệt độ không dây dùng pin `CR2032` dung lượng danh định `220 mAh` (hiệu suất khai thác thực tế `80%` → `176 mAh`). Cứ mỗi chu kỳ `T = 2.0 s`, nút thức dậy đo và phát gói BLE trong `t_active = 2.0 ms` với dòng `I_active = 15 mA`, thời gian còn lại ngủ sâu với dòng `I_sleep = 2.0 µA`. Hãy tính dòng tiêu thụ trung bình và tuổi thọ vận hành ước tính của viên pin.*
+
+**Lời giải:**
+- Hệ số chu kỳ hoạt động (*Duty Cycle*):
+
+```math
+D = \frac{t_{\text{active}}}{T} = \frac{2.0\text{ ms}}{2{,}000\text{ ms}} = 0.001 = 0.1\%
+```
+
+- Dòng tiêu thụ trung bình toàn chu kỳ:
+
+$$
+I_{\text{avg}} = (15\text{ mA} \times 0.001) + (0.002\text{ mA} \times 0.999) = 0.015 + 0.002 = 0.017\text{ mA} = 17\text{ }\mu\text{A}
+$$
+
+- Tuổi thọ pin lý thuyết:
+
+$$
+T_{\text{life}} = \frac{176\text{ mAh}}{0.017\text{ mA}} \approx 10{,}353\text{ giờ} \approx 431\text{ ngày} \approx 1.18\text{ năm}
+$$
+
+**Ví dụ tính toán 10.2 (Phân mảnh bản tin trạng thái vượt ngưỡng MTU 20 byte):** *STM32 gửi bản tin trạng thái Smart Home dài `68 byte` (`TEMP=28.5C,GAS=120ppm,GATE=CLOSED,ALARM=OFF,TIME=22:15:00\r\n`) qua `USART3` (`9600 bps`) sang module BLE HM-10 (`ATT_MTU = 23 byte`, tối đa `20 byte payload/gói`). Tính thời gian truyền trên đường dây UART và số gói BLE RF cần tách.*
+
+**Lời giải:**
+- Thời gian truyền 68 byte trên đường UART 9600 bps (khung 8N1 = 10 bit/byte): `t_UART = (68 × 10) / 9600 ≈ 70.8 ms`.
+- Số gói BLE ATT cần phân mảnh: `ceil(68 / 20) = 4 gói` (3 gói đầy 20 byte + 1 gói cuối 8 byte). Vì vậy, ứng dụng di động phải ghép chuỗi theo ký tự kết thúc dòng `\n` thay vì giả định toàn bộ bản tin nằm gọn trong 1 sự kiện nhận duy nhất.
+
+---
+
 ## 10.3. SƠ ĐỒ NGUYÊN LÝ & SƠ ĐỒ ĐẤU NỐI CHÂN CHI TIẾT
 
 ### 10.3.1. Sơ đồ mạch nguyên lý điện tử (Schematics)
