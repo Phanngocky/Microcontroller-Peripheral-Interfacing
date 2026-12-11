@@ -1,0 +1,34 @@
+# Chỉ theo dõi Lý thuyết (Ly_Thuyet/), Thực hành (Thuc_Hanh/) và Bộ Skill (skills/)
+*
+!.gitignore
+!README.md
+
+# 1. Thư mục Lý thuyết (Phần mở đầu + 12 Chương trực tiếp + Phụ lục + Hình ảnh)
+!Ly_Thuyet/
+!Ly_Thuyet/README.md
+!Ly_Thuyet/00_Phan_Mo_Dau.md
+!Ly_Thuyet/Chuong_*.md
+!Ly_Thuyet/13_Phan_Phu_Luc.md
+!Ly_Thuyet/assets/
+!Ly_Thuyet/assets/**
+
+# 2. Thư mục Thực hành (15 bài Lab trực tiếp + Đề bài tập kết thúc học phần)
+!Thuc_Hanh/
+!Thuc_Hanh/README.md
+!Thuc_Hanh/Lab_*.md
+!Thuc_Hanh/De_Bai_Tap_Ket_Thuc_Hoc_Phan.md
+!Thuc_Hanh/assets/
+!Thuc_Hanh/assets/**
+
+# 3. Thư mục Skill đóng gói (biên soạn giáo trình & vẽ sơ đồ kỹ thuật)
+!skills/
+!skills/**
+
+# Bỏ qua tệp tạm hệ thống / Office / Python / IDE
+**/__pycache__/
+**/*.pyc
+**/.ipynb_checkpoints/
+**/~$*.docx
+**/~$*.xlsx
+**/.DS_Store
+**/Thumbs.db
