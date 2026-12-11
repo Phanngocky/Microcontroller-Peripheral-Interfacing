@@ -68,9 +68,9 @@ $$
 \text{BaudRate}_{\text{Actual}} = \frac{42{,}000{,}000}{16 \times (22 + \frac{13}{16})} = \frac{42{,}000{,}000}{365} \approx 115{,}068.5\text{ bps}
 $$
 
-$$
-\text{Sai số} = \frac{|115{,}068.5 - 115{,}200|}{115{,}200} \times 100\% = 0.114\%
-$$
+```math
+\text{Sai số} = \frac{\lvert 115{,}068.5 - 115{,}200 \rvert}{115{,}200} \times 100\% = 0.114\%
+```
 
 *(Sai số 0.114% ≪ 2.5% cho phép, đường truyền đạt độ tin cậy tuyệt đối).*
 

@@ -93,13 +93,13 @@ Khối RTC phần cứng của STM32F4 lưu trữ giờ, phút, giây dưới d�
   - Byte BCD: `0x59` (0101 1001<sub>2</sub>) gồm 4-bit cao biểu diễn số hàng chục (5) và 4-bit thấp biểu diễn số hàng đơn vị (9).
   - Công thức chuyển đổi:
 
-$$
-\text{Decimal} = (\text{BCD} \gg 4) \times 10 + (\text{BCD} \& 0x0F)
-$$
+```math
+\text{Decimal} = (\text{BCD} \gg 4) \times 10 + (\text{BCD} \& \text{0x0F})
+```
 
-$$
+```math
 \text{BCD} = ((\text{Decimal} / 10) \ll 4) \mid (\text{Decimal} \% 10)
-$$
+```
 
 #### 3. Chân cấp nguồn pin dự phòng `VBAT`:
 STM32F407 có một chân nguồn chuyên dụng `VBAT` (nối với pin cúc áo Lithium CR2032 3V):

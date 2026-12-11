@@ -84,9 +84,9 @@ $$
 
 5. **Quy đổi điện áp `ADC` 12-bit (`V_REF+ = 3.3 V`) và cảm biến `LM35` (`10 mV/°C`):**
 
-$$
+```math
 V_{\text{in}} = \frac{\text{ADC}_{\text{raw}}}{4095} \times 3.3\text{ V}, \qquad T\ (^\circ\text{C}) = \frac{V_{\text{in}}}{0.010}
-$$
+```
 
 6. **Tần số PWM Timer và tần số cắt mạch lọc thông thấp `RC` giải điều chế PWM Audio:**
 

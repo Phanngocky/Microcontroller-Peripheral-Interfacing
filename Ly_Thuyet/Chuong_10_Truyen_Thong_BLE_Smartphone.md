@@ -54,9 +54,9 @@ So sánh dòng tiêu thụ giữa Bluetooth cổ điển và BLE:
   - Giữa các lần phát sóng, phần cứng vi mạch tự động rơi vào chế độ ngủ sâu (Deep Sleep / Standby) với dòng tiêu thụ chỉ từ **0.4 – 1.5µA**!
   - Hệ số công tác (Duty Cycle):
 
-$$
+```math
 \text{Duty Cycle} = \frac{t_{active}}{T_{interval}} = \frac{2\text{ ms}}{1000\text{ ms}} = 0.2\%
-$$
+```
 
   - → **Dòng tiêu thụ trung bình:**
 

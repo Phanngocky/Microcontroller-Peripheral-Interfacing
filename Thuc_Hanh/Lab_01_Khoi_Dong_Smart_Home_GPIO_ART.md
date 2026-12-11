@@ -46,7 +46,7 @@ $$
 R_{LED} = \frac{V_{OH} - V_F}{I_F} = \frac{3.3\text{V} - 2.1\text{V}}{0.004\text{A}} = 300\Omega \implies \text{Chọn điện trở chuẩn } 330\Omega.
 $$
 
-   *(Dòng điện $I_{LED} = 3.63\text{mA} < 25\text{mA}$, hoàn toàn nằm trong giới hạn chịu đựng của chân GPIO STM32F407).*
+   *(Dòng điện $I_{LED} = 3.63\text{ mA} \lt 25\text{ mA}$, hoàn toàn nằm trong giới hạn chịu đựng của chân GPIO STM32F407).*
 
 2. **Mạch nút bấm và cảm biến logic ngõ vào (`PE2`, `PE3`, `PE4`, `PE5`):**
    - Sử dụng mạch nút bấm tích cực mức cao (Active-HIGH) kèm trở kéo xuống (Pull-down) ngoài $R_{pull} = 10\text{ k}\Omega$:

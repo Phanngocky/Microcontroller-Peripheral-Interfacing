@@ -55,9 +55,9 @@ $$
 
 - **Độ rộng xung (Duty Cycle D%):**
 
-$$
+```math
 D = \frac{\text{CCR}}{\text{ARR} + 1} \times 100\% = \frac{\text{CCR}}{1000} \times 100\% \implies \text{CCR} = 0 \div 1000.
-$$
+```
 
 ---
 

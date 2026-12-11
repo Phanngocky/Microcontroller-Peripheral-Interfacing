@@ -53,9 +53,9 @@ $$
 4. **Hệ số công tác (Duty Cycle D%):**
    Ở chế độ **PWM Mode 1** (Ngõ ra tích cực mức cao khi CNT < CCR và tích cực mức thấp khi CNT ≥ CCR):
 
-$$
+```math
 D = \frac{t_{ON}}{T_{PWM}} \times 100\% = \frac{\text{CCR}}{\text{ARR} + 1} \times 100\%
-$$
+```
 
 5. **Điện áp trung bình hiệu dụng (V<sub>avg</sub>):**
 
@@ -205,7 +205,7 @@ $$
   - **Độ suy hao tại tần số sóng mang 100 kHz:**
 
 $$
-|H(j\omega)| = \frac{1}{\sqrt{1 + (\frac{f}{f_c})^2}} = \frac{1}{\sqrt{1 + (\frac{100{,}000}{1591})^2}} \approx \frac{1}{62.8} \approx 0.0159 \implies -36\text{ dB}.
+\lvert H(j\omega) \rvert = \frac{1}{\sqrt{1 + (\frac{f}{f_c})^2}} = \frac{1}{\sqrt{1 + (\frac{100{,}000}{1591})^2}} \approx \frac{1}{62.8} \approx 0.0159 \implies -36\text{ dB}.
 $$
 
     *(Sóng mang 100 kHz bị triệt tiêu hơn 98.4%, biến thành tín hiệu điện áp analog mượt mà).*

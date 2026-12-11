@@ -256,7 +256,7 @@ Trong đó: V<sub>DD</sub> = 3.3 V là điện áp nguồn logic; V<sub>F</sub> 
 **Lời giải:** Áp dụng công thức `(1.2)` (bỏ qua V<sub>drop</sub> nhỏ):
 
 $$
-R_{LED} = \frac{3.3\text{ V} - 2.1\text{ V}}{0.004\text{ A}} = 300\ \Omega
+R_{LED} = \frac{3.3\text{ V} - 2.1\text{ V}}{0.004\text{ A}} = 300\text{ }\Omega
 $$
 
 Chọn giá trị điện trở chuẩn theo dãy E12 là **R<sub>LED</sub> = 330 Ω** (công suất 0.25 W). Khi đó dòng điện thực tế qua LED là $I_{\text{thực}} = \frac{1.2}{330} \approx 3.64\text{ mA} \ll 25\text{ mA}$ (đảm bảo an toàn tuyệt đối cho chân `PD12`).

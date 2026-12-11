@@ -288,9 +288,9 @@ $$
 
   - Để máy thu vẫn lấy mẫu trúng vào khoảng an toàn của Stop bit (0.5 × T<sub>bit</sub> từ điểm giữa), độ trôi pha tối đa không được vượt quá 0.5 × T<sub>bit</sub>:
 
-$$
-10 \times \text{Error} < 0.5 \implies \text{Error} < \frac{0.5}{10} = 5\%
-$$
+```math
+10 \times \text{Error} \lt 0.5 \implies \text{Error} \lt \frac{0.5}{10} = 5\%
+```
 
   - Trong thực tế có nhiễu đường truyền và méo sườn xung, dung sai an toàn chuẩn công nghiệp quy định: **Sai số Baudrate tuyệt đối không được vượt quá 2.0% – 2.5%**.
 
